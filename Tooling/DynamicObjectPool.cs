@@ -1,17 +1,26 @@
 ﻿namespace RenderingEngine.Tooling;
 
 public sealed class DynamicObjectPool<T>
-        where T : class, new()
+        where T : class
 {
     private int _requestedObjectCount = 0;
     private T?[] _objects;
     private readonly Action<T> _reset;
+    private readonly Func<T>? _factory;
     private readonly Lock _lock = new();
 
     public DynamicObjectPool(Action<T> reset)
     {
         _objects = new T[32];
         _reset = reset;
+    }
+
+    /// <summary>
+    /// AI Assisted: for objects that have no parameterless constructor
+    /// </summary>
+    public DynamicObjectPool(Func<T> factory, Action<T> reset) : this(reset)
+    {
+        _factory = factory;
     }
 
     public void Clear() => _objects.AsSpan().Clear();
@@ -31,7 +40,7 @@ public sealed class DynamicObjectPool<T>
 
             if (obj == null)
             {
-                obj = new();
+                obj = _factory is null ? Activator.CreateInstance<T>() : _factory();
                 _objects[index] = obj;
             }
 

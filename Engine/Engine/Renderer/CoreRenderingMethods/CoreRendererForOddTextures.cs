@@ -45,7 +45,7 @@ internal static unsafe class CoreRendererForOddTextures<T>
         Vector<float> yTextureIncrV = Vector.Create(yTextureIncr);
         Vector<float> viewAngleV = Vector.Create(viewAngle);
 
-        for (int x = sectorFromX; x < sectorToX;)
+        for (int x = sectorFromX; x <= sectorToX;)
         {
             ushort count = repeatedCount[x - sectorFromX];
 

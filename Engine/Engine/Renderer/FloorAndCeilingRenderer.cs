@@ -35,8 +35,14 @@ namespace RenderingEngine.Engine
 
         #endregion
 
-        protected abstract (int xOffset, int yOffset, XyOpts Opts) DetermineOffsets(
+        protected abstract (float xOffset, float yOffset, XyOpts Opts) DetermineOffsets(
             GameTextureInfo textureInfo);
+
+        // AI Assisted: wall aligned slopes measure texels along the slope, perpendicular to the first wall
+        private static float SlopeTextureStretch(bool rotated, bool sloped, float? slope)
+        {
+            return rotated && sloped ? MathF.Sqrt(float.FusedMultiplyAdd(slope!.Value, slope.Value, 1f)) : 1f;
+        }
 
         [SkipLocalsInit]
         private unsafe void RenderCeilingVector(
@@ -65,7 +71,7 @@ namespace RenderingEngine.Engine
             int textureHeightMask = ceilingTexture.Height - 1;
             int textureWidthMask = ceilingTexture.Width - 1;
 
-            (int xOffset, int yOffset, XyOpts xyOpts) = DetermineOffsets(ceilingTexture);
+            (float xOffset, float yOffset, XyOpts xyOpts) = DetermineOffsets(ceilingTexture);
 
             Unsafe.SkipInit(out Vector<float> rSinV);
             Unsafe.SkipInit(out Vector<float> rCosV);
@@ -78,7 +84,7 @@ namespace RenderingEngine.Engine
                 rSinV = Vector.Create(rSin);
                 rCosV = Vector.Create(rCos);
 
-                (float aX, float aY) = sector.Walls[0].PointA;
+                (float aX, float aY) = sector.MapSector.FlatAlignPoint ?? sector.Walls[0].PointA; // AI Assisted: mirrored copies align to the real sector's point
 
                 alignXV = Vector.Create(aX);
                 alignYV = Vector.Create(aY);
@@ -135,7 +141,8 @@ namespace RenderingEngine.Engine
             {
                 RenderFloorOrCeilingColumn(repeatedCount, screenPtr, texturePtr, sectorFromX, sectorToX, wallStartClampedPtr, ceilingStart + sectorFromX, width,
                     yCeil, yOffset, xOffset, textureWidth,
-                    textureHeightMask, textureWidthMask, rotated, rSinV, rCosV, alignXV, alignYV, xyOpts, sector, sector.Settings.HasFlag(MapSectorSettings.SlopeCeiling) ? false : null);
+                    textureHeightMask, textureWidthMask, rotated, rSinV, rCosV, alignXV, alignYV, xyOpts, sector, sector.Settings.HasFlag(MapSectorSettings.SlopeCeiling) ? false : null,
+                    SlopeTextureStretch(rotated, sector.Settings.HasFlag(MapSectorSettings.SlopeCeiling), sector.CeilingSlope));
             }
         }
 
@@ -166,11 +173,9 @@ namespace RenderingEngine.Engine
             int textureHeightMask = floorTexture.Height - 1;
             int textureWidthMask = floorTexture.Width - 1;
 
-            RenderableWall firstWall = sector.Walls[0];
-            (float x1, float y1) = firstWall.PointA;
-            (float x2, float y2) = firstWall.PointB;
+            (float x1, float y1) = sector.MapSector.FlatAlignPoint ?? sector.Walls[0].PointA; // AI Assisted: mirrored copies align to the real sector's point
 
-            (int xOffset, int yOffset, XyOpts xyOpts) = DetermineOffsets(floorTexture);
+            (float xOffset, float yOffset, XyOpts xyOpts) = DetermineOffsets(floorTexture);
 
             var transform = TextureTransform.Normal;
 
@@ -205,19 +210,7 @@ namespace RenderingEngine.Engine
 
             if (rotated)
             {
-                if (x2 * y1 > y2 * x1)
-                {
-                    yOffset = -yOffset;
-                }
-
-                float angle = MathFormulas.ClampAngle(sector.RotationFloor!.Value);
-
-                if (angle > MathF.PI)
-                {
-                    yOffset = -yOffset; // likely incorrect?
-                }
-
-                (float rSin, float rCos) = MathF.SinCos(angle);
+                (float rSin, float rCos) = MathF.SinCos(sector.RotationFloor!.Value); // AI Assisted: panning is in the wall frame, independent of where the wall sits
 
                 rSinV = Vector.Create(rSin);
                 rCosV = Vector.Create(rCos);
@@ -250,7 +243,8 @@ namespace RenderingEngine.Engine
             {
                 RenderFloorOrCeilingColumn(repeatedCount, screenPtr, texturePtr, sectorFromX, sectorToX, floorEnd + sectorFromX, wallEndClampedPtr, width,
                     yfloor, yOffset, xOffset, textureWidth,
-                    textureHeightMask, textureWidthMask, rotated, rSinV, rCosV, alignWallXV, alignWallYV, xyOpts, sector, sector.Settings.HasFlag(MapSectorSettings.SlopeFloor) ? true : null);
+                    textureHeightMask, textureWidthMask, rotated, rSinV, rCosV, alignWallXV, alignWallYV, xyOpts, sector, sector.Settings.HasFlag(MapSectorSettings.SlopeFloor) ? true : null,
+                    SlopeTextureStretch(rotated, sector.Settings.HasFlag(MapSectorSettings.SlopeFloor), sector.FloorSlope));
             }
         }
 
@@ -264,8 +258,8 @@ namespace RenderingEngine.Engine
             int* floorFrom,
             int width,
             float cameraPosition,
-            int yOffset,
-            int xOffset,
+            float yOffset,
+            float xOffset,
             int textureWidth,
             int textureHeightMask,
             int textureWidthMask,
@@ -276,15 +270,20 @@ namespace RenderingEngine.Engine
             Vector<float> alignYV,
             XyOpts xyOpts,
             RenderableSector sector,
-            bool? slopeFloor
+            bool? slopeFloor,
+            float rotatedStretch
         )
         {
             // Texture
             Vector<int> textureWidthV = Vector.Create(textureWidth);
             Vector<int> textureHeightMaskV = Vector.Create(textureHeightMask);
             Vector<int> textureWidthMaskV = Vector.Create(textureWidthMask);
-            Vector<int> xOffSetV = Vector.Create(xOffset);
-            Vector<int> yOffSetV = Vector.Create(yOffset);
+            // AI Assisted: offsets are texels, added in map units before rounding so panning keeps sub-texel precision
+            bool doubleSize = xyOpts.HasFlag(XyOpts.DoubleSize);
+            float texelSize = doubleSize ? 2f : 1f;
+            Vector<float> xOffSetV = Vector.Create(xOffset * texelSize);
+            Vector<float> yOffSetV = Vector.Create(yOffset * texelSize);
+            Vector<float> rotatedStretchV = Vector.Create(rotatedStretch);
             // Player height compared to ceiling/floor
             Vector<float> cameraPositionV = Vector.Create(cameraPosition);
             // Player Position
@@ -293,6 +292,18 @@ namespace RenderingEngine.Engine
             Vector<float> pxV = this.pxV;
             Vector<float> pyV = this.pyV;
             Vector<float> pzV = this.pzV;
+
+            // AI Assisted: textures are sampled in real map coordinates, so a mirrored view maps its coordinates back
+            MirrorInfo? mirror = sector.MapSector.Mirror;
+            bool mirrored = mirror is not null;
+            Matrix3x2 back = mirror?.InverseTransform ?? Matrix3x2.Identity;
+            Vector<float> backM11V = Vector.Create(back.M11);
+            Vector<float> backM12V = Vector.Create(back.M12);
+            Vector<float> backM21V = Vector.Create(back.M21);
+            Vector<float> backM22V = Vector.Create(back.M22);
+            Vector<float> backM31V = Vector.Create(back.M31);
+            Vector<float> backM32V = Vector.Create(back.M32);
+
             // X Map Position Multiplier
             Vector<int> widthDiv2V = Vector.Create(width >> 1) - Vector.CreateSequence(0, 1);
             Vector<float> xPosIncrV = Vector.Create(1f / (width * -EngineConstants.HeightToWidthRatio));
@@ -498,6 +509,15 @@ namespace RenderingEngine.Engine
 
                 (xMapPos, yMapPos) = SharedHelpers.RotateVertexBack(xMapPos, yMapPos, pSinV, pCosV, pxV, pyV);
 
+                if (mirrored)
+                {
+                    Vector<float> realX = Vector.FusedMultiplyAdd(yMapPos, backM21V, Vector.FusedMultiplyAdd(xMapPos, backM11V, backM31V));
+                    Vector<float> realY = Vector.FusedMultiplyAdd(yMapPos, backM22V, Vector.FusedMultiplyAdd(xMapPos, backM12V, backM32V));
+
+                    xMapPos = realX;
+                    yMapPos = realY;
+                }
+
                 if (rotated)
                 {
                     xMapPos -= alignXV;
@@ -507,20 +527,20 @@ namespace RenderingEngine.Engine
                     Vector<float> yMapPosSR = Vector.FusedMultiplyAdd(xMapPos, rSinV, yMapPos * rCosV);
 
                     xMapPos = xMapPosSR;
-                    yMapPos = yMapPosSR;
+                    yMapPos = yMapPosSR * rotatedStretchV;
                 }
 
-                Vector<int> _y1 = Vector.ConvertToInt32Native(yMapPos);
-                Vector<int> _x1 = Vector.ConvertToInt32Native(xMapPos);
+                Vector<int> _y1 = Vector.ConvertToInt32Native(yMapPos + yOffSetV);
+                Vector<int> _x1 = Vector.ConvertToInt32Native(xMapPos + xOffSetV);
 
-                if (xyOpts.HasFlag(XyOpts.DoubleSize))
+                if (doubleSize)
                 {
                     _y1 >>= 1;
                     _x1 >>= 1;
                 }
 
-                _y1 = (_y1 + yOffSetV) & textureHeightMaskV;
-                _x1 = (_x1 + xOffSetV) & textureWidthMaskV;
+                _y1 &= textureHeightMaskV;
+                _x1 &= textureWidthMaskV;
 
                 return _y1 * textureWidthV + _x1;
             }

@@ -9,5 +9,4 @@ namespace SoftwareRendererModels;
 public sealed class RenderWindowSpriteSnapshot : RenderableSpriteSnapshot
 {
     public int RenderDepth { get; set; }
-    public HashSet<RenderableWall> MirroredWalls { get; } = [];
 }

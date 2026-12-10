@@ -644,9 +644,6 @@ internal static class GrpReader
         string floorTexture = ToTile(sector.FloorPicNum);
         string ceilingTexture = ToTile(sector.CeilingPicNum);
 
-        (int cXoffset, int cYOffset) = CalculateCeilingOffset(in sector, ceilingTexture);
-        (int fXoffset, int fYOffset) = CalculateFloorOffset(in sector, floorTexture);
-
         (TextureRenderingOptions floorRenderingOptions, int floorXScale, int floorYScale) = ToTextureRenderingOptions(sector.FloorStat);
         (TextureRenderingOptions ceilingRenderingOptions, int ceilXScale, int ceilYScale) = ToTextureRenderingOptions(sector.CeilingStat);
 
@@ -681,8 +678,10 @@ internal static class GrpReader
             FloorTexture = new GameTextureInfo
             {
                 Texture = TextureCache.GetTexture(floorTexture),
-                XOffset = fXoffset,
-                YOffset = fYOffset,
+                XOffset = 0,
+                YOffset = 0,
+                XPanning = sector.FloorXPanning, // AI Assisted: panning is resolved per renderer with sub-texel precision
+                YPanning = sector.FloorYPanning,
                 XScale = floorXScale,
                 YScale = floorYScale,
                 RenderingOptions = floorRenderingOptions,
@@ -692,8 +691,10 @@ internal static class GrpReader
             CeilingTexture = new GameTextureInfo
             {
                 Texture = TextureCache.GetTexture(ceilingTexture),
-                XOffset = cXoffset,
-                YOffset = cYOffset,
+                XOffset = 0,
+                YOffset = 0,
+                XPanning = sector.CeilingXPanning,
+                YPanning = sector.CeilingYPanning,
                 XScale = ceilXScale,
                 YScale = ceilYScale,
                 RenderingOptions = ceilingRenderingOptions,
@@ -847,9 +848,6 @@ internal static class GrpReader
                 sector.RotationCeiling = CalculateAngle(firstWall);
             }
 
-            FixOffsets(sector.CeilingTexture);
-            FixOffsets(sector.FloorTexture);
-
             foreach (Line line in sector.Walls)
             {
                 if (line.SectorTo is { } sectorTo && sectorTo != -1)
@@ -975,45 +973,12 @@ internal static class GrpReader
 
         return;
 
-        static void FixOffsets(GameTextureInfo textureInfo)
-        {
-            (int width, int height) = (textureInfo.Width, textureInfo.Height);
-
-            if (textureInfo.RenderingOptions.IsFlippedX)
-            {
-                if (textureInfo.RenderingOptions.IsSwappedXY)
-                {
-                    textureInfo.YOffset = height - textureInfo.YOffset;
-                }
-
-                if (textureInfo.RenderingOptions.IsFlippedY)
-                {
-                    textureInfo.YOffset = height - textureInfo.YOffset;
-                }
-            }
-
-            textureInfo.XOffset = SharedHelpers.EnsureOffsetIsPositive(width, textureInfo.XOffset);
-            textureInfo.YOffset = SharedHelpers.EnsureOffsetIsPositive(height, textureInfo.YOffset);
-        }
-
-        static float CalculateAngle(Line firstWall)
+        static float CalculateAngle(Line firstWall) // AI Assisted: exact angle instead of quadrant fix-ups
         {
             (float x1, float y1) = firstWall.PointA.Point;
             (float x2, float y2) = firstWall.PointB.Point;
 
-            float dy = y2 - y1;
-            float dx = x2 - x1;
-
-            float angle = MathF.Atan(dx / dy);
-
-            if ((x2 - x1) < 0 || (y2 - y1) < 0)
-                angle += MathF.PI;
-            if ((x2 - x1) > 0 && (y2 - y1) < 0)
-                angle -= MathF.PI;
-            if (angle < 0)
-                angle += MathF.PI * 2f;
-
-            return angle - MathF.PI * 0.5f;
+            return FlatTextureOrientation.WallAlignmentAngle(x2 - x1, y2 - y1);
         }
     }
 
@@ -1156,66 +1121,6 @@ internal static class GrpReader
         float y = ((yScale / 16f) / wallTexture.Height);
 
         return (x, y);
-    }
-
-    private static (int XOffset, int YOffset) CalculateFloorOffset(in SectorType sector, string textureName)
-    {
-        // XPanning
-        // Values are normalized on a 0-255 scale, meaning that regardless of the sprite's size, a value of 128 will pan it 50%.
-        // https://wiki.eduke32.com/wiki/Xpanning
-
-        GameTexture texture = TextureCache.GetTexture(textureName);
-
-        int xOffset = 0;
-        int yOffset = 0;
-        byte xPanning = sector.FloorXPanning;
-        byte yPanning = sector.FloorYPanning;
-
-        if (xPanning != default)
-        {
-            int width = texture.Width;
-            xOffset = (width << 16) / 256;
-            xOffset = (xOffset * xPanning) >> 16;
-        }
-
-        if (yPanning != default)
-        {
-            int height = texture.Height;
-            yOffset = (height << 16) / 256;
-            yOffset = (yOffset * yPanning) >> 16;
-        }
-
-        return (xOffset, yOffset);
-    }
-
-    private static (int XOffset, int YOffset) CalculateCeilingOffset(in SectorType sector, string textureName)
-    {
-        // XPanning
-        // Values are normalized on a 0-255 scale, meaning that regardless of the sprite's size, a value of 128 will pan it 50%.
-        // https://wiki.eduke32.com/wiki/Xpanning
-
-        GameTexture texture = TextureCache.GetTexture(textureName);
-
-        int xOffset = 0;
-        int yOffset = 0;
-        byte xPanning = sector.CeilingXPanning;
-        byte yPanning = sector.CeilingYPanning;
-
-        if (xPanning != default)
-        {
-            int width = texture.Width;
-            xOffset = (width << 16) / 256;
-            xOffset = (xOffset * xPanning) >> 16;
-        }
-
-        if (yPanning != default)
-        {
-            int height = texture.Height;
-            yOffset = (height << 16) / 256;
-            yOffset = (yOffset * yPanning) >> 16;
-        }
-
-        return (xOffset, yOffset);
     }
 
     private static (int XOffset, int YOffset) CalculateOffset(in WallType wall, string textureName)

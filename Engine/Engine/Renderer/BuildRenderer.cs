@@ -9,58 +9,17 @@ internal unsafe sealed class BuildRenderer : PortalRenderer
     {
     }
 
-    protected override (int xOffset, int yOffset, XyOpts Opts) DetermineOffsets(
+    protected override (float xOffset, float yOffset, XyOpts Opts) DetermineOffsets(
         GameTextureInfo textureInfo)
     {
-        int textureWidth = textureInfo.Width;
-        int textureHeight = textureInfo.Height;
+        // AI Assisted: panning is 1/256 of the tile and stays fractional until sampling
+        float xPan = textureInfo.XPanning * textureInfo.Width / 256f;
+        float yPan = textureInfo.YPanning * textureInfo.Height / 256f;
 
-        XyOpts xyOpts = XyOpts.None;
-        int xOffset = textureInfo.XOffset;
-        int yOffset = textureInfo.YOffset;
+        (float xOffset, float yOffset, XyOpts xyOpts) = FlatTextureOrientation.ResolveBuild(textureInfo.RenderingOptions, xPan, yPan);
 
-        bool doubleSize = textureInfo.XScale == 2 && textureInfo.YScale == 2;
-
-        const TextureRenderingOptions mask = TextureRenderingOptions.FlipX | TextureRenderingOptions.FlipY | TextureRenderingOptions.SwapXY;
-
-        switch (textureInfo.RenderingOptions & mask)
+        if (textureInfo.XScale == 2 && textureInfo.YScale == 2)
         {
-            case TextureRenderingOptions.FlipX:
-                xOffset = textureWidth - xOffset;
-                xyOpts = XyOpts.FlipX;
-                break;
-            case TextureRenderingOptions.FlipX | TextureRenderingOptions.FlipY:
-                yOffset = textureHeight - yOffset;
-                break;
-            case TextureRenderingOptions.FlipX | TextureRenderingOptions.SwapXY:
-                xyOpts = XyOpts.SwapXY | XyOpts.FlipY;
-                break;
-            case TextureRenderingOptions.FlipY:
-                xyOpts = XyOpts.FlipY;
-                break;
-            case TextureRenderingOptions.FlipY | TextureRenderingOptions.SwapXY:
-                xOffset = textureWidth - xOffset;
-                xyOpts = XyOpts.SwapXY | XyOpts.FlipX;
-                break;
-            case TextureRenderingOptions.SwapXY:
-                yOffset = textureHeight - yOffset;
-                xyOpts = XyOpts.SwapXY | XyOpts.FlipY;
-                break;
-            case TextureRenderingOptions.FlipX | TextureRenderingOptions.FlipY | TextureRenderingOptions.SwapXY:
-                xyOpts = XyOpts.SwapXY;
-                break;
-            case TextureRenderingOptions.None:
-                xOffset = textureWidth - xOffset;
-                yOffset = textureHeight - yOffset;
-                break;
-            default:
-                throw new NotImplementedException();
-        }
-
-        if (doubleSize)
-        {
-            xOffset <<= 1;
-            yOffset <<= 1;
             xyOpts |= XyOpts.DoubleSize;
         }
 
@@ -127,7 +86,7 @@ internal unsafe sealed class BuildRenderer : PortalRenderer
         ushort* repeatedCountPtr = this.memoryPool.GetBucketPtr<ushort>(MemoryPoolBucket.Temp);
         repeatedCountPtr += wallFromX;
 
-        int length = wallToX - wallFromX;
+        int length = wallToX - wallFromX + 1; // AI Assisted: inclusive column count
 
         for (int x = wallFromX; x <= wallToX; x++, cameraRay += cameraWidthIncr, wallStartY += ceilDistIncr, wallEndY += floorDistIncr)
         {
@@ -236,7 +195,7 @@ internal unsafe sealed class BuildRenderer : PortalRenderer
         {
             RenderColumnStatus* status = memoryPool.GetBucketPtr<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
 
-            int length = sectorToX - sectorFromX;
+            int length = sectorToX - sectorFromX + 1; // AI Assisted: inclusive column count
 
             Span<ushort> repeatedCount = memoryPool.GetBucket<ushort>(repeatedCountBucket)[sectorFromX..(sectorToX + 1)];
 

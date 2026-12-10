@@ -1,4 +1,5 @@
-﻿using RenderingEngine.Tooling;
+﻿using RenderingEngine.MapLoader;
+using RenderingEngine.Tooling;
 using SoftwareRendererModels;
 
 namespace RenderingEngine.Engine
@@ -8,7 +9,15 @@ namespace RenderingEngine.Engine
         protected readonly int PixelWidth;
         protected readonly int PixelHeight;
         public required RenderableSprite[] Sprites { get; init; }
-        public required RenderableSector[] Sectors { get; init; }
+        public required RenderableSector[] Sectors
+        {
+            get => _sectors;
+            init
+            {
+                _sectors = value;
+                _mirrors = new MirroredSectorTable(value, GameRenderStateLoader.ParseMapSector); // AI Assisted
+            }
+        }
 
         public void* Buffer { get; }
 
@@ -44,12 +53,6 @@ namespace RenderingEngine.Engine
 
             GenerateAngleCache();
             GenerateCache();
-
-            mirroredSectors = new HashSet<int>[EngineConstants.MaxRenderDepth];
-            for (int i = 0; i < EngineConstants.MaxRenderDepth; i++)
-            {
-                mirroredSectors[i] = new();
-            }
 
             _ = Task.Factory
                 .StartNew(() => ConcurrentWorkerLoop(cancellationToken), cancellationToken, TaskCreationOptions.LongRunning, TaskScheduler.Default)
@@ -103,7 +106,11 @@ namespace RenderingEngine.Engine
         private readonly List<RenderableSpriteSnapshot> transparentWalls = [];
         private readonly List<NeighborsToRender> sectorRenderQueue = [];
         private readonly HashSet<int> renderedSectors = [];
-        private readonly HashSet<int>[] mirroredSectors;
+
+        // AI Assisted: backing fields of Sectors. The table holds the real sectors followed by the mirrored copies.
+        private readonly RenderableSector[] _sectors = [];
+        private readonly MirroredSectorTable _mirrors = null!;
+        private readonly List<global::Tooling.ArraySegment<RenderableSprite>> _mirroredSprites = []; // AI Assisted
 
         private void DrawScreen(PortalPlayerSnapshot player)
         {
@@ -112,13 +119,12 @@ namespace RenderingEngine.Engine
             InitializeSharedVectors(player);
 
             frame++;
-            this._wallHelper.A.SetSnapShot(player);
-            this._wallHelper.B.SetSnapShot(player);
+            _mirrors.BeginFrame();
 
             NewRender();
 
             NeighborsToRender initialNeighbor = ObjectPool.NeighborsToRender.GetOrCreate();
-            initialNeighbor.Initialize(player.Sector);
+            initialNeighbor.Initialize(_mirrors.Table[player.Sector]);
             sectorRenderQueue.Add(initialNeighbor);
 
             _ = renderedSectors.Add(player.Sector);
@@ -148,19 +154,6 @@ namespace RenderingEngine.Engine
                 {
                     Debug.Assert(renderableWall.Wall.Neighbor != null);
 
-                    _ = renderedSectors.Add(renderableWall.Wall.Neighbor.Value);
-
-                    // Keep track of mirrored wall for sprite rendering later on
-                    if (renderableWall.MirrorWall is not null)
-                    {
-                        _ = spriteSnapShot.MirroredWalls.Add(renderableWall.MirrorWall);
-
-                        Debug.Assert(renderableWall.MirrorWall.Neighbor != null);
-
-                        _ = mirroredSectors[renderDepth].Add(renderableWall.MirrorWall.Neighbor.Value);
-                        _ = mirroredSectors[renderDepth].Add(renderableWall.Wall.Neighbor.Value);
-                    }
-
                     if (renderableWall.IsPortalWithMiddleTexture)
                     {
                         var snapShot = ObjectPool.RenderWindowWallSnapshot.GetOrCreate();
@@ -183,16 +176,29 @@ namespace RenderingEngine.Engine
 
                     Debug.Assert(neighborWall.Neighbor != null);
 
+                    // looking through a mirror leads into a copy of the sector
+                    RenderableSector? neighborSector = _mirrors.EnterNeighbor(neighborWall);
+
+                    if (neighborSector is null)
+                    {
+                        continue;
+                    }
+
                     NeighborsToRender neighborToRender = ObjectPool.NeighborsToRender.GetOrCreate();
 
                     var pool = ObjectPool.RotatedWallArrayPool.Request(renderableWall.ParentWalls.Count + 1);
                     renderableWall.ParentWalls.CopyTo(pool);
                     pool.AsSpan()[^1] = renderableWall.Wall;
 
-                    neighborToRender.Initialize(pool, renderableWall, neighborWall.Neighbor.Value);
-                    neighborToRender.MirrorWall = neighborWall.IsMirror ? neighborWall : renderableWall.MirrorWall;
+                    // sprites of real sectors are only drawn for the real view. Mirrored copies get their own sprites.
+                    if (neighborSector.MapSector.Mirror is null)
+                    {
+                        _ = renderedSectors.Add(neighborSector.Id);
+                    }
 
-                    Debug.Assert(renderableWall.XLeft < renderableWall.XRight);
+                    neighborToRender.Initialize(pool, renderableWall, neighborSector);
+
+                    Debug.Assert(renderableWall.XLeft <= renderableWall.XRight);
 
                     sectorRenderQueue.Add(neighborToRender);
                 }
@@ -211,14 +217,9 @@ namespace RenderingEngine.Engine
             sectorRenderQueue.Clear();
             renderedSectors.Clear();
 
-            for (int i = 0; i < renderDepth; i++)
-            {
-                mirroredSectors[i].Clear();
-            }
-
             ObjectPool.Clear();
         }
-        
+
         private void NewRender()
         {
             Span<RenderColumnStatus> status = memoryPool.GetBucket<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
@@ -241,27 +242,22 @@ namespace RenderingEngine.Engine
         private readonly Lock _windowCalculationLock = new();
 
         /// <summary>
-        /// Rotates every wall of every sector queued for this depth (and, for sloped portals, the
-        /// connecting neighbor's proxy wall) up front, single-threaded. Runs after <see cref="PartitionSectorQueue"/>
+        /// Rotates every wall of every sector queued for this depth up front, single-threaded. Runs after <see cref="PartitionSectorQueue"/>
         /// but before thread B is released via <see cref="concurrentWorkAvailableSemaphore"/> and before thread A's
         /// own <see cref="ProcessSectorEntry"/> loop starts, so no lock is needed here. This means rotation is
         /// already cached (see <see cref="RenderableWall.HasCachedState"/>) by the time <see cref="ProcessSectorEntry"/>
         /// runs on either thread, shrinking the work done under <see cref="_windowCalculationLock"/> there.
         /// </summary>
-        private void PreRotateQueuedWalls(PortalPlayerSnapshot player, ReadOnlySpan<RenderableSector> sectors)
+        private void PreRotateQueuedWalls(PortalPlayerSnapshot player)
         {
             Span<NeighborsToRender> queue = CollectionsMarshal.AsSpan(sectorRenderQueue);
 
             for (int i = 0; i < queue.Length; i++)
             {
                 NeighborsToRender entry = queue[i];
-                RenderableSector sector = sectors[entry.SectorId];
+                RenderableSector sector = entry.Sector;
 
-                bool flipped = entry.MirrorWall is not null && entry.ParentWalls.AsSpan().Contains(entry.MirrorWall);
-
-                WallHelper.PreRotateSectorWalls(sector, player, entry, flipped, frame);
-
-                _wallHelper.A.CalculateConnectingSectorsForSlope(player, entry, sectors, sector, frame);
+                WallHelper.PreRotateSectorWalls(sector, player, frame);
             }
         }
 
@@ -275,11 +271,13 @@ namespace RenderingEngine.Engine
             NeighborsToRender sectorInfo, PortalPlayerSnapshot player,
             ReadOnlySpan<RenderableSector> sectors, RenderThreadState state)
         {
-            RenderableSector sector = sectors[sectorInfo.SectorId];
+            RenderableSector sector = sectorInfo.Sector;
             ReadOnlySpan<RenderableWall> parentWalls = sectorInfo.ParentWalls;
             Span<RenderableWall> walls;
 
             WallHelper wallHelper = state.UsePrimaryTempBuckets ? _wallHelper.A : _wallHelper.B;
+
+            WallHelper.CalculateNeighborSlopeReferences(player, sectors, sector); // AI Assisted
 
             // 1. Filter out walls outside the player's view and sort them closest to furthest
             lock (_windowCalculationLock)
@@ -306,7 +304,6 @@ namespace RenderingEngine.Engine
             for (int i = 0; i < neighbors.Length; i++)
             {
                 neighbors[i].ParentWalls = sectorInfo.ParentWalls;
-                neighbors[i].MirrorWall = sectorInfo.MirrorWall;
             }
 
             state.NeighborsForDepth.AddRange(neighbors);
@@ -321,15 +318,14 @@ namespace RenderingEngine.Engine
         /// <returns>Set of portal walls to render next</returns>
         private List<RenderablePortalWall> DrawScreenStep(PortalPlayerSnapshot player)
         {
-            ReadOnlySpan<RenderableSector> sectors = Sectors;
+            ReadOnlySpan<RenderableSector> sectors = _mirrors.Table;
 
             threadStateA.NeighborsForDepth.Clear();
             threadStateB.NeighborsForDepth.Clear();
 
-            FixPixelOverlap();
             PartitionSectorQueue();
 
-            PreRotateQueuedWalls(player, sectors);
+            PreRotateQueuedWalls(player);
 
             bool useWorker = threadStateB.SectorQueue.Count > 0;
 
@@ -356,51 +352,6 @@ namespace RenderingEngine.Engine
             return threadStateA.NeighborsForDepth;
         }
 
-        private void FixPixelOverlap()
-        {
-            Span<NeighborsToRender> queue = CollectionsMarshal.AsSpan(sectorRenderQueue);
-
-            // Fix Occasional 1PX Overlap
-            for (int i = 0; i < queue.Length; i++)
-            {
-                var itemI = queue[i];
-
-                for (int j = 0; j < queue.Length; j++)
-                {
-                    if (i == j)
-                        continue;
-
-                    var itemJ = queue[j];
-
-                    Debug.Assert(itemI.RenderableWall is not null);
-                    Debug.Assert(itemJ.RenderableWall is not null);
-
-                    if (itemI.RenderableWall.XLeft == itemJ.RenderableWall.XRight)
-                    {
-                        itemI.RenderableWall.Offset++;
-                        itemI.RenderableWall.XLeft++;
-                    }
-
-                    if (itemI.RenderableWall.XRight == itemJ.RenderableWall.XLeft)
-                    {
-                        itemI.RenderableWall.XRight--;
-                    }
-
-                    if (itemI.RenderableWall.XLeft > itemI.RenderableWall.XRight)
-                    {
-                        continue;
-                    }
-
-                    Debug.Assert(
-                        !SharedHelpers.WithinInclusive(itemI.RenderableWall.XLeft, itemJ.RenderableWall.XLeft, itemJ.RenderableWall.XRight));
-
-                    Debug.Assert(
-                        !SharedHelpers.WithinInclusive(itemI.RenderableWall.XRight, itemJ.RenderableWall.XLeft, itemJ.RenderableWall.XRight));
-                }
-
-            }
-        }
-
         private void PartitionSectorQueue()
         {
             threadStateA.SectorQueue.Clear();
@@ -421,21 +372,28 @@ namespace RenderingEngine.Engine
                 return;
             }
 
-            int mid = queue.Length >> 1;
-
             Debug.Assert(threadStateA.SectorQueue.Count == 0);
             Debug.Assert(threadStateB.SectorQueue.Count == 0);
 
-            threadStateA.SectorQueue.AddRange(queue[..mid]);
-            threadStateB.SectorQueue.AddRange(queue[mid..]);
+            SectorQueuePartitioner.Partition(queue, threadStateA.SectorQueue, threadStateB.SectorQueue);
         }
-        
+
         private void RenderSpritesAndTransparentWalls(PortalPlayerSnapshot player)
         {
-            ReadOnlySpan<RenderableSector> sectors = Sectors;
+            ReadOnlySpan<RenderableSector> sectors = _mirrors.Table;
 
             Span<float> depthBuffer = spriteCacheMemoryPool.GetBucket<float>(SpriteCachePoolBucket.Distance);
             Span<RenderableSprite> playerVisibleSprites = SpriteHelper.GetSpritesForPlayer(player, Sprites, Sectors);
+
+            // AI Assisted: sprites of the sectors that were copied for mirrored views are copied and mirrored the same way
+            int viewCount = _mirrors.FrameViews.Count;
+            List<global::Tooling.ArraySegment<RenderableSprite>> mirroredSprites = _mirroredSprites;
+            mirroredSprites.Clear();
+
+            for (int v = 0; v < viewCount; v++)
+            {
+                mirroredSprites.Add(SpriteHelper.GetMirroredSprites(player, Sprites, Sectors, _mirrors.FrameViews[v], _mirrors.FrameSectorIds[v]));
+            }
 
             // render transparent walls and sprites
             Span<RenderableSpriteSnapshot> transparentWallsSpan = CollectionsMarshal.AsSpan(transparentWalls);
@@ -451,7 +409,6 @@ namespace RenderingEngine.Engine
                 {
                     int renderDepth = sectorSprites.RenderDepth;
                     Span<float> currentDistance = depthBuffer[(PixelWidth * renderDepth)..];
-                    HashSet<int> mirroredSectorsForDepth = mirroredSectors[renderDepth];
                     Span<float> nextDistance =
                         (--renderDepth) >= 0 ? depthBuffer[(PixelWidth * renderDepth)..] : default;
 
@@ -463,14 +420,15 @@ namespace RenderingEngine.Engine
                         DrawSprite(player, sectors, s, sectorSprites);
                     }
 
-                    Span<RenderableSprite> mirroredSprites = SpriteHelper.GetMirroredSprites(player, Sprites, Sectors,
-                        mirroredSectorsForDepth, sectorSprites);
-                    sprites = SpriteHelper.FilterOutSpritesOutsideDepth(mirroredSprites, renderedSectors,
-                        currentDistance, nextDistance);
-
-                    foreach (RenderableSprite s in sprites)
+                    for (int v = 0; v < viewCount; v++)
                     {
-                        DrawSprite(player, sectors, s, sectorSprites);
+                        sprites = SpriteHelper.FilterOutSpritesOutsideDepth(mirroredSprites[v], _mirrors.FrameSectorIds[v],
+                            currentDistance, nextDistance);
+
+                        foreach (RenderableSprite s in sprites)
+                        {
+                            DrawSprite(player, sectors, s, sectorSprites);
+                        }
                     }
                 }
             }
@@ -499,7 +457,7 @@ namespace RenderingEngine.Engine
                 sectorFromX = renderableWall.XLeft;
                 sectorToX = Math.Min(renderableWall.XRight, PixelWidth - 1);
 
-                if (sectorFromX >= sectorToX)
+                if (sectorFromX > sectorToX)
                 {
                     return default;
                 }
@@ -533,7 +491,7 @@ namespace RenderingEngine.Engine
             RenderColumnStatus sectorStatus,
             bool usePrimaryTempBuckets)
         {
-            ReadOnlySpan<RenderableSector> sectors = this.Sectors;
+            ReadOnlySpan<RenderableSector> sectors = _mirrors.Table;
 
             if (sectorStatus.HasFlag(RenderColumnStatus.CanRenderFloor))
             {
@@ -607,7 +565,7 @@ namespace RenderingEngine.Engine
                 {
                     concurrentWorkAvailableSemaphore.Wait(cancellationToken);
 
-                    ReadOnlySpan<RenderableSector> sectors = Sectors;
+                    ReadOnlySpan<RenderableSector> sectors = _mirrors.Table;
                     Span<NeighborsToRender> queueB = CollectionsMarshal.AsSpan(threadStateB.SectorQueue);
 
                     for (int s = 0; s < queueB.Length; s++)
@@ -681,18 +639,18 @@ namespace RenderingEngine.Engine
 
             // minor performance hack
             bool upperWallIsSkybox = sector.CeilTexture.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox) &&
-                !wall.IsPortal && wall.MiddleTexture!.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox);
+                !wall.IsPortal && wall.MiddleTexture?.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox) == true; // AI Assisted
 
-            if (wallToX <= wallFromX)
+            if (wallToX < wallFromX)
             {
                 return default;
             }
 
             RenderColumnStatus wallStatus = default;
+            // AI Assisted: every run of unclaimed columns becomes its own fragment, however narrow,
+            // so a claimed column is always drawn
             RenderColumnStatus status = default;
-
-            int renderableFromX = wallFromX;
-            int renderableToX = wallToX;
+            int runStart = -1;
 
             for (int x = wallFromX; x <= wallToX; x++)
             {
@@ -701,22 +659,16 @@ namespace RenderingEngine.Engine
                 // we already have a different wall rendering in front of this one
                 if (columnStatus.IsCalculated || columnStatus.IsFinished)
                 {
-                    if (x - 1 > renderableFromX)
+                    if (runStart >= 0)
                     {
-                        offset = wallFromX > wall.XLeft ? renderableFromX - wall.XLeft : 0;
-
-                        RenderablePortalWall rw = ObjectPool.RenderablePortalWallPool.GetOrCreate();
-                        rw.Initialize(wall, renderableFromX, x, offset, status);
-                        renderableWalls.Add(rw);
+                        AddFragment(runStart, x - 1);
+                        runStart = -1;
                     }
 
-                    renderableFromX = x;
                     wallStartY += ceilDistIncr;
                     wallEndY += floorDistIncr;
                     wallStartYClamped += ceilDistIncrSloped;
                     wallEndYClamped += floorDistIncrSloped;
-                    wallStatus |= status;
-                    status = default;
 
                     if (sloped)
                     {
@@ -725,6 +677,11 @@ namespace RenderingEngine.Engine
                     }
 
                     continue;
+                }
+
+                if (runStart < 0)
+                {
+                    runStart = x;
                 }
 
                 if (sloped || wall.IsPortal)
@@ -770,18 +727,22 @@ namespace RenderingEngine.Engine
                 }
             }
 
-            wallStatus |= status;
-
-            if (renderableToX > renderableFromX)
+            if (runStart >= 0)
             {
-                offset = renderableFromX > wall.XLeft ? renderableFromX - wall.XLeft : 0;
-
-                RenderablePortalWall rw = ObjectPool.RenderablePortalWallPool.GetOrCreate();
-                rw.Initialize(wall, renderableFromX, renderableToX, offset, status);
-                renderableWalls.Add(rw);
+                AddFragment(runStart, wallToX);
             }
 
             return wallStatus;
+
+            void AddFragment(int fromX, int toX)
+            {
+                RenderablePortalWall rw = ObjectPool.RenderablePortalWallPool.GetOrCreate();
+                rw.Initialize(wall, fromX, toX, fromX - wall.XLeft, status);
+                renderableWalls.Add(rw);
+
+                wallStatus |= status;
+                status = default;
+            }
         }
 
         private static (bool CanRender, int WallFromX, int WallToX) SetWallToCalculate(
@@ -818,7 +779,7 @@ namespace RenderingEngine.Engine
             (wallFromX, wallToX) = (i, j);
 
             // wall has been rendered over for this sector
-            return (wallFromX < wallToX, wallFromX, wallToX);
+            return (wallFromX <= wallToX, wallFromX, wallToX);
         }
 
         [MemberNotNull(nameof(PlayerStateShapshot))]

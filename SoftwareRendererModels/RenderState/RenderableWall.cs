@@ -40,6 +40,13 @@ public sealed class RenderableWall : IRenderState, IWallLike
     public Vector2 R2 { get; set; }
 
     /// <summary>
+    /// AI Assisted: slope reference line (first wall) of the neighbor sector, rotated into the space this wall is rendered in
+    /// </summary>
+    public Vector2 NeighborSlopeRef1 { get; set; }
+
+    public Vector2 NeighborSlopeRef2 { get; set; }
+
+    /// <summary>
     /// Rotated & Clipped PointA
     /// </summary>
     public Vector2 C1 { get; set; }
@@ -61,22 +68,19 @@ public sealed class RenderableWall : IRenderState, IWallLike
     public int YRightFloorSloped { get; set; }
     public float Length { get; set; }
     public float AvgDepth { get; set; }
-    public int? Bunch { get; set; }
 
 
     public int CacheFrame { get; set; } = -1;
-    public int CacheMirrorKey { get; set; } = int.MinValue;
     public WallCacheState CacheState { get; set; } = WallCacheState.None;
 
-    public bool HasCachedState(int frame, int mirrorKey, WallCacheState flag) =>
-        CacheFrame == frame && CacheMirrorKey == mirrorKey && (CacheState & flag) == flag;
+    public bool HasCachedState(int frame, WallCacheState flag) =>
+        CacheFrame == frame && (CacheState & flag) == flag;
 
-    public void SetCachedState(int frame, int mirrorKey, WallCacheState flag)
+    public void SetCachedState(int frame, WallCacheState flag)
     {
-        if (CacheFrame != frame || CacheMirrorKey != mirrorKey)
+        if (CacheFrame != frame)
         {
             CacheFrame = frame;
-            CacheMirrorKey = mirrorKey;
             CacheState = flag;
         }
         else

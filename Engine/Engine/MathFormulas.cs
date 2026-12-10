@@ -274,18 +274,6 @@ namespace RenderingEngine.Engine
             intersectionY = lineDirectionY * t;
         }
 
-        public static Vector2 ReflectPoint(Vector2 point, Vector2 mirrorP1, Vector2 mirrorP2)
-        {
-            Vector2 d = mirrorP2 - mirrorP1;
-            float lenSq = Vector2.Dot(d, d);
-
-            float t = Vector2.Dot(point - mirrorP1, d) / lenSq;
-
-            Vector2 foot = mirrorP1 + t * d;
-
-            return 2 * foot - point;
-        }
-
         internal static (Vector3 Point1, Vector3 Normal) CalculatePlaneNormalCeil(RenderableSector sector)
         {
             return CalculatePlaneNormal(sector, true);
@@ -309,8 +297,10 @@ namespace RenderingEngine.Engine
             Vector2 p2 = wall1.R1;
             Vector2 p3 = p2;
 
-            bool sameX = wall0.PointA.X == wall1.PointA.X;
-            bool sameY = wall0.PointA.Y == wall1.PointA.Y;
+            // AI Assisted: mirrored copies hold transformed coordinates, so "equal" has to allow for rounding
+            const float tolerance = 1e-3f;
+            bool sameX = MathF.Abs(wall0.PointA.X - wall1.PointA.X) < tolerance;
+            bool sameY = MathF.Abs(wall0.PointA.Y - wall1.PointA.Y) < tolerance;
 
             float height = calcCeil ? sector.Ceil : sector.Floor;
             float p3z = height;
@@ -319,12 +309,12 @@ namespace RenderingEngine.Engine
             {
                 RenderableWall wallI = sector.Walls[i];
 
-                if (sameX && wallI.PointA.X == wall0.PointA.X)
+                if (sameX && MathF.Abs(wallI.PointA.X - wall0.PointA.X) < tolerance)
                 {
                     continue;
                 }
 
-                if (sameY && wallI.PointA.Y == wall0.PointA.Y)
+                if (sameY && MathF.Abs(wallI.PointA.Y - wall0.PointA.Y) < tolerance)
                 {
                     continue;
                 }
@@ -496,6 +486,25 @@ namespace RenderingEngine.Engine
             Vector2 pointA = useNonRotatedCoordinates ? firstWall.PointA : firstWall.R1;
             Vector2 pointB = useNonRotatedCoordinates ? firstWall.PointB : firstWall.R2;
 
+            return CalculateZAtPoint(sector, point, pointA, pointB);
+        }
+
+        /// <summary>
+        /// AI Assisted: slope heights at <paramref name="point"/> relative to an explicit reference line,
+        /// independent of the shared rotated state of the sector's walls.
+        /// </summary>
+        internal static (float FloorZ, float CeilingZ) CalculateZAtPoint(RenderableSector sector, Vector2 point, Vector2 pointA, Vector2 pointB)
+        {
+            float ceilZ = sector.Ceil;
+            float floorZ = sector.Floor;
+            float floorSlope = sector.FloorSlope ?? 0f;
+            float ceilingSlope = sector.CeilingSlope ?? 0f;
+
+            if (floorSlope == 0f && ceilingSlope == 0f)
+            {
+                return (floorZ, ceilZ);
+            }
+
             Vector2 dist = pointB - pointA;
 
             float distance = dist.Length();
@@ -530,13 +539,10 @@ namespace RenderingEngine.Engine
             public required float CeilZIncrament { get; init; }
         }
 
-        internal static (float floorZ_a, float ceilingZ_a, float floorZ_b, float ceilingZ_b) CalculateSlopedFloorCeiling(RenderableSector sector, RenderableWall parentWall, bool flipped)
+        internal static (float floorZ_a, float ceilingZ_a, float floorZ_b, float ceilingZ_b) CalculateSlopedFloorCeiling(RenderableSector sector, RenderableWall parentWall)
         {
-
-            flipped = flipped ? !parentWall.Flipped : parentWall.Flipped;
-
-            (float floorZ_a, float ceilingZ_a) = CalculateZAtPoint(sector, flipped ? parentWall.C2 : parentWall.C1);
-            (float floorZ_b, float ceilingZ_b) = CalculateZAtPoint(sector, flipped ? parentWall.C1 : parentWall.C2);
+            (float floorZ_a, float ceilingZ_a) = CalculateZAtPoint(sector, parentWall.C1);
+            (float floorZ_b, float ceilingZ_b) = CalculateZAtPoint(sector, parentWall.C2);
 
             return (floorZ_a, ceilingZ_a, floorZ_b, ceilingZ_b);
         }
@@ -544,7 +550,7 @@ namespace RenderingEngine.Engine
         internal static RenderablePlaneInfo CalculateLeftWallYPlaneInfo2(
             ReadOnlySpan<RenderableSector> sectors, RenderableWall wall, int wallFromXOffset)
         {
-            float wallLengthX = wall.XRight - wall.XLeft;
+            float wallLengthX = Math.Max(wall.XRight - wall.XLeft, 1); // AI Assisted
             float wallStartY = wall.YLeftCeil;
             float ceilDistIncr = (wall.YRightCeil - wallStartY) / wallLengthX;
 
@@ -576,8 +582,8 @@ namespace RenderingEngine.Engine
                 // starting slope
                 {
 
-                    (float p_floorZ_a, float p_ceilingZ_a) = CalculateZAtPoint(neighborSector!, wall.C1);
-                    (float p_floorZ_b, float p_ceilingZ_b) = CalculateZAtPoint(neighborSector!, wall.C2);
+                    (float p_floorZ_a, float p_ceilingZ_a) = CalculateZAtPoint(neighborSector!, wall.C1, wall.NeighborSlopeRef1, wall.NeighborSlopeRef2);
+                    (float p_floorZ_b, float p_ceilingZ_b) = CalculateZAtPoint(neighborSector!, wall.C2, wall.NeighborSlopeRef1, wall.NeighborSlopeRef2);
 
                     float pixelsPerHeightStart = (wall.YLeftFloor - wall.YLeftCeil) / sectorHeight;
                     float pixelsPerHeightEnd = (wall.YRightFloor - wall.YRightCeil) / sectorHeight;
@@ -644,7 +650,7 @@ namespace RenderingEngine.Engine
         }
         internal static RenderablePlaneInfo CalculateLeftWallYPlaneInfo(RenderableWall wall, int wallFromXOffset, float scale)
         {
-            float wallLengthX = wall.XRight - wall.XLeft;
+            float wallLengthX = Math.Max(wall.XRight - wall.XLeft, 1); // AI Assisted
             float wallStartY = wall.YLeftCeil * scale;
             float ceilDistIncr = (wall.YRightCeil * scale - wallStartY) / wallLengthX;
 
@@ -673,7 +679,7 @@ namespace RenderingEngine.Engine
 
         internal static RenderablePlaneInfo CalculateLeftWallYPlaneInfo(RenderableWall wall, int wallFromXOffset)
         {
-            float wallLengthX = wall.XRight - wall.XLeft;
+            float wallLengthX = Math.Max(wall.XRight - wall.XLeft, 1); // AI Assisted
             float wallStartY = wall.YLeftCeil;
             float ceilDistIncr = (wall.YRightCeil - wallStartY) / wallLengthX;
 
@@ -772,6 +778,14 @@ namespace RenderingEngine.Engine
                 return false;
             }
 
+            ProjectEndpointsToColumns(width, xLeft, xRight, ref rx1, ref ry1, ref rx2, ref ry2);
+
+            return true;
+        }
+
+        // AI Assisted: moves each endpoint along the wall to where the ray of its screen column crosses it
+        internal static void ProjectEndpointsToColumns(int width, float xLeft, float xRight, ref float rx1, ref float ry1, ref float rx2, ref float ry2)
+        {
             float cameraWidthIncr = 2.0f / width;
 
             float d2x = rx2 - rx1;
@@ -805,7 +819,6 @@ namespace RenderingEngine.Engine
                 ry2 = yDistanceR;
             }
 
-            return true;
         }
 
     }

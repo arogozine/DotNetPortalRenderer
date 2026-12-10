@@ -69,31 +69,34 @@ namespace RenderingEngine.Engine
             return GetSpritesForPlayerShared(player, rotatedSprites, sectors);
         }
 
-        public Span<RenderableSprite> GetMirroredSprites(PortalPlayerSnapshot player, Span<RenderableSprite> sprites,
-            RenderableSector[] sectors, HashSet<int> mirroredSectorsSet, RenderWindowSpriteSnapshot sectorSprites)
+        /// <summary>
+        /// AI Assisted: copies the sprites that stand in the sectors seen through <paramref name="view"/> and moves the copies into the view
+        /// </summary>
+        public global::Tooling.ArraySegment<RenderableSprite> GetMirroredSprites(PortalPlayerSnapshot player, Span<RenderableSprite> sprites,
+            RenderableSector[] sectors, MirrorView view, IReadOnlySet<int> viewSectorIds)
         {
-            if (mirroredSectorsSet.Count == 0 || sectorSprites.MirroredWalls is null || sectorSprites.MirroredWalls.Count == 0)
+            if (viewSectorIds.Count == 0)
             {
-                return [];
+                return global::Tooling.ArraySegment<RenderableSprite>.Empty;
             }
 
-            List<RenderableSprite> spritesToMirror = [];
-            foreach (RenderableSprite sprite in sprites)
+            global::Tooling.ArraySegment<RenderableSprite> mirrored = ObjectPool.MirroredSpriteArrayPool.Request(sprites.Length);
+            Span<RenderableSprite> mirroredSpan = mirrored.AsSpan();
+
+            int count = 0;
+            for (int i = 0; i < sprites.Length; i++)
             {
-                if (mirroredSectorsSet.Contains(sprite.SectorId))
+                RenderableSprite sprite = sprites[i];
+
+                if (viewSectorIds.Contains(sprite.SectorId))
                 {
-                    spritesToMirror.Add(sprite);
+                    mirroredSpan[count++] = CreateMirroredCopy(sprite, player, view);
                 }
             }
 
-            if (spritesToMirror.Count == 0)
-            {
-                return [];
-            }
+            Span<RenderableSprite> rotatedSprites = GetSpritesForPlayerShared(player, mirroredSpan[..count], sectors);
 
-            Span<RenderableSprite> rotatedSprites = RotateMirrorSprites(CollectionsMarshal.AsSpan(spritesToMirror), player, sectorSprites.MirroredWalls.First());
-
-            return GetSpritesForPlayerShared(player, rotatedSprites, sectors);
+            return mirrored.Slice(0, rotatedSprites.Length);
         }
 
         private Span<RenderableSprite> GetSpritesForPlayerShared(PortalPlayerSnapshot player, Span<RenderableSprite> rotatedSprites,
@@ -483,104 +486,65 @@ namespace RenderingEngine.Engine
             }
         }
 
-        private static RenderableSprite[] _mirrorSprites = new RenderableSprite[32];
-
-        public static Span<RenderableSprite> RotateMirrorSprites(scoped ReadOnlySpan<RenderableSprite> sprites, PortalPlayerSnapshot player, RenderableWall flippedWall)
+        /// <summary>
+        /// AI Assisted: a copy of <paramref name="s"/> moved into <paramref name="view"/> and rotated relative to the player.
+        /// The copies come from object pools.
+        /// </summary>
+        public static RenderableSprite CreateMirroredCopy(RenderableSprite s, PortalPlayerSnapshot player, MirrorView view)
         {
-            if (_mirrorSprites.Length < sprites.Length)
-            {
-                Array.Resize(ref _mirrorSprites, sprites.Length);
-            }
-
-            Span<RenderableSprite> rotatedSprites = _mirrorSprites.AsSpan();
-            rotatedSprites.Clear();
-            rotatedSprites = rotatedSprites[..sprites.Length];
-
             float pSin = player.Sin;
             float pCos = player.Cos;
             float px = player.X;
             float py = player.Y;
+            Matrix3x2 transform = view.Transform;
 
-            for (int i = 0; i < sprites.Length; i++)
+            DetermineAngle(s, player);
+
+            bool flipped = view.Flipped ? !s.Flipped : s.Flipped;
+            Vector2 rotated = Rotate(s.Location);
+
+            if (s is RenderableFloorSprite floorSprite)
             {
-                RenderableSprite s = sprites[i];
-                DetermineAngle(s, player);
-
-                rotatedSprites[i] = CreateMirroredRotatedCopy(s);
+                RenderableFloorSprite copy = ObjectPool.MirroredFloorSprite.GetOrCreate();
+                copy.Sprite = s.Sprite;
+                copy.Rotated = rotated;
+                copy.R1 = Rotate(floorSprite.PointA);
+                copy.R2 = Rotate(floorSprite.PointB);
+                copy.R3 = Rotate(floorSprite.PointC);
+                copy.R4 = Rotate(floorSprite.PointD);
+                copy.Flipped = flipped;
+                copy.IntersectsView = false;
+                return copy;
             }
 
-            return rotatedSprites;
-
-            RenderableSprite CreateMirroredRotatedCopy(RenderableSprite s)
+            if (s is RenderableWallSprite)
             {
-                GameTextureInfo texture = s.Texture;
-
-                Vector2 rotated = RotateVertex(MathFormulas.ReflectPoint(s.Location, flippedWall.PointA, flippedWall.PointB));
-
-                if (s is RenderableFloorSprite floorSprite)
-                {
-                    Vector2 r1 = SharedHelpers.RotateVertex(
-                        MathFormulas.ReflectPoint(floorSprite.PointA, flippedWall.PointA, flippedWall.PointB), pSin, pCos, px, py);
-                    Vector2 r2 = SharedHelpers.RotateVertex(
-                        MathFormulas.ReflectPoint(floorSprite.PointB, flippedWall.PointA, flippedWall.PointB), pSin, pCos, px, py);
-                    Vector2 r3 = SharedHelpers.RotateVertex(
-                        MathFormulas.ReflectPoint(floorSprite.PointC, flippedWall.PointA, flippedWall.PointB), pSin, pCos, px, py);
-                    Vector2 r4 = SharedHelpers.RotateVertex(
-                        MathFormulas.ReflectPoint(floorSprite.PointD, flippedWall.PointA, flippedWall.PointB), pSin, pCos, px, py);
-
-                    return new RenderableFloorSprite
-                    {
-                        Sprite = s.Sprite,
-                        Rotated = rotated,
-                        R1 = r1,
-                        R2 = r2,
-                        R3 = r3,
-                        R4 = r4,
-                        Flipped = !s.Flipped
-                    };
-                }
-                else if (s is RenderableWallSprite)
-                {
-                    Vector2 r1 = RotateVertex(MathFormulas.ReflectPoint(s.PointA, flippedWall.PointA, flippedWall.PointB));
-                    Vector2 r2 = RotateVertex(MathFormulas.ReflectPoint(s.PointB, flippedWall.PointA, flippedWall.PointB));
-
-                    return new RenderableWallSprite
-                    {
-                        Sprite = s.Sprite,
-                        Rotated = rotated,
-                        R1 = r1,
-                        R2 = r2,
-                        Flipped = !s.Flipped
-                    };
-                }
-                else
-                {
-                    float textureWidth = texture.Width * (texture.XScale ?? 1f);
-
-                    float rx1 = rotated.X - textureWidth / 2;
-                    float rx2 = rotated.X + textureWidth / 2;
-                    float ry1 = rotated.Y;
-                    float ry2 = rotated.Y;
-
-                    Vector2 r1 = new(rx1, ry1);
-                    Vector2 r2 = new(rx2, ry2);
-
-                    return new RenderableBasicSprite
-                    {
-                        Sprite = s.Sprite,
-                        Rotated = rotated,
-                        R1 = r1,
-                        R2 = r2,
-                        Flipped = !s.Flipped
-                    };
-                }
+                RenderableWallSprite copy = ObjectPool.MirroredWallSprite.GetOrCreate();
+                copy.Sprite = s.Sprite;
+                copy.Rotated = rotated;
+                copy.R1 = Rotate(s.PointA);
+                copy.R2 = Rotate(s.PointB);
+                copy.Flipped = flipped;
+                copy.IntersectsView = false;
+                return copy;
             }
 
-            Vector2 RotateVertex(Vector2 p)
+            RenderableBasicSprite basicCopy = ObjectPool.MirroredBasicSprite.GetOrCreate();
+            float textureWidth = s.Texture.Width * (s.Texture.XScale ?? 1f);
+
+            basicCopy.Sprite = s.Sprite;
+            basicCopy.Rotated = rotated;
+            basicCopy.R1 = new Vector2(rotated.X - textureWidth / 2, rotated.Y);
+            basicCopy.R2 = new Vector2(rotated.X + textureWidth / 2, rotated.Y);
+            basicCopy.Flipped = flipped;
+            basicCopy.IntersectsView = false;
+            return basicCopy;
+
+            Vector2 Rotate(Vector2 p)
             {
-                // offset by player coordinates for easier calculations
-                // rotate vertex points to face 'up' from player at (0, 0)
-                return SharedHelpers.RotateVertex(p.X, p.Y, pSin, pCos, px, py);
+                // into the mirrored view, then to face 'up' from the player at (0, 0)
+                Vector2 moved = Vector2.Transform(p, transform);
+                return SharedHelpers.RotateVertex(moved.X, moved.Y, pSin, pCos, px, py);
             }
         }
 

@@ -94,7 +94,7 @@ namespace RenderingEngine.Engine
             int wallFromX = renderableWall.XLeft;
             int wallToX = renderableWall.XRight;
             Span<RenderColumnStatus> status = memoryPool.GetBucket<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
-            status[wallFromX..wallToX].Fill(RenderColumnStatus.FinishedRendering);
+            status[wallFromX..(wallToX + 1)].Fill(RenderColumnStatus.FinishedRendering);
 
             return true;
         }

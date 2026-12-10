@@ -17,11 +17,11 @@ namespace RenderingEngine.Engine
         private readonly float _halfWidth;
         private readonly float _halfHeight;
         private readonly bool[] visibility;
-        private readonly WallComparer wallComparer;
-        private PortalPlayerSnapshot? _player;
 
-        private readonly HashSet<RenderableSector> connectingSectors = [];
-        private Range[] _bunches = new Range[32];
+        private WallBunch[] _bunches = new WallBunch[32]; // AI Assisted
+        private RenderableWall[] _chained = new RenderableWall[32]; // AI Assisted
+        private int[] _successors = new int[32]; // AI Assisted
+        private bool[] _hasPredecessor = new bool[32]; // AI Assisted
         private RenderableWall[] _visible = new RenderableWall[8];
 
         public WallHelper(
@@ -34,36 +34,34 @@ namespace RenderingEngine.Engine
             _halfWidth = width / 2f;
             _halfHeight = height / 2f;
             this.visibility = new bool[width];
-            wallComparer = new WallComparer(width);
-        }
-
-        [MemberNotNull(nameof(_player))]
-        public void SetSnapShot(PortalPlayerSnapshot player)
-        {
-            _player = player;
         }
 
         public Span<RenderableWall> DetermineWallsToRender(RenderableSector sector, ReadOnlySpan<RenderableWall> portalWallsToOcclude, NeighborsToRender sectorInfo, PortalPlayerSnapshot player, int frame)
         {
-            Span<RenderableWall> rotatedWalls = CalculateRotatedWallsRelativeToPlayer(sector, player, sectorInfo, frame);
+            Span<RenderableWall> rotatedWalls = CalculateRotatedWallsRelativeToPlayer(sector, player, frame);
 
             rotatedWalls = CullWallsOutsideOfWindow(rotatedWalls, sectorInfo);
 
-            Span<Range> bunches = BreakUpIntoBunches(rotatedWalls);
-            Span<RenderableWall> result = CullHiddenWallsAndCombineBunches(bunches, rotatedWalls, portalWallsToOcclude);
-
-            // we already sorted and culled bunches themselves, thus
-            // if there is just one bunch, no need to sort and cull again
-            if (bunches.Length <= 1)
+            // AI Assisted: a parent wall hides its own copy in the sector it leads into only when both are seen in the same view,
+            // or when the parent is the mirror that was just looked through. A mirror seen through an earlier mirror stays.
+            for (int i = 0; i < portalWallsToOcclude.Length; i++)
             {
-                return result;
+                RenderableWall parent = portalWallsToOcclude[i];
+
+                if (parent.Sector.MapSector.MirrorViewId == sector.MapSector.MirrorViewId || (i == portalWallsToOcclude.Length - 1 && parent.IsMirror))
+                {
+                    rotatedWalls = FilterParentPortalWall(rotatedWalls, parent);
+                }
             }
 
-            ArraySortHelper.Sort(result, wallComparer);
+            if (rotatedWalls.Length <= 1)
+            {
+                return rotatedWalls;
+            }
 
-            result = CullWallsBasedOnVisibility(result);
+            Span<WallBunch> bunches = BuildBunches(rotatedWalls);
 
-            return result;
+            return CullWallsBasedOnVisibility(OrderByClosestBunch(bunches, rotatedWalls.Length));
         }
 
         private static Span<RenderableWall> CullWallsOutsideOfWindow(Span<RenderableWall> rotatedWalls, NeighborsToRender sectorInfo)
@@ -127,42 +125,35 @@ namespace RenderingEngine.Engine
             return orderedWalls[..j];
         }
 
-        public Span<RenderableWall> CalculateRotatedWallsRelativeToPlayer(RenderableSector sector, PortalPlayerSnapshot player, NeighborsToRender sectorInfo, int frame)
+        public Span<RenderableWall> CalculateRotatedWallsRelativeToPlayer(RenderableSector sector, PortalPlayerSnapshot player, int frame)
         {
-            bool flipped = sectorInfo.MirrorWall is not null && sectorInfo.ParentWalls.AsSpan().Contains(sectorInfo.MirrorWall);
-            int mirrorKey = flipped ? sectorInfo.MirrorWall!.Id : -1;
+            Span<RenderableWall> rotatedWalls = RotateSectorWallsRelativeToPlayer(sector, player, frame);
 
-            Span<RenderableWall> rotatedWalls = RotateSectorWallsRelativeToPlayer(sector, player, sectorInfo, flipped, frame);
-
-            rotatedWalls = FilterOutWallsBehindPlayer(rotatedWalls, sectorInfo, flipped, frame);
-            CalculateWallPlanes(rotatedWalls, player, mirrorKey, frame);
+            rotatedWalls = FilterOutWallsBehindPlayer(rotatedWalls);
+            CalculateWallPlanes(rotatedWalls, player, frame);
             rotatedWalls = FilterOutWallsOutsideView(rotatedWalls);
 
             return rotatedWalls;
         }
 
-        public static Span<RenderableWall> RotateSectorWallsRelativeToPlayer(RenderableSector sector, PortalPlayerSnapshot player, NeighborsToRender sectorInfo, bool flipped, int frame)
+        public static Span<RenderableWall> RotateSectorWallsRelativeToPlayer(RenderableSector sector, PortalPlayerSnapshot player, int frame)
         {
             ReadOnlySpan<RenderableWall> walls = sector.Walls;
             Span<RenderableWall> rotatedWalls = ObjectPool.RotatedWallArrayPool.Request(walls.Length);
 
             Debug.Assert(rotatedWalls.Length == walls.Length);
 
-            int mirrorKey = flipped ? sectorInfo.MirrorWall!.Id : -1;
-
             float pSin = player.Sin;
             float pCos = player.Cos;
             float px = player.X;
             float py = player.Y;
-            RenderableWall? mirroredWall = sectorInfo.MirrorWall;
 
             // Rotate relative to player
             for (int i = 0; i < walls.Length; i++)
             {
                 RenderableWall wall = walls[i];
-                bool wallFlipped = flipped && wall.Id != mirroredWall!.Id;
 
-                RotateWallIfNeeded(wall, wallFlipped, mirroredWall, frame, mirrorKey, pSin, pCos, px, py);
+                RotateWallIfNeeded(wall, frame, pSin, pCos, px, py);
                 rotatedWalls[i] = wall;
             }
 
@@ -175,31 +166,24 @@ namespace RenderingEngine.Engine
         /// Used by the single-threaded pre-pass in PortalRenderer so per-wall rotation is already cached
         /// (see <see cref="RenderableWall.HasCachedState"/>) by the time the parallel per-sector work runs.
         /// </summary>
-        public static void PreRotateSectorWalls(RenderableSector sector, PortalPlayerSnapshot player, NeighborsToRender sectorInfo, bool flipped, int frame)
+        public static void PreRotateSectorWalls(RenderableSector sector, PortalPlayerSnapshot player, int frame)
         {
             ReadOnlySpan<RenderableWall> walls = sector.Walls;
-            int mirrorKey = flipped ? sectorInfo.MirrorWall!.Id : -1;
 
             float pSin = player.Sin;
             float pCos = player.Cos;
             float px = player.X;
             float py = player.Y;
-            RenderableWall? mirroredWall = sectorInfo.MirrorWall;
 
             for (int i = 0; i < walls.Length; i++)
             {
-                RenderableWall wall = walls[i];
-                bool wallFlipped = flipped && wall.Id != mirroredWall!.Id;
-
-                RotateWallIfNeeded(wall, wallFlipped, mirroredWall, frame, mirrorKey, pSin, pCos, px, py);
+                RotateWallIfNeeded(walls[i], frame, pSin, pCos, px, py);
             }
         }
 
-        private static void RotateWallIfNeeded(
-            RenderableWall wallToRotate, bool wallFlipped, RenderableWall? mirroredWall,
-            int frame, int mirrorKey, float pSin, float pCos, float px, float py)
+        private static void RotateWallIfNeeded(RenderableWall wallToRotate, int frame, float pSin, float pCos, float px, float py)
         {
-            if (wallToRotate.HasCachedState(frame, mirrorKey, WallCacheState.Rotated))
+            if (wallToRotate.HasCachedState(frame, WallCacheState.Rotated))
             {
                 return;
             }
@@ -207,122 +191,45 @@ namespace RenderingEngine.Engine
             wallToRotate.R1 = wallToRotate.PointA;
             wallToRotate.R2 = wallToRotate.PointB;
 
-            if (wallFlipped)
-            {
-                wallToRotate.R1 = MathFormulas.ReflectPoint(wallToRotate.PointA, mirroredWall!.PointA, mirroredWall.PointB);
-                wallToRotate.R2 = MathFormulas.ReflectPoint(wallToRotate.PointB, mirroredWall.PointA, mirroredWall.PointB);
-            }
-
-            wallToRotate.Flipped = wallFlipped;
             _ = RotateWall(wallToRotate, pSin, pCos, px, py);
-            wallToRotate.SetCachedState(frame, mirrorKey, WallCacheState.Rotated);
+            wallToRotate.SetCachedState(frame, WallCacheState.Rotated);
         }
 
-        public void CalculateConnectingSectorsForSlope(PortalPlayerSnapshot player,
-            NeighborsToRender sectorInfo,
+        /// <summary>
+        /// AI Assisted: stores, on every portal wall of <paramref name="sector"/> that touches a slope, the neighbor's slope
+        /// reference line in the space this sector renders in
+        /// The slope math reads these copies instead of the neighbor's own rotated walls.
+        /// </summary>
+        public static void CalculateNeighborSlopeReferences(PortalPlayerSnapshot player,
             ReadOnlySpan<RenderableSector> sectors,
-            RenderableSector sector,
-            int frame)
+            RenderableSector sector)
         {
             float pSin = player.Sin;
             float pCos = player.Cos;
             float px = player.X;
             float py = player.Y;
 
-            connectingSectors.Clear();
             bool sectorIsSloped = sector.Settings.Sloped;
-
-            RenderableWall? mirroredWall = sectorInfo.MirrorWall;
-            bool flipped = sectorInfo.MirrorWall is not null && sectorInfo.ParentWalls.AsSpan().Contains(sectorInfo.MirrorWall);
-            int mirrorKey = flipped ? sectorInfo.MirrorWall!.Id : -1;
 
             for (int i = 0; i < sector.Walls.Length; i++)
             {
                 RenderableWall wall = sector.Walls[i];
 
-                if (wall.IsPortal && wall.Neighbor != sector.Id)
+                if (!wall.IsPortal || wall.Neighbor == sector.Id)
                 {
-                    RenderableSector n = sectors[wall.Neighbor!.Value];
-
-                    if ((!sectorIsSloped && !n.Settings.Sloped) || !connectingSectors.Add(n))
-                    {
-                        continue;
-                    }
-
-                    bool wallFlipped = flipped && wall.Id != mirroredWall!.Id;
-
-                    for (int j = 0; j < n.Walls.Length; j++)
-                    {
-                        RenderableWall neighborWall = n.Walls[0];
-                        RotateWallIfNeeded(neighborWall, wallFlipped, mirroredWall, frame, mirrorKey, pSin, pCos, px, py);
-                    }
-                }
-            }
-        }
-
-        public static void AssignBunches(scoped ReadOnlySpan<RenderableSector> sectors)
-        {
-            Queue<RenderableWall> assignedWallsQueue = [];
-
-            for (int s = 0; s < sectors.Length; s++)
-            {
-                RenderableSector sector = sectors[s];
-                Span<RenderableWall> walls = sector.Walls;
-
-                int currentGroupId = 0;
-
-                for (int i = 0; i < walls.Length; i++)
-                {
-                    RenderableWall wall = walls[i];
-
-                    // line without a bunch assigned
-                    if (wall.Bunch == -1)
-                    {
-                        wall.Bunch = currentGroupId;
-                        currentGroupId++;
-
-                        assignedWallsQueue.Enqueue(wall);
-                    }
-
-                    // determine all connected lines
-                    while (assignedWallsQueue.TryDequeue(out RenderableWall? current))
-                    {
-                        AssignGroup(current, walls);
-                    }
+                    continue;
                 }
 
-                // sort lines by group
-                if (currentGroupId > 1)
+                RenderableSector n = sectors[wall.Neighbor!.Value];
+
+                if (!sectorIsSloped && !n.Settings.Sloped)
                 {
-                    ArraySortHelper.Sort(walls, BunchComparer.Default);
+                    continue;
                 }
-            }
 
-            return;
-
-            void AssignGroup(RenderableWall current, scoped ReadOnlySpan<RenderableWall> walls)
-            {
-                for (int i = 0; i < walls.Length; i++)
-                {
-                    RenderableWall next = walls[i];
-
-                    // already assigned, skip
-                    if (next.Bunch != -1)
-                    {
-                        continue;
-                    }
-
-                    // if connects, assign to the same bunch
-                    // add to queue
-                    bool leftConnects = current.R1 == next.R1 || current.R1 == next.R2;
-                    bool rightConnects = current.R2 == next.R1 || current.R2 == next.R2;
-
-                    if (leftConnects || rightConnects)
-                    {
-                        next.Bunch = current.Bunch;
-                        assignedWallsQueue.Enqueue(next);
-                    }
-                }
+                RenderableWall reference = n.Walls[0];
+                wall.NeighborSlopeRef1 = SharedHelpers.RotateVertex(reference.PointA, pSin, pCos, px, py);
+                wall.NeighborSlopeRef2 = SharedHelpers.RotateVertex(reference.PointB, pSin, pCos, px, py);
             }
         }
 
@@ -347,63 +254,184 @@ namespace RenderingEngine.Engine
             return rotatedWalls;
         }
 
-        public Span<Range> BreakUpIntoBunches(scoped ReadOnlySpan<RenderableWall> rotatedWalls)
+        /// <summary>
+        /// AI Assisted: a bunch is a chain of walls joined end to start that only advances left to right on screen,
+        /// so its walls can never hide each other. Walls are stored contiguously per bunch in <see cref="_chained"/>.
+        /// </summary>
+        private Span<WallBunch> BuildBunches(ReadOnlySpan<RenderableWall> walls)
         {
-            // a bunch is a set of connected walls
-            // we figure out the range of each bunch here
+            int count = walls.Length;
 
-            int bunchLength = rotatedWalls.Length > 0 ? rotatedWalls.Length : 1;
-
-            if (_bunches.Length < rotatedWalls.Length)
+            if (_chained.Length < count)
             {
-                Array.Resize(ref _bunches, rotatedWalls.Length);
+                int capacity = (int)BitOperations.RoundUpToPowerOf2((uint)count);
+                _bunches = new WallBunch[capacity];
+                _chained = new RenderableWall[capacity];
+                _successors = new int[capacity];
+                _hasPredecessor = new bool[capacity];
             }
 
-            Span<Range> bunches = _bunches.AsSpan()[..bunchLength];
+            Span<int> successors = _successors.AsSpan(0, count);
+            Span<bool> hasPredecessor = _hasPredecessor.AsSpan(0, count);
+            successors.Fill(-1);
+            hasPredecessor.Clear();
+
+            // sector walls are not guaranteed to be in loop order, so search for each successor
+            for (int i = 0; i < count; i++)
+            {
+                RenderableWall wall = walls[i];
+
+                for (int n = 0; n < count; n++)
+                {
+                    RenderableWall next = walls[n];
+
+                    if (n != i && !hasPredecessor[n] && Vector2.DistanceSquared(wall.R2, next.R1) < 1e-6f && // AI Assisted: tolerance for mirrored copies
+                         next.XLeft > wall.XRight)
+                    {
+                        successors[i] = n;
+                        hasPredecessor[n] = true;
+                        break;
+                    }
+                }
+            }
 
             int bunchCount = 0;
-            int subsetStart = 0;
+            int length = 0;
 
-            if (rotatedWalls.Length <= 1)
+            for (int i = 0; i < count; i++)
             {
-                bunches[0] = ..rotatedWalls.Length;
-                return bunches[..rotatedWalls.Length];
+                if (hasPredecessor[i])
+                {
+                    continue;
+                }
+
+                int start = length;
+                int last = i;
+
+                for (int w = i; w >= 0; w = successors[w])
+                {
+                    _chained[length++] = walls[w];
+                    last = w;
+                }
+
+                _bunches[bunchCount++] = new WallBunch(start, length - start, walls[i].XLeft, walls[last].XRight);
             }
 
-            for (int i = 0, b = 1; b < rotatedWalls.Length; i++, b++)
+            // XLeft never decreases along a chain and a cycle would need it to, except for zero width walls
+            for (int i = 0; length < count && i < count; i++)
             {
-                RenderableWall current = rotatedWalls[i];
-                RenderableWall next = rotatedWalls[b];
+                if (_chained.AsSpan(0, length).Contains(walls[i]))
+                {
+                    continue;
+                }
 
-                if (b + 1 == rotatedWalls.Length)
-                {
-                    if (current.Bunch != next.Bunch)
-                    {
-                        bunches[bunchCount++] = subsetStart..b;
-                        bunches[bunchCount++] = b..rotatedWalls.Length;
-                    }
-                    else
-                    {
-                        bunches[bunchCount++] = subsetStart..rotatedWalls.Length;
-                    }
-                }
-                // New Bunch = Not Connected to Previous Wall
-                else if (current.Bunch != next.Bunch)
-                {
-                    bunches[bunchCount] = subsetStart..b;
-                    bunchCount++;
-                    subsetStart = b;
-                }
+                _chained[length] = walls[i];
+                _bunches[bunchCount++] = new WallBunch(length++, 1, walls[i].XLeft, walls[i].XRight);
             }
 
-            return bunches[..bunchCount];
+            return _bunches.AsSpan(0, bunchCount);
         }
 
-        public Span<RenderableWall> FilterOutWallsBehindPlayer(Span<RenderableWall> walls, NeighborsToRender sectorInfo, bool flipped, int frame)
+        // AI Assisted
+        private Span<RenderableWall> OrderByClosestBunch(Span<WallBunch> bunches, int wallCount)
         {
-            int lastComputedFrame = frame;
-            int mirrorKey = flipped ? sectorInfo.MirrorWall!.Id : -1;
+            if (_visible.Length < wallCount)
+            {
+                Array.Resize(ref _visible, wallCount);
+            }
 
+            int length = 0;
+
+            while (!bunches.IsEmpty)
+            {
+                int closest = FindClosestBunch(bunches);
+                WallBunch bunch = bunches[closest];
+
+                _chained.AsSpan(bunch.Start, bunch.Count).CopyTo(_visible.AsSpan(length));
+                length += bunch.Count;
+
+                bunches[closest] = bunches[^1];
+                bunches = bunches[..^1];
+            }
+
+            return _visible.AsSpan(0, length);
+        }
+
+        /// <summary>
+        /// AI Assisted: Build's selection pass. "In front of" is only a partial order, so bunches that could not be
+        /// compared with the current best are revisited whenever the best changes.
+        /// </summary>
+        private int FindClosestBunch(Span<WallBunch> bunches)
+        {
+            int closest = 0;
+            bunches[0].Compared = true;
+
+            for (int i = 1; i < bunches.Length; i++)
+            {
+                int order = CompareBunches(bunches[i], bunches[closest]);
+                bunches[i].Compared = order != 0;
+
+                if (order < 0)
+                {
+                    closest = i;
+                }
+            }
+
+            for (int i = 0; i < bunches.Length; i++)
+            {
+                if (bunches[i].Compared)
+                {
+                    continue;
+                }
+
+                int order = CompareBunches(bunches[i], bunches[closest]);
+
+                if (order == 0)
+                {
+                    continue;
+                }
+
+                bunches[i].Compared = true;
+
+                if (order < 0)
+                {
+                    closest = i;
+                    i = -1;
+                }
+            }
+
+            return closest;
+        }
+
+        // AI Assisted: negative when a is in front, positive when b is in front, zero when undecided
+        private int CompareBunches(in WallBunch a, in WallBunch b)
+        {
+            if (a.XRight < b.XLeft || b.XRight < a.XLeft)
+            {
+                return 0;
+            }
+
+            return a.XLeft >= b.XLeft ?
+                WallComparer.Compare(_chained[a.Start], FindWallAtColumn(b, a.XLeft)) :
+                WallComparer.Compare(FindWallAtColumn(a, b.XLeft), _chained[b.Start]);
+        }
+
+        // AI Assisted
+        private RenderableWall FindWallAtColumn(in WallBunch bunch, int x)
+        {
+            int last = bunch.Start + bunch.Count - 1;
+            int i = bunch.Start;
+
+            while (i < last && _chained[i].XRight < x)
+            {
+                i++;
+            }
+
+            return _chained[i];
+        }
+
+        public static Span<RenderableWall> FilterOutWallsBehindPlayer(Span<RenderableWall> walls)
+        {
             int j = 0;
 
             for (int i = 0; i < walls.Length; i++)
@@ -430,19 +458,9 @@ namespace RenderingEngine.Engine
                     continue;
                 }
 
-                if (!wall.TwoSided)
+                if (!wall.TwoSided && x2 * y1 < y2 * x1)
                 {
-                    if (flipped) // mirrored logic
-                    {
-                        if (!wall.HasCachedState(lastComputedFrame, mirrorKey, WallCacheState.PlaneCalculated) && x2 * y1 > y2 * x1)
-                        {
-                            continue;
-                        }
-                    }
-                    else if (x2 * y1 < y2 * x1)
-                    {
-                        continue;
-                    }
+                    continue;
                 }
 
                 walls[j] = wall;
@@ -452,21 +470,20 @@ namespace RenderingEngine.Engine
             return walls[..j];
         }
 
-        public void CalculateWallPlanes(scoped ReadOnlySpan<RenderableWall> walls, PortalPlayerSnapshot player, int mirrorKey, int frame)
+        public void CalculateWallPlanes(scoped ReadOnlySpan<RenderableWall> walls, PortalPlayerSnapshot player, int frame)
         {
             float pz = player.Z;
             float yaw = player.Yaw;
-            int lastComputedFrame = frame;
 
             for (int i = 0; i < walls.Length; i++)
             {
                 RenderableWall wall = walls[i];
 
-                if (!wall.HasCachedState(lastComputedFrame, mirrorKey, WallCacheState.PlaneCalculated))
+                if (!wall.HasCachedState(frame, WallCacheState.PlaneCalculated))
                 {
                     CalculateWallPlane(wall, pz, yaw);
 
-                    wall.SetCachedState(lastComputedFrame, mirrorKey, WallCacheState.PlaneCalculated);
+                    wall.SetCachedState(frame, WallCacheState.PlaneCalculated);
                 }
             }
         }
@@ -496,52 +513,6 @@ namespace RenderingEngine.Engine
             }
 
             return walls[..j];
-        }
-
-        public Span<RenderableWall> CullHiddenWallsAndCombineBunches(
-            scoped Span<Range> bunches, scoped Span<RenderableWall> rotatedWalls, ReadOnlySpan<RenderableWall> parentPortalWallsToOcclude)
-        {
-
-            if (rotatedWalls.Length > _visible.Length)
-            {
-                Array.Resize(ref _visible, rotatedWalls.Length);
-            }
-
-            Span<RenderableWall> finalWalls = _visible.AsSpan();
-            finalWalls.Clear();
-
-            int i = 0;
-            for (int s = 0; s < bunches.Length; s++)
-            {
-                Span<RenderableWall> visible = rotatedWalls[bunches[s]];
-
-                visible = CullWallsFromBunch(visible, parentPortalWallsToOcclude);
-
-                for (int v = 0; v < visible.Length; v++)
-                {
-                    visible[v].Bunch = s;
-                    finalWalls[i++] = visible[v];
-                }
-            }
-
-            return finalWalls[..i];
-        }
-
-        public Span<RenderableWall> CullWallsFromBunch(Span<RenderableWall> walls, ReadOnlySpan<RenderableWall> parentPortalWallsToOcclude)
-        {
-            for (int i = 0; i < parentPortalWallsToOcclude.Length; i++)
-            {
-                walls = FilterParentPortalWall(walls, parentPortalWallsToOcclude[i]);
-            }
-
-            if (walls.Length <= 1)
-            {
-                return walls;
-            }
-
-            ArraySortHelper.Sort(walls, wallComparer);
-
-            return CullWallsBasedOnVisibility(walls);
         }
 
         public void CalculateWallPlane(RenderableWall wall, float pz, float yaw)
@@ -616,77 +587,75 @@ namespace RenderingEngine.Engine
 
             Clamp(ref xLeft, ref xRight);
 
-            if (wall.Flipped ? xLeft <= xRight : xLeft >= xRight)
+            if (xLeft >= xRight)
             {
                 wall.IntersectsView = false;
                 return;
             }
 
-            // order left to right
-            if (xLeft > xRight)
+            // AI Assisted: a wall owns the columns whose ray crosses it (xLeft <= column < xRight),
+            // so walls that share a vertex never claim the same column
+            int xLeftInt = float.ConvertToIntegerNative<int>(MathF.Ceiling(xLeft));
+            int xRightInt = xRight >= width - 1f ? width - 1 : float.ConvertToIntegerNative<int>(MathF.Ceiling(xRight)) - 1;
+
+            if (xRightInt < xLeftInt)
             {
-                (xLeft, xRight) = (xRight, xLeft);
-
-                (rx1, rx2) = (rx2, rx1);
-                (ry1, ry2) = (ry2, ry1);
-
-                (wall.R1, wall.R2) = (wall.R2, wall.R1);
+                wall.IntersectsView = false;
+                return;
             }
 
-            wall.IntersectsView |= MathFormulas.CalculatePlaneIntersectionsForWall(width, xLeft, xRight, ref rx1, ref ry1, ref rx2, ref ry2);
+            wall.IntersectsView = true;
+            MathFormulas.ProjectEndpointsToColumns(width, xLeftInt, xRightInt, ref rx1, ref ry1, ref rx2, ref ry2);
 
-            if (wall.IntersectsView)
+            wall.C1 = new(rx1, ry1);
+            wall.C2 = new(rx2, ry2);
+            wall.AvgDepth = (ry1 + ry2) * 0.5f; // AI Assisted
+
+            wall.XLeft = xLeftInt;
+            wall.XRight = xRightInt;
+
+            float sectorCeil = wall.Sector.Ceil - pz;
+            float sectorFloor = wall.Sector.Floor - pz;
+
+            // AI Assisted: pack (ceil/ry1, floor/ry1, ceil/ry2, floor/ry2) into one SIMD divide
+            Vector4 denomV = new(ry1, ry1, ry2, ry2);
+            Vector4 halfHeightV = new(_halfHeight);
+            Vector4 heightV = new(height);
+            Vector4 yawV = new(yaw);
+
+            Vector4 flatNumeratorV = new(sectorCeil, sectorFloor, sectorCeil, sectorFloor);
+            Vector4 flatPlaneV = halfHeightV - (flatNumeratorV / denomV - yawV) * heightV; // AI Assisted
+
+            Vector128<int> xyzwV = Vector128.ConvertToInt32Native(flatPlaneV.AsVector128());
+
+            wall.YLeftCeil = xyzwV[0];
+            wall.YLeftFloor = xyzwV[1];
+            wall.YRightCeil = xyzwV[2];
+            wall.YRightFloor = xyzwV[3];
+
+            // a sector with no floor/ceiling slope produces a sloped plane identical to the flat one. AI Assisted
+            bool sectorSloped = wall.Sector.FloorSlope.HasValue || wall.Sector.CeilingSlope.HasValue;
+
+            if (sectorSloped)
             {
-                wall.C1 = new(rx1, ry1);
-                wall.C2 = new(rx2, ry2);
-                wall.AvgDepth = (ry1 + ry2) * 0.5f; // AI Assisted
+                (float yFloorA, float yCeilA, float yFloorB, float yCeilB) = MathFormulas.CalculateSlopedFloorCeiling(wall.Sector, wall);
 
-                wall.XLeft = float.ConvertToIntegerNative<int>(xLeft);
-                wall.XRight = float.ConvertToIntegerNative<int>(xRight);
+                Vector4 slopedNumeratorV = new(yCeilA - pz, yFloorA - pz, yCeilB - pz, yFloorB - pz);
+                Vector4 slopedPlaneV = halfHeightV - (slopedNumeratorV / denomV - yawV) * heightV; // AI Assisted
 
-                float sectorCeil = wall.Sector.Ceil - pz;
-                float sectorFloor = wall.Sector.Floor - pz;
+                xyzwV = Vector128.ConvertToInt32Native(slopedPlaneV.AsVector128());
 
-                // AI Assisted: pack (ceil/ry1, floor/ry1, ceil/ry2, floor/ry2) into one SIMD divide
-                Vector4 denomV = new(ry1, ry1, ry2, ry2);
-                Vector4 halfHeightV = new(_halfHeight);
-                Vector4 heightV = new(height);
-                Vector4 yawV = new(yaw);
-
-                Vector4 flatNumeratorV = new(sectorCeil, sectorFloor, sectorCeil, sectorFloor);
-                Vector4 flatPlaneV = halfHeightV - (flatNumeratorV / denomV - yawV) * heightV; // AI Assisted
-
-                Vector128<int> xyzwV = Vector128.ConvertToInt32Native(flatPlaneV.AsVector128());
-
-                wall.YLeftCeil = xyzwV[0];
-                wall.YLeftFloor = xyzwV[1];
-                wall.YRightCeil = xyzwV[2];
-                wall.YRightFloor = xyzwV[3];
-
-                // a sector with no floor/ceiling slope produces a sloped plane identical to the flat one. AI Assisted
-                bool sectorSloped = wall.Sector.FloorSlope.HasValue || wall.Sector.CeilingSlope.HasValue;
-
-                if (sectorSloped)
-                {
-                    (float yFloorA, float yCeilA, float yFloorB, float yCeilB) = MathFormulas.CalculateSlopedFloorCeiling(wall.Sector, wall, false);
-
-                    Vector4 slopedNumeratorV = new(yCeilA - pz, yFloorA - pz, yCeilB - pz, yFloorB - pz);
-                    Vector4 slopedPlaneV = halfHeightV - (slopedNumeratorV / denomV - yawV) * heightV; // AI Assisted
-
-                    xyzwV = Vector128.ConvertToInt32Native(slopedPlaneV.AsVector128());
-
-                    wall.YLeftCeilSloped = xyzwV[0];
-                    wall.YLeftFloorSloped = xyzwV[1];
-                    wall.YRightCeilSloped = xyzwV[2];
-                    wall.YRightFloorSloped = xyzwV[3];
-                }
-                else
-                {
-                    wall.YLeftCeilSloped = wall.YLeftCeil;
-                    wall.YLeftFloorSloped = wall.YLeftFloor;
-                    wall.YRightCeilSloped = wall.YRightCeil;
-                    wall.YRightFloorSloped = wall.YRightFloor;
-                }
+                wall.YLeftCeilSloped = xyzwV[0];
+                wall.YLeftFloorSloped = xyzwV[1];
+                wall.YRightCeilSloped = xyzwV[2];
+                wall.YRightFloorSloped = xyzwV[3];
+            }
+            else
+            {
+                wall.YLeftCeilSloped = wall.YLeftCeil;
+                wall.YLeftFloorSloped = wall.YLeftFloor;
+                wall.YRightCeilSloped = wall.YRightCeil;
+                wall.YRightFloorSloped = wall.YRightFloor;
             }
 
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -699,8 +668,8 @@ namespace RenderingEngine.Engine
 
         public static RenderableWall RotateWall(RenderableWall wall, float psin, float pcos, float px, float py)
         {
-            Debug.Assert(wall.Flipped || wall.R1 == wall.PointA);
-            Debug.Assert(wall.Flipped || wall.R2 == wall.PointB);
+            Debug.Assert(wall.R1 == wall.PointA);
+            Debug.Assert(wall.R2 == wall.PointB);
 
             Vector2 p1 = wall.R1;
             Vector2 p2 = wall.R2;
@@ -712,6 +681,25 @@ namespace RenderingEngine.Engine
             wall.R2 = SharedHelpers.RotateVertex(p2, psin, pcos, px, py);
 
             return wall;
+        }
+        // AI Assisted
+        private struct WallBunch
+        {
+            public readonly int Start;
+            public readonly int Count;
+            public readonly int XLeft;
+            public readonly int XRight;
+            public bool Compared;
+
+            public WallBunch(int start, int count, int xLeft, int xRight)
+            {
+                Unsafe.SkipInit(out this);
+                Start = start;
+                Count = count;
+                XLeft = xLeft;
+                XRight = xRight;
+                Compared = false;
+            }
         }
     }
 }

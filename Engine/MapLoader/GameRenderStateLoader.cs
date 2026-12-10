@@ -19,9 +19,6 @@ public static class GameRenderStateLoader
             SpriteHelper.AssignSectors(sprites, sectors);
         }
 
-        // Pre-Compute Bunches for Wall Handling
-        WallHelper.AssignBunches(sectors);
-
         PrecomputeTextureProperties(sectors);
 
         return new(sectors, sprites);

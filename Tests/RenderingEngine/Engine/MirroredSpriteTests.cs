@@ -1,0 +1,177 @@
+﻿using RenderingEngine.Engine;
+using RenderingEngine.Tooling;
+using SoftwareRendererModels;
+using System.Numerics;
+
+namespace Tests.RenderingEngine.Engine
+{
+    // AI Assisted
+    [Collection("MirrorPools")]
+    public class MirroredSpriteTests : IDisposable
+    {
+        // sin 0, cos 1: a map point (x, y) is seen at screen x = -y with depth x
+        private static readonly PortalPlayerSnapshot Player = WallTestFactory.CreatePlayer();
+
+        public MirroredSpriteTests() => ResetPools();
+
+        public void Dispose() => ResetPools();
+
+        private static void ResetPools()
+        {
+            ObjectPool.MirroredBasicSprite.Reset();
+            ObjectPool.MirroredWallSprite.Reset();
+            ObjectPool.MirroredFloorSprite.Reset();
+            ObjectPool.MirroredSpriteArrayPool.ClearAndOptimize();
+        }
+
+        private static MirrorView Reflect(float x, MirrorView? parent = null) =>
+            new(parent is null ? 1 : 2, parent,
+                MirrorView.CreateReflection(new Vector2(x, 0), new Vector2(x, 5), parent?.Transform ?? Matrix3x2.Identity));
+
+        private static GameTextureInfo Texture() => new()
+        {
+            Texture = new TestTexture(),
+            XOffset = 0,
+            YOffset = 0,
+            Alpha = 1f,
+            XScale = null,
+            YScale = null,
+            Palette = 0,
+            RenderingOptions = TextureRenderingOptions.None
+        };
+
+        private static RenderableWallSprite WallSprite(int sectorId = 0) => new()
+        {
+            Sprite = new WallSprite
+            {
+                Id = 1,
+                SectorId = sectorId,
+                Location = new Vector2(4, 2),
+                PointA = new Vector2(4, 1),
+                PointB = new Vector2(4, 3),
+                Angle = 0f,
+                Height = 0f,
+                Texture = Texture()
+            }
+        };
+
+        private static RenderableFloorSprite FloorSprite() => new()
+        {
+            Sprite = new FloorSprite
+            {
+                Id = 2,
+                SectorId = 0,
+                Location = new Vector2(4, 2),
+                PointA = new Vector2(3, 1),
+                PointB = new Vector2(3, 3),
+                PointC = new Vector2(5, 3),
+                PointD = new Vector2(5, 1),
+                Angle = 0f,
+                Height = 0f,
+                Texture = Texture()
+            }
+        };
+
+        private static RenderableBasicSprite BasicSprite(int id, int sectorId, Vector2 location) => new()
+        {
+            Sprite = new Sprite
+            {
+                Id = id,
+                SectorId = sectorId,
+                Location = location,
+                Angle = 0f,
+                Height = 0f,
+                Texture = Texture()
+            }
+        };
+
+        private static void AssertClose(Vector2 expected, Vector2 actual)
+        {
+            Assert.Equal(expected.X, actual.X, 0.001f);
+            Assert.Equal(expected.Y, actual.Y, 0.001f);
+        }
+
+        [Fact]
+        public void CreateMirroredCopy_WallSprite_ReflectsBothEndsAndFlips()
+        {
+            RenderableWallSprite sprite = WallSprite();
+
+            RenderableSprite copy = SpriteHelper.CreateMirroredCopy(sprite, Player, Reflect(10));
+
+            Assert.IsType<RenderableWallSprite>(copy);
+            AssertClose(new Vector2(-1, 16), copy.R1);
+            AssertClose(new Vector2(-3, 16), copy.R2);
+            Assert.True(copy.Flipped);
+        }
+
+        [Fact]
+        public void CreateMirroredCopy_FloorSprite_ReflectsAllFourCorners()
+        {
+            RenderableFloorSprite sprite = FloorSprite();
+
+            var copy = Assert.IsType<RenderableFloorSprite>(SpriteHelper.CreateMirroredCopy(sprite, Player, Reflect(10)));
+
+            AssertClose(new Vector2(-1, 17), copy.R1);
+            AssertClose(new Vector2(-3, 17), copy.R2);
+            AssertClose(new Vector2(-3, 15), copy.R3);
+            AssertClose(new Vector2(-1, 15), copy.R4);
+            Assert.True(copy.Flipped);
+        }
+
+        [Fact]
+        public void CreateMirroredCopy_TwoReflections_ShiftsTheSpriteAndRestoresTheFlip()
+        {
+            MirrorView second = Reflect(20, Reflect(10));
+            RenderableWallSprite sprite = WallSprite();
+
+            RenderableSprite copy = SpriteHelper.CreateMirroredCopy(sprite, Player, second);
+
+            AssertClose(new Vector2(-2, 24), copy.Rotated);
+            Assert.False(copy.Flipped);
+        }
+
+        [Fact]
+        public void CreateMirroredCopy_DoesNotChangeTheOriginal()
+        {
+            RenderableWallSprite sprite = WallSprite();
+
+            RenderableSprite copy = SpriteHelper.CreateMirroredCopy(sprite, Player, Reflect(10));
+
+            Assert.NotSame(sprite, copy);
+            Assert.Same(sprite.Sprite, copy.Sprite);
+            Assert.False(sprite.Flipped);
+            Assert.Equal(new Vector2(4, 1), sprite.Sprite.PointA);
+        }
+
+        [Fact]
+        public void GetMirroredSprites_NoSectorsInTheView_ReturnsNothing()
+        {
+            var helper = new SpriteHelper(WallTestFactory.Width, WallTestFactory.Height);
+            RenderableSprite[] sprites = [BasicSprite(1, 0, new Vector2(4, 0))];
+
+            var result = helper.GetMirroredSprites(Player, sprites, [WallTestFactory.CreateSector(0)], Reflect(10), new HashSet<int>());
+
+            Assert.Empty(result.AsSpan().ToArray());
+        }
+
+        [Fact]
+        public void GetMirroredSprites_OnlyCopiesSpritesOfTheSectorsInTheView()
+        {
+            var helper = new SpriteHelper(WallTestFactory.Width, WallTestFactory.Height);
+            RenderableSprite[] sprites = [BasicSprite(1, 0, new Vector2(4, 0)), BasicSprite(2, 1, new Vector2(4, 0))];
+            RenderableSector[] sectors = [WallTestFactory.CreateSector(0), WallTestFactory.CreateSector(1)];
+
+            var result = helper.GetMirroredSprites(Player, sprites, sectors, Reflect(10), new HashSet<int> { 0 });
+
+            RenderableSprite copied = Assert.Single(result.AsSpan().ToArray());
+            Assert.Equal(0, copied.SectorId);
+        }
+
+        private sealed class TestTexture : GameTexture
+        {
+            public TestTexture() : base("test", 8, 8)
+            {
+            }
+        }
+    }
+}

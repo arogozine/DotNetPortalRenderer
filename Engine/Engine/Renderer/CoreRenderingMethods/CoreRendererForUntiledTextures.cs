@@ -41,7 +41,7 @@ internal static unsafe class CoreRendererForUntiledTextures<T>
         Vector<float> viewAngleV = Vector.Create(viewAngle);
         Vector<int> widthMask = Vector.Create(textureWidth - 1);
 
-        for (int x = sectorFromX; x < sectorToX;)
+        for (int x = sectorFromX; x <= sectorToX;)
         {
             ushort count = repeatedCount[x - sectorFromX];
 

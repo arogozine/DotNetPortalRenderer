@@ -62,7 +62,7 @@ namespace Tests.RenderingEngine.Renderer.Formulas
                 Assert.Equal(lowerCeilHeight, float.Ceiling(test.CeilZ));
 
 
-                (float floorZ_a, float ceilingZ_a, float floorZ_b, float ceilingZ_b) = MathFormulas.CalculateSlopedFloorCeiling(slopedSector, touchingWall, true);
+                (float floorZ_a, float ceilingZ_a, float floorZ_b, float ceilingZ_b) = MathFormulas.CalculateSlopedFloorCeiling(slopedSector, touchingWall);
                 Assert.Equal(floorZ_a, floorZ_b);
                 Assert.Equal(ceilingZ_a, ceilingZ_b);
 
@@ -100,7 +100,7 @@ namespace Tests.RenderingEngine.Renderer.Formulas
                 Assert.Equal(lowerFloorHeight, float.Ceiling(test.FloorZ));
                 Assert.Equal(lowerCeilHeight, float.Ceiling(test.CeilZ));
 
-                (float floorZ_a, float ceilingZ_a, float floorZ_b, float ceilingZ_b) = MathFormulas.CalculateSlopedFloorCeiling(slopedSector, touchingWall, true);
+                (float floorZ_a, float ceilingZ_a, float floorZ_b, float ceilingZ_b) = MathFormulas.CalculateSlopedFloorCeiling(slopedSector, touchingWall);
                 Assert.Equal(lowerFloorHeight, float.Ceiling(floorZ_a));
                 Assert.Equal(lowerFloorHeight, float.Ceiling(floorZ_b));
                 Assert.Equal(lowerCeilHeight, float.Ceiling(ceilingZ_a));
@@ -137,7 +137,7 @@ namespace Tests.RenderingEngine.Renderer.Formulas
                 float floorZUpper = test.FloorZ + test.FloorZIncrament * (slopedWall.XRight - slopedWall.XLeft);
                 Assert.Equal(upperFloorHeight, float.Ceiling(floorZUpper));
 
-                (float floorZ_a, float ceilingZ_a, float floorZ_b, float ceilingZ_b) = MathFormulas.CalculateSlopedFloorCeiling(slopedSector, slopedWall, true);
+                (float floorZ_a, float ceilingZ_a, float floorZ_b, float ceilingZ_b) = MathFormulas.CalculateSlopedFloorCeiling(slopedSector, slopedWall);
                 Assert.NotEqual(floorZ_a, floorZ_b);
                 Assert.Equal(lowerCeilHeight, float.Ceiling(ceilingZ_a));
                 Assert.Equal(lowerCeilHeight, float.Ceiling(ceilingZ_b));

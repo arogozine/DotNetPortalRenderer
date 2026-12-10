@@ -448,12 +448,7 @@ namespace RenderingEngine.Engine
 
             (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = MathFormulas.CalculateCameraRay(wall, width, wallFromX);
 
-            bool flipX = wall.Flipped;
-
-            if (textureInfo.RenderingOptions.HasFlag(TextureRenderingOptions.MirrorX))
-            {
-                flipX = !flipX;
-            }
+            bool flipX = textureInfo.RenderingOptions.HasFlag(TextureRenderingOptions.MirrorX);
 
             float rX = flipX ? wall.R2.X : wall.R1.X;
             float rY = flipX ? wall.R2.Y : wall.R1.Y;
@@ -636,12 +631,7 @@ namespace RenderingEngine.Engine
 
             (float cameraRay, float cameraWidthIncr, _, _, _) = MathFormulas.CalculateCameraRay(wall, width, wallFromX);
 
-            bool flipX = wall.Flipped;
-
-            if (textureInfo.RenderingOptions.HasFlag(TextureRenderingOptions.MirrorX))
-            {
-                flipX = !flipX;
-            }
+            bool flipX = textureInfo.RenderingOptions.HasFlag(TextureRenderingOptions.MirrorX);
 
             float rX = flipX ? wall.R2.X : wall.R1.X;
             float rY = flipX ? wall.R2.Y : wall.R1.Y;
@@ -1223,8 +1213,8 @@ namespace RenderingEngine.Engine
                 (float floorZ_a, float ceilingZ_a) = CalculateZAtPoint(sector, wall.R1);
                 (float floorZ_b, float ceilingZ_b) = CalculateZAtPoint(sector, wall.R2);
 
-                (float p_floorZ_a, float p_ceilingZ_a) = CalculateZAtPoint(neighborSector, wall.R1);
-                (float p_floorZ_b, float p_ceilingZ_b) = CalculateZAtPoint(neighborSector, wall.R2);
+                (float p_floorZ_a, float p_ceilingZ_a) = MathFormulas.CalculateZAtPoint(neighborSector, wall.R1, wall.NeighborSlopeRef1, wall.NeighborSlopeRef2);
+                (float p_floorZ_b, float p_ceilingZ_b) = MathFormulas.CalculateZAtPoint(neighborSector, wall.R2, wall.NeighborSlopeRef1, wall.NeighborSlopeRef2);
 
                 (sectorHeight, ceilOffset, floorOffset) = CalculatePortalOffsets(floorZ_a, ceilingZ_a, p_floorZ_a, p_ceilingZ_a);
 

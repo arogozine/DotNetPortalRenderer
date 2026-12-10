@@ -10,7 +10,7 @@ internal unsafe sealed class DoomRenderer : PortalRenderer
 
     }
 
-    protected override (int xOffset, int yOffset, XyOpts Opts) DetermineOffsets(
+    protected override (float xOffset, float yOffset, XyOpts Opts) DetermineOffsets(
         GameTextureInfo textureInfo)
     {
         XyOpts xyOpts = XyOpts.None;
@@ -93,7 +93,7 @@ internal unsafe sealed class DoomRenderer : PortalRenderer
         ushort* repeatedCountPtr = this.memoryPool.GetBucketPtr<ushort>(MemoryPoolBucket.Temp);
         repeatedCountPtr += wallFromX;
 
-        int length = wallToX - wallFromX;
+        int length = wallToX - wallFromX + 1; // AI Assisted: inclusive column count
 
         bool renderFromTop = textureInfo.RenderingOptions.HasFlag(TextureRenderingOptions.FromTop);
 
@@ -220,9 +220,9 @@ internal unsafe sealed class DoomRenderer : PortalRenderer
         {
             RenderColumnStatus* status = memoryPool.GetBucketPtr<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
 
-            int length = sectorToX - sectorFromX;
+            int length = sectorToX - sectorFromX + 1; // AI Assisted: inclusive column count
 
-            Span<ushort> repeatedCount = memoryPool.GetBucket<ushort>(repeatedCountBucket)[..(length + 1)];
+            Span<ushort> repeatedCount = memoryPool.GetBucket<ushort>(repeatedCountBucket)[..length];
 
             for (int x = sectorFromX; x <= sectorToX; x++)
             {
