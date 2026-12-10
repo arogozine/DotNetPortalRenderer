@@ -821,6 +821,7 @@ internal static class WadReader
             {
                 Id = i,
                 Angle = DetermineAngleInRadians(thing.Angle),
+                Facing = DetermineAngleInRadians(thing.Angle), // AI Assisted
                 Location = new Vector2(thing.X, thing.Y),
                 Height = thing.Height ?? 0f,
                 Texture = new GameTextureInfo
@@ -1055,6 +1056,7 @@ internal static class WadReader
             {
                 Id = i,
                 Angle = DetermineAngleInRadians(thing.Angle),
+                Facing = DetermineAngleInRadians(thing.Angle), // AI Assisted
                 Location = new Vector2(thing.X, thing.Y),
                 Height = 0f,
                 Texture = new GameTextureInfo

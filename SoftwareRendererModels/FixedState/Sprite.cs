@@ -15,6 +15,9 @@ public class Sprite : IFixedState
     public required float Height { get; init; }
     public required GameTextureInfo Texture { get; init; }
     public GameSpriteAnimation? AnimationAngle { get; init; }
+
+    // AI Assisted: the world angle (counter-clockwise from +X) the sprite faces, used to pick its view
+    public float Facing { get; init; }
     public float Length { get; set; }
     public short? Shade { get; init; }
 }

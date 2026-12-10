@@ -633,58 +633,81 @@ namespace RenderingEngine.Engine
             }
         }
 
+        // AI Assisted
         private static void DetermineAngle(RenderableSprite s, PortalPlayerSnapshot player)
         {
-            if (s.Sprite.AnimationAngle?.AnimationToAngleToTexture?[0] is { } animationAngle)
+            Sprite sprite = s.Sprite;
+
+            if (sprite.AnimationAngle is not { AnimationToAngleToTexture.Length: > 0 } animation)
             {
-                GameTextureInfo texture = s.Texture;
+                return;
+            }
 
-                float px = player.X;
-                float py = player.Y;
+            (float mx, float my) = s.Location;
+            float dx = player.X - mx;
+            float dy = player.Y - my;
 
-                (float mx, float my) = s.Location;
-                float dx = px - mx;
-                float dy = py - my;
-                s.AngleToPlayer = MathFormulas.ClampAngle(MathF.Atan2(dy, dx) - 0.5f * MathF.PI);
+            // the view is chosen by where the player stands relative to where the sprite faces
+            s.AngleToPlayer = MathFormulas.ClampAngle(MathF.Atan2(dy, dx) - sprite.Facing);
 
-                TextureAngle selectedAngle = animationAngle[0];
-                float dist = float.MaxValue;
-                float angleToPlayer = s.AngleToPlayer;
+            TextureAngle[][] frames = animation.AnimationToAngleToTexture;
+            TextureAngle selectedAngle = SelectView(frames[SelectFrame(frames.Length, animation.FrameSeconds, player.AnimationSeconds)], s.AngleToPlayer);
 
-                for (int i = 0; i < animationAngle.Length; i++)
+            // two views can share a tile and differ only by the mirroring
+            s.Flipped = selectedAngle.Flipped;
+
+            if (sprite.Texture.Texture != selectedAngle.Texture)
+            {
+                GameTextureInfo texture = sprite.Texture;
+                texture.Texture = selectedAngle.Texture;
+
+                (float width, _) = texture.GetScaledDimensions();
+
+                (float x, float y) = sprite.Location;
+
+                float rx1 = x - width * 0.5f;
+                float rx2 = x + width * 0.5f;
+                float ry1 = y;
+                float ry2 = y;
+
+                sprite.Length = width;
+                sprite.PointA = new Vector2(rx1, ry1);
+                sprite.PointB = new Vector2(rx2, ry2);
+            }
+        }
+
+        /// <summary>AI Assisted: the animation frame shown <paramref name="seconds"/> into the animation.</summary>
+        internal static int SelectFrame(int frameCount, float frameSeconds, float seconds)
+        {
+            if (frameCount <= 1 || frameSeconds <= 0f)
+            {
+                return 0;
+            }
+
+            return float.ConvertToIntegerNative<int>(seconds / frameSeconds) % frameCount;
+        }
+
+        /// <summary>AI Assisted: the view whose angle is closest to <paramref name="angle"/>, measuring across the 0 / 2π seam.</summary>
+        internal static TextureAngle SelectView(ReadOnlySpan<TextureAngle> views, float angle)
+        {
+            const float twoPi = 2 * MathF.PI;
+
+            TextureAngle selected = views[0];
+            float closest = float.MaxValue;
+
+            for (int i = 0; i < views.Length; i++)
+            {
+                float distance = MathF.Abs(angle - views[i].Angle);
+                distance = distance > MathF.PI ? twoPi - distance : distance;
+
+                if (distance < closest)
                 {
-                    TextureAngle textureAngle = animationAngle[i];
-
-                    float dist2 = MathF.Abs(angleToPlayer - textureAngle.Angle);
-
-                    if (dist2 < dist)
-                    {
-                        dist = dist2;
-                        selectedAngle = textureAngle;
-                    }
-                }
-
-                if (s.Sprite.Texture.Texture != selectedAngle.Texture)
-                {
-                    s.Flipped = selectedAngle.Flipped;
-                    s.Sprite.Texture.Texture = selectedAngle.Texture;
-
-                    (float width, _) = texture.GetScaledDimensions();
-
-                    Sprite sprite = s.Sprite;
-
-                    (float x, float y) = s.Sprite.Location;
-
-                    float rx1 = x - width * 0.5f;
-                    float rx2 = x + width * 0.5f;
-                    float ry1 = y;
-                    float ry2 = y;
-
-                    sprite.Length = width;
-                    sprite.PointA = new Vector2(rx1, ry1);
-                    sprite.PointB = new Vector2(rx2, ry2);
+                    closest = distance;
+                    selected = views[i];
                 }
             }
+
+            return selected;
         }
 
         #region Calculate Plane

@@ -14,4 +14,7 @@ public sealed class PortalPlayerSnapshot : IFixedState
     public float Z { get; set; }
     public XyzTuple Velocity { get; set; }
     public float Yaw { get; set; }
+
+    // AI Assisted: drives sprite animation frames
+    public float AnimationSeconds { get; set; }
 }

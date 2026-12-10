@@ -11,7 +11,7 @@ namespace RenderingEngine.MapLoader;
 
 internal static class GrpReader
 {
-    public static Map LoadBuildMap(GrpFile grp, string mapName, Dictionary<int, SpriteAngleRotation[]> spriteToAngleFrames)
+    public static Map LoadBuildMap(GrpFile grp, string mapName, Dictionary<int, SpriteAnimationInfo> spriteToAngleFrames)
     {
         var maps = BuildFileParser.ExtractMapFiles(grp);
 
@@ -132,7 +132,7 @@ internal static class GrpReader
         }
     }
 
-    public static Dictionary<int, SpriteAngleRotation[]> ExtractSpriteAngleInfo(string defsConPath, string gameConPath)
+    public static Dictionary<int, SpriteAnimationInfo> ExtractSpriteAngleInfo(string defsConPath, string gameConPath)
     {
         List<ConToken> defsTokens = ConParser.Parse(File.ReadAllText(defsConPath));
         List<ConToken> gameConTokens = ConParser.Parse(File.ReadAllText(gameConPath));
@@ -155,7 +155,7 @@ internal static class GrpReader
         var actions = commands.OfType<ActionCommand>()
             .ToDictionary(static x => x.Name, static x => x);
 
-        Dictionary<int, SpriteAngleRotation[]> spriteToActions = [];
+        Dictionary<int, SpriteAnimationInfo> spriteToActions = [];
 
         foreach (var actor in actors.Values)
         {
@@ -212,7 +212,7 @@ internal static class GrpReader
             Debug.Assert(TextureCache.HasTexture(ToTile(defineNumber)));
             Debug.Assert(TextureCache.HasTexture(ToTile(cActorDefineNumber)));
 
-            if (DetermineSpriteAngles(cActorDefineNumber, actionCommand, out SpriteAngleRotation[]? spriteAngleInfo))
+            if (DetermineSpriteAngles(cActorDefineNumber, actionCommand, static tile => TextureCache.HasTexture(ToTile(tile)), out SpriteAnimationInfo? spriteAngleInfo))
             {
                 spriteToActions.Add(defineNumber, spriteAngleInfo);
             }
@@ -236,240 +236,84 @@ internal static class GrpReader
 
     internal record class SpriteAngleRotation(int Sprite, bool Flipped, float? Angle);
 
-    private static bool DetermineSpriteAngles(int startSprite, ActionCommand actionCommand,
-        [NotNullWhen(true)] out SpriteAngleRotation[]? angles)
-    {
-        angles = null;
+    // AI Assisted: a CON action's animation. Every frame lists the views that have art; frames advance every FrameSeconds.
+    internal sealed record SpriteAnimationInfo(SpriteAngleRotation[][] Frames, float FrameSeconds);
 
-        if (actionCommand.ViewType is null)
+    private const float GameTicsPerSecond = 30f;
+    private const int ConTicsPerGameTic = 4;
+
+    // AI Assisted
+    internal static bool DetermineSpriteAngles(int startSprite, ActionCommand actionCommand, Func<int, bool> hasTile,
+        [NotNullWhen(true)] out SpriteAnimationInfo? animation)
+    {
+        animation = null;
+
+        if (actionCommand.ViewType is not { } viewType)
         {
             return false;
         }
 
-        if (actionCommand.StartFrame is { } startFrame)
+        ReadOnlySpan<byte> viewTiles = SpriteViewTable.GetTiles(viewType);
+
+        if (viewTiles.IsEmpty)
         {
-            startSprite += startFrame;
+            return false;
         }
 
-        switch (actionCommand.ViewType)
+        int increment = actionCommand.IncValue ?? 1;
+        int frameCount = increment == 0 ? 1 : Math.Max(actionCommand.Frames ?? 1, 1);
+        int firstTile = startSprite + (actionCommand.StartFrame ?? 0);
+        float angleStep = MathF.Tau / viewTiles.Length;
+
+        // a frame is viewType tiles wide, and the CON advances by increment frames at a time
+        int tileStride = increment * viewType;
+
+        SpriteAngleRotation[]?[] built = new SpriteAngleRotation[frameCount][];
+        List<SpriteAngleRotation> views = new(viewTiles.Length);
+
+        for (int frame = 0; frame < frameCount; frame++)
         {
-            case 0:
-                return false;
-            // The sprite will appear the same regardless of the angle at which it is viewed.
-            case 1:
-                return false;
-            // The sprite will have 8 angles built from only 2 art tiles.
-            // A new frame is drawn every 45 degrees in a clockwise pattern beginning with the front of the sprite.
-            case 2:
+            views.Clear();
+            int frameStart = firstTile + frame * tileStride;
+
+            for (int i = 0; i < viewTiles.Length; i++)
+            {
+                int tile = frameStart + viewTiles[i] - 1;
+
+                // Tiles can be empty in the ART files, and the original engine draws nothing for them.
+                // Skipping the view lets the nearest drawn view stand in rather than the sprite vanishing.
+                if (hasTile(tile))
                 {
-                    Span<byte> spriteNum = [1, 2, 1, 2, 1, 2, 1, 2];
-
-                    angles = new SpriteAngleRotation[spriteNum.Length];
-                    float angle = 0f;
-
-                    for (int i = 0; i < spriteNum.Length; i++, angle += (MathF.PI / 4))
-                    {
-                        int sprite = spriteNum[i] + startSprite - 1;
-
-                        if (!TextureCache.HasTexture(ToTile(sprite)))
-                        {
-                            sprite += 2;
-                        }
-
-                        Debug.Assert(TextureCache.HasTexture(ToTile(sprite)));
-
-                        angles[i] = new SpriteAngleRotation(sprite, false, angle);
-                    }
-                    return true;
+                    views.Add(new SpriteAngleRotation(tile, SpriteViewTable.IsMirrored(viewType, i), i * angleStep));
                 }
-            // The sprite will have 16 angles built from only 4 art tiles.
-            // A new frame is drawn every 22.5 degrees in a clockwise pattern beginning with the front of the sprite.
-            case 3:
-            case 4:
-                {
-                    Span<byte> spriteNum = [1, 2, 3, 4, 4, 3, 2, 1, 1, 2, 3, 4, 4, 3, 2, 1];
+            }
 
-                    angles = new SpriteAngleRotation[spriteNum.Length];
-                    float angle = 0f;
-                    for (int i = 0; i < spriteNum.Length; i++, angle += (MathF.PI / 8))
-                    {
-                        bool mirrored = i is < 4 or >= 8 and < 12;
-                        int sprite = spriteNum[i] + startSprite - 1;
-
-                        if (!TextureCache.HasTexture(ToTile(sprite)))
-                        {
-                            sprite += 4;
-                        }
-
-                        Debug.Assert(TextureCache.HasTexture(ToTile(sprite)));
-
-                        angles[i] = new SpriteAngleRotation(sprite, mirrored, angle);
-                    }
-
-                    return true;
-                }
-            // The sprite will have 8 angles constructed from 5 art tiles, three of which are mirrored.
-            // A new frame is drawn every 45 degrees in a clockwise pattern beginning with the front of the sprite.
-            case 5:
-                {
-                    Span<byte> spriteNum = [1, 2, 3, 4, 5, 4, 3, 2];
-
-                    angles = new SpriteAngleRotation[spriteNum.Length];
-                    float angle = 0f;
-
-                    for (int i = 0; i < spriteNum.Length; i++, angle += (MathF.PI / 4))
-                    {
-                        bool mirrored = i > 4;
-                        int sprite = spriteNum[i] + startSprite - 1;
-
-                        if (!TextureCache.HasTexture(ToTile(sprite)))
-                        {
-                            sprite += 5;
-                        }
-
-                        // can't figure this out
-                        if (!TextureCache.HasTexture(ToTile(sprite)))
-                        {
-                            return false;
-                        }
-
-                        Debug.Assert(TextureCache.HasTexture(ToTile(sprite)));
-
-                        angles[i] = new SpriteAngleRotation(sprite, mirrored, angle);
-                    }
-
-                    return true;
-                }
-            //  The sprite will have 12 angles constructed from 7 art tiles, five of which are mirrored. A new frame is drawn every 30 degrees in a clockwise pattern beginning with the front of the sprite.
-            case 7:
-                {
-                    Span<byte> spriteNum = [1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2];
-
-                    angles = new SpriteAngleRotation[spriteNum.Length];
-                    float angle = 0f;
-
-                    for (int i = 0; i < spriteNum.Length; i++, angle += (MathF.PI / 6))
-                    {
-                        bool mirrored = i > 6;
-                        int sprite = spriteNum[i] + startSprite - 1;
-
-                        if (!TextureCache.HasTexture(ToTile(sprite)))
-                        {
-                            sprite += 7;
-                        }
-
-                        Debug.Assert(TextureCache.HasTexture(ToTile(sprite)));
-
-                        angles[i] = new SpriteAngleRotation(sprite, mirrored, angle);
-                    }
-
-                    return true;
-                }
-            // The sprite will have 8 angles constructed from 8 art tiles.
-            // A new frame is drawn every 45 degrees in a clockwise pattern beginning with the front of the sprite.
-            case 8:
-                {
-                    Span<byte> spriteNum = [1, 2, 3, 4, 5, 6, 7, 8];
-
-                    angles = new SpriteAngleRotation[spriteNum.Length];
-                    float angle = 0f;
-
-                    for (int i = 0; i < spriteNum.Length; i++, angle += (MathF.PI / 4))
-                    {
-                        int sprite = spriteNum[i] + startSprite - 1;
-
-                        if (!TextureCache.HasTexture(ToTile(sprite)))
-                        {
-                            sprite += 8;
-                        }
-
-                        Debug.Assert(TextureCache.HasTexture(ToTile(sprite)));
-
-                        angles[i] = new SpriteAngleRotation(sprite, false, angle);
-                    }
-
-                    return true;
-                }
-            // The sprite will have 16 angles constructed from 9 art tiles, seven of which are mirrored.
-            // A new frame is drawn every 22.5 degrees in a clockwise pattern beginning with the front of the sprite.
-            case 9:
-                {
-                    Span<byte> spriteNum = [1, 2, 3, 4, 5, 6, 7, 8, 9, 8, 7, 6, 5, 4, 3, 2];
-
-                    angles = new SpriteAngleRotation[spriteNum.Length];
-                    float angle = 0f;
-
-                    for (int i = 0; i < spriteNum.Length; i++, angle += (MathF.PI / 8))
-                    {
-                        bool mirrored = i > 8;
-                        int sprite = spriteNum[i] + startSprite - 1;
-
-                        if (!TextureCache.HasTexture(ToTile(sprite)))
-                        {
-                            sprite += 9;
-                        }
-
-                        Debug.Assert(TextureCache.HasTexture(ToTile(sprite)));
-
-                        angles[i] = new SpriteAngleRotation(sprite, mirrored, angle);
-                    }
-
-                    return true;
-                }
-            // The sprite will have 12 angles constructed from 12 art tiles.
-            // A new frame is drawn every 30 degrees in a clockwise pattern beginning with the front of the sprite.
-            case 12:
-                {
-                    Span<byte> spriteNum = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-
-                    angles = new SpriteAngleRotation[spriteNum.Length];
-                    float angle = 0f;
-
-                    for (int i = 0; i < spriteNum.Length; i++, angle += (MathF.PI / 6))
-                    {
-                        int sprite = spriteNum[i] + startSprite - 1;
-
-                        if (!TextureCache.HasTexture(ToTile(sprite)))
-                        {
-                            sprite += 12;
-                        }
-
-                        Debug.Assert(TextureCache.HasTexture(ToTile(sprite)));
-
-                        angles[i] = new SpriteAngleRotation(sprite, false, angle);
-                    }
-
-                    return true;
-                }
-            // The sprite will have 16 angles constructed from 16 art tiles.
-            // A new frame is drawn every 22.5 degrees in a clockwise pattern beginning with the front of the sprite.
-            case 16:
-                {
-                    Span<byte> spriteNum = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
-
-                    angles = new SpriteAngleRotation[spriteNum.Length];
-                    float angle = 0f;
-
-                    for (int i = 0; i < spriteNum.Length; i++, angle += (MathF.PI / 8))
-                    {
-                        int sprite = spriteNum[i] + startSprite - 1;
-
-                        if (!TextureCache.HasTexture(ToTile(sprite)))
-                        {
-                            sprite += 16;
-                        }
-
-                        Debug.Assert(TextureCache.HasTexture(ToTile(sprite)));
-
-                        angles[i] = new SpriteAngleRotation(sprite, false, angle);
-                    }
-
-                    return true;
-                }
-            default:
-                throw new NotImplementedException();
-
+            built[frame] = views.Count == 0 ? null : views.ToArray();
         }
+
+        int firstDrawn = Array.FindIndex(built, static x => x is not null);
+
+        if (firstDrawn < 0)
+        {
+            return false;
+        }
+
+        // a frame without any art repeats its neighbour so the animation keeps its timing
+        SpriteAngleRotation[] previous = built[firstDrawn]!;
+        SpriteAngleRotation[][] frames = new SpriteAngleRotation[frameCount][];
+
+        for (int frame = 0; frame < frameCount; frame++)
+        {
+            previous = built[frame] ?? previous;
+            frames[frame] = previous;
+        }
+
+        // the CON advances a frame once its delay counter, kept in 120Hz tics, passes the delay
+        int delay = actionCommand.Delay ?? 0;
+        float frameSeconds = frameCount > 1 ? (delay / ConTicsPerGameTic + 1) / GameTicsPerSecond : 0f;
+
+        animation = new SpriteAnimationInfo(frames, frameSeconds);
+        return true;
     }
 
     private static (TextureRenderingOptions, int XScale, int YScale) ToTextureRenderingOptions(Stat stat)
@@ -554,7 +398,7 @@ internal static class GrpReader
         return options;
     }
 
-    private static Map ExtractBuildMap(MapFile mapFile, Dictionary<int, SpriteAngleRotation[]> spriteToAngleFrames)
+    private static Map ExtractBuildMap(MapFile mapFile, Dictionary<int, SpriteAnimationInfo> spriteToAngleFrames)
     {
         StartingPosition startingPosition = mapFile.StartingPosition;
         Span<SectorType> grpSectors = mapFile.Sectors;
@@ -755,7 +599,7 @@ internal static class GrpReader
             YScale = scaleY,
             RenderingOptions = renderingOptions,
             Alpha = alpha,
-            Palette = wall.Pal
+            Palette = textureWall.Pal // AI Assisted: swapped bottoms take their palette from the other wall
         };
     }
 
@@ -900,7 +744,7 @@ internal static class GrpReader
                         float remainder = lowerYScale * windowEndY;
                         remainder -= MathF.Floor(remainder);
 
-                        float potentialYOffset = upperTexture.Height - upperTexture.Height * remainder;
+                        float potentialYOffset = lowerTexture.Height - lowerTexture.Height * remainder; // AI Assisted: use the lower tile's own height
 
                         lowerTextureInfo.YOffset -= (int)potentialYOffset;
                         lowerTextureInfo.YOffset = SharedHelpers.EnsureOffsetIsPositive(lowerTextureInfo.Height, lowerTextureInfo.YOffset);
@@ -954,13 +798,6 @@ internal static class GrpReader
                             {
                                 float potentialYOffset = middleTexture.Height - middleTexture.Height * remainder;
                                 middleTexture.YOffset += float.ConvertToIntegerNative<int>(potentialYOffset);
-                                middleTexture.YOffset = SharedHelpers.EnsureOffsetIsPositive(middleTexture.Height, middleTexture.YOffset);
-
-                                Debug.Assert(middleTexture.YOffset >= 0);
-                            }
-                            else if (middleTexture.YOffset != 0)
-                            {
-                                middleTexture.YOffset = middleTexture.Height - middleTexture.YOffset;
                                 middleTexture.YOffset = SharedHelpers.EnsureOffsetIsPositive(middleTexture.Height, middleTexture.YOffset);
 
                                 Debug.Assert(middleTexture.YOffset >= 0);
@@ -1127,21 +964,15 @@ internal static class GrpReader
     {
         GameTexture texture = TextureCache.GetTexture(textureName);
 
-        if (texture.Height > 128)
-        {
-            return (wall.XPanning, wall.YPanning);
-        }
+        // AI Assisted: YPanning is 1/256 of the tile height rounded up to a power of two
+        int heightLog2 = BitOperations.Log2((uint)texture.Height - 1u) + 1;
+        int yPanning = heightLog2 >= 8 ? wall.YPanning << (heightLog2 - 8) : wall.YPanning >> (8 - heightLog2);
 
-        if (texture.Height > 64)
-        {
-            return (wall.XPanning, wall.YPanning >> 1);
-        }
-
-        return (wall.XPanning, wall.YPanning >> 2);
+        return (wall.XPanning, yPanning);
     }
 
     private static Sprite[] ExtractSprites(Span<SpriteType> spritesTypes, Span<SectorType> grpSectors,
-        Dictionary<int, SpriteAngleRotation[]> spriteToAngleFrames)
+        Dictionary<int, SpriteAnimationInfo> spriteToAngleFrames)
     {
         var lookup = ParseGameSpriteAnimation();
         Sprite[] sprites = new Sprite[spritesTypes.Length];
@@ -1254,7 +1085,8 @@ internal static class GrpReader
                     },
                     SectorId = sprite.SectorNumber,
                     Shade = sprite.Shade,
-                    AnimationAngle = animationAngle
+                    AnimationAngle = animationAngle,
+                    Facing = MathF.PI - angle // AI Assisted: Build's x axis is mirrored in the world
                 };
             }
         }
@@ -1289,14 +1121,21 @@ internal static class GrpReader
         {
             Dictionary<int, GameSpriteAnimation> lookup = [];
 
-            foreach ((int key, var values) in spriteToAngleFrames)
+            foreach ((int key, SpriteAnimationInfo info) in spriteToAngleFrames)
             {
-                var textureAngles = values.Select(static x => new TextureAngle(x.Angle ?? 0f, TextureCache.GetTexture(ToTile((short)x.Sprite)), x.Flipped))
-                    .ToArray();
+                TextureAngle[][] frames = new TextureAngle[info.Frames.Length][];
+
+                for (int frame = 0; frame < frames.Length; frame++)
+                {
+                    frames[frame] = info.Frames[frame]
+                        .Select(static x => new TextureAngle(x.Angle ?? 0f, TextureCache.GetTexture(ToTile((short)x.Sprite)), x.Flipped))
+                        .ToArray();
+                }
 
                 lookup[key] = new GameSpriteAnimation
                 {
-                    AnimationToAngleToTexture = [textureAngles]
+                    AnimationToAngleToTexture = frames,
+                    FrameSeconds = info.FrameSeconds
                 };
             }
 

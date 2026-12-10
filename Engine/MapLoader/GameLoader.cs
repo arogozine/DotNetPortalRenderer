@@ -41,7 +41,7 @@ namespace RenderingEngine.MapLoader
 
             GrpReader.ExtractAllTextures(grp, pal, lookups);
 
-            Dictionary<int, GrpReader.SpriteAngleRotation[]> spriteToAngleFrames = GrpReader.ExtractSpriteAngleInfo(defsConPath, gameConPath);
+            Dictionary<int, GrpReader.SpriteAnimationInfo> spriteToAngleFrames = GrpReader.ExtractSpriteAngleInfo(defsConPath, gameConPath);
 
             return GrpReader.LoadBuildMap(grp, mapName, spriteToAngleFrames);
 

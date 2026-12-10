@@ -4,6 +4,7 @@ using RenderingEngine.Engine;
 using RenderingEngine.MapLoader;
 using RenderingEngine.Tooling;
 using SoftwareRendererModels;
+using System.Diagnostics;
 
 namespace RenderingEngine
 {
@@ -22,6 +23,8 @@ namespace RenderingEngine
         }
 
         private readonly HashSet<Keys> PressedKeys = [];
+
+        private readonly long animationStartTimestamp = Stopwatch.GetTimestamp(); // AI Assisted
 
         public void Update(float scale)
         {
@@ -95,6 +98,7 @@ namespace RenderingEngine
             snapShot.Angle = PlayerLocation.Angle;
             snapShot.Sector = PlayerLocation.Sector;
             snapShot.Yaw = PlayerLocation.Yaw;
+            snapShot.AnimationSeconds = (float)Stopwatch.GetElapsedTime(animationStartTimestamp).TotalSeconds; // AI Assisted
 
             return snapShot;
         }
