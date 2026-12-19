@@ -1,4 +1,15 @@
-﻿[*.cs]
+﻿root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{bat,cmd,sln,csproj,props,targets}]
+end_of_line = crlf
+
+[*.cs]
 
 # IDE0290: Use primary constructor
 csharp_style_prefer_primary_constructors = false

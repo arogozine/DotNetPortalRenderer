@@ -1,14 +1,25 @@
 {
     "$schema": "https://json.schemastore.org/claude-code-settings.json",
     "hooks": {
+        "SessionStart": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "dotnet build \"$CLAUDE_PROJECT_DIR/.claude/hooks/PreToolUse.cs\"",
+                        "timeout": 120
+                    }
+                ]
+            }
+        ],
         "PreToolUse": [
             {
-                "matcher": "powershell",
+                "matcher": "PowerShell",
                 "hooks": [
                     {
                         "type": "command",
                         "shell": "powershell",
-                        "command": "dotnet run \"$env:CLAUDE_PROJECT_DIR\\.claude\\hooks\\PreToolUse.cs\"",
+                        "command": "dotnet run --file \"$env:CLAUDE_PROJECT_DIR\\.claude\\hooks\\PreToolUse.cs\"; if ($LASTEXITCODE -ne 0) { exit 2 }",
                         "timeout": 30
                     }
                 ]
@@ -18,7 +29,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "dotnet run \"$CLAUDE_PROJECT_DIR/.claude/hooks/PreToolUse.cs\"",
+                        "command": "timeout 25 dotnet run --file \"$CLAUDE_PROJECT_DIR/.claude/hooks/PreToolUse.cs\" || exit 2",
                         "timeout": 30
                     }
                 ]
