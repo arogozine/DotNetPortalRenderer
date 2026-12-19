@@ -20,11 +20,8 @@ public sealed class GameTextureInfo : IFixedState
     public bool YUntiled { get; set; }
     public required TextureRenderingOptions RenderingOptions { get; set; }
 
-    /// <summary>
-    /// AI Assisted: a copy that measures its horizontal position from the other end of the wall,
-    /// which is what a wall looks like in a mirror
-    /// </summary>
-    public GameTextureInfo WithMirroredX() => new()
+    // AI Assisted: an independent copy, so that a view can change its tile without changing the shared original
+    public GameTextureInfo Copy() => new()
     {
         Texture = Texture,
         XOffset = XOffset,
@@ -36,6 +33,17 @@ public sealed class GameTextureInfo : IFixedState
         YScale = YScale,
         Palette = Palette,
         YUntiled = YUntiled,
-        RenderingOptions = RenderingOptions ^ TextureRenderingOptions.MirrorX
+        RenderingOptions = RenderingOptions
     };
+
+    /// <summary>
+    /// AI Assisted: a copy that measures its horizontal position from the other end of the wall,
+    /// which is what a wall looks like in a mirror
+    /// </summary>
+    public GameTextureInfo WithMirroredX()
+    {
+        GameTextureInfo mirrored = Copy();
+        mirrored.RenderingOptions ^= TextureRenderingOptions.MirrorX;
+        return mirrored;
+    }
 }

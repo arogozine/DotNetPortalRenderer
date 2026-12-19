@@ -6,18 +6,42 @@ namespace SoftwareRendererModels;
 [DebuggerDisplay("Id = {Id}, Texture = {Texture.Name}")]
 public abstract class RenderableSprite : IRenderState
 {
-    public required Sprite Sprite { get; set; }
+    private Sprite? _sprite;
+    private GameTextureInfo? _animationTexture;
+
+    // AI Assisted: the sprite is shared with mirrored copies and is never changed while rendering. The view below is this copy's own.
+    public required Sprite Sprite
+    {
+        get => _sprite!;
+        set
+        {
+            _sprite = value;
+            _animationTexture = null;
+            Texture = value?.Texture!;
+            Length = value?.Length ?? 0f;
+            PointA = value?.PointA ?? default;
+            PointB = value?.PointB ?? default;
+        }
+    }
 
     public int Id => Sprite.Id;
     public int SectorId => Sprite.SectorId;
     public Vector2 Location => Sprite.Location;
-    public Vector2 PointA => Sprite.PointA;
-    public Vector2 PointB => Sprite.PointB;
     public float Angle => Sprite.Angle;
     public float Height => Sprite.Height;
-    public GameTextureInfo Texture => Sprite.Texture;
-    public float Length => Sprite.Length;
     public short? Shade => Sprite.Shade;
+
+    /// <summary>AI Assisted: the texture shown for this view, which can differ from the sprite's own</summary>
+    public GameTextureInfo Texture { get; private set; } = null!;
+
+    /// <summary>AI Assisted: the width of the sprite in this view</summary>
+    public float Length { get; private set; }
+
+    /// <summary>AI Assisted: the ends of the sprite in this view</summary>
+    public Vector2 PointA { get; private set; }
+
+    /// <summary>AI Assisted: the ends of the sprite in this view</summary>
+    public Vector2 PointB { get; private set; }
 
     public float AngleToPlayer { get; set; }
 
@@ -35,4 +59,29 @@ public abstract class RenderableSprite : IRenderState
     public bool Flipped { get; set; }
     public int XLeft { get; set; }
     public int XRight { get; set; }
+
+    // AI Assisted: shows another tile in this view only
+    public void ShowTile(GameTexture tile)
+    {
+        _animationTexture ??= Sprite.Texture.Copy();
+        _animationTexture.Texture = tile;
+        Texture = _animationTexture;
+    }
+
+    // AI Assisted
+    public void SetExtent(float length, Vector2 pointA, Vector2 pointB)
+    {
+        Length = length;
+        PointA = pointA;
+        PointB = pointB;
+    }
+
+    // AI Assisted: takes the view of the copy this sprite was made from, for a mirrored view
+    public void CopyViewFrom(RenderableSprite source)
+    {
+        Texture = source.Texture;
+        Length = source.Length;
+        PointA = source.PointA;
+        PointB = source.PointB;
+    }
 }

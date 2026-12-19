@@ -41,6 +41,35 @@ public class MirroredSpriteTests : IDisposable
         RenderingOptions = TextureRenderingOptions.None
     };
 
+    // AI Assisted: a thing sprite with two views, facing east and west. Starts showing the west tile.
+    private static RenderableBasicSprite AnimatedBasicSprite(GameTexture eastTile, GameTexture westTile) => new()
+    {
+        Sprite = new Sprite
+        {
+            Id = 2,
+            Location = new Vector2(0, 0),
+            Angle = 0f,
+            Facing = 0f,
+            Height = 0f,
+            Texture = new GameTextureInfo
+            {
+                Texture = westTile,
+                XOffset = 0,
+                YOffset = 0,
+                Alpha = 1f,
+                XScale = null,
+                YScale = null,
+                Palette = 0,
+                RenderingOptions = TextureRenderingOptions.None
+            },
+            AnimationAngle = new GameSpriteAnimation
+            {
+                AnimationToAngleToTexture = [[new TextureAngle(0f, eastTile, false), new TextureAngle(MathF.PI, westTile, false)]],
+                FrameSeconds = 1f
+            }
+        }
+    };
+
     private static RenderableWallSprite WallSprite(int sectorId = 0) => new()
     {
         Sprite = new WallSprite
@@ -142,6 +171,24 @@ public class MirroredSpriteTests : IDisposable
         Assert.Same(sprite.Sprite, copy.Sprite);
         Assert.False(sprite.Flipped);
         Assert.Equal(new Vector2(4, 1), sprite.Sprite.PointA);
+    }
+
+    [Fact]
+    public void CreateMirroredCopy_AnimatedSprite_CopiesTheViewThatIsShown()
+    {
+        var eastTile = new TestTexture();
+        var westTile = new TestTexture();
+        RenderableBasicSprite sprite = AnimatedBasicSprite(eastTile, westTile);
+        PortalPlayerSnapshot eastOfSprite = new() { Sin = 0f, Cos = 1f, X = 10f, Y = 0f, Z = 0f };
+
+        RenderableSprite copy = SpriteHelper.CreateMirroredCopy(sprite, eastOfSprite, Reflect(20));
+
+        Assert.Same(eastTile, copy.Texture.Texture);
+        Assert.True(copy.Length > 0f);
+        Assert.Equal(sprite.Length, copy.Length);
+        Assert.Equal(sprite.PointA, copy.PointA);
+        Assert.Equal(sprite.PointB, copy.PointB);
+        Assert.Same(westTile, sprite.Sprite.Texture.Texture);
     }
 
     [Fact]

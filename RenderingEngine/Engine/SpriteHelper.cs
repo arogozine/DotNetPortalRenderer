@@ -406,6 +406,7 @@ internal sealed class SpriteHelper
         {
             RenderableFloorSprite copy = ObjectPool.MirroredFloorSprite.GetOrCreate();
             copy.Sprite = s.Sprite;
+            copy.CopyViewFrom(s);
             copy.Rotated = rotated;
             copy.R1 = Rotate(floorSprite.PointA);
             copy.R2 = Rotate(floorSprite.PointB);
@@ -420,6 +421,7 @@ internal sealed class SpriteHelper
         {
             RenderableWallSprite copy = ObjectPool.MirroredWallSprite.GetOrCreate();
             copy.Sprite = s.Sprite;
+            copy.CopyViewFrom(s);
             copy.Rotated = rotated;
             copy.R1 = Rotate(s.PointA);
             copy.R2 = Rotate(s.PointB);
@@ -432,6 +434,7 @@ internal sealed class SpriteHelper
         float textureWidth = s.Texture.Width * (s.Texture.XScale ?? 1f);
 
         basicCopy.Sprite = s.Sprite;
+        basicCopy.CopyViewFrom(s);
         basicCopy.Rotated = rotated;
         basicCopy.R1 = new Vector2(rotated.X - textureWidth / 2, rotated.Y);
         basicCopy.R2 = new Vector2(rotated.X + textureWidth / 2, rotated.Y);
@@ -556,12 +559,11 @@ internal sealed class SpriteHelper
         // two views can share a tile and differ only by the mirroring
         s.Flipped = selectedAngle.Flipped;
 
-        if (sprite.Texture.Texture != selectedAngle.Texture)
+        if (s.Texture.Texture != selectedAngle.Texture)
         {
-            GameTextureInfo texture = sprite.Texture;
-            texture.Texture = selectedAngle.Texture;
+            s.ShowTile(selectedAngle.Texture);
 
-            (float width, _) = texture.GetScaledDimensions();
+            (float width, _) = s.Texture.GetScaledDimensions();
 
             (float x, float y) = sprite.Location;
 
@@ -570,9 +572,7 @@ internal sealed class SpriteHelper
             float ry1 = y;
             float ry2 = y;
 
-            sprite.Length = width;
-            sprite.PointA = new Vector2(rx1, ry1);
-            sprite.PointB = new Vector2(rx2, ry2);
+            s.SetExtent(width, new Vector2(rx1, ry1), new Vector2(rx2, ry2));
         }
     }
 
