@@ -1,5 +1,4 @@
-﻿using RenderingEngine.Memory;
-using Tooling;
+﻿using Tooling;
 using SoftwareRendererModels;
 using System.Numerics;
 
@@ -7,6 +6,12 @@ namespace RenderingEngine.Engine;
 
 internal static class PlayerMovement
 {
+    [ThreadStatic]
+    private static HashSet<int>? _checkedSectors;
+
+    [ThreadStatic]
+    private static Queue<int>? _uncheckedSectors;
+
     public static void MovePlayer(PlayerLocation player, RenderableMap renderableMap, float dx, float dy)
     {
         var sectors = renderableMap.Sectors;
@@ -118,8 +123,9 @@ internal static class PlayerMovement
         }
 
         // BFS Search
-        HashSet<int> checkedSectors = ObjectPool.HashSet.GetOrCreate();
-        Queue<int> uncheckedSectorsQueue = ObjectPool.Queue.GetOrCreate();
+        // AI Assisted: not pooled with the renderer's objects, which the render thread resets
+        HashSet<int> checkedSectors = _checkedSectors ??= [];
+        Queue<int> uncheckedSectorsQueue = _uncheckedSectors ??= new();
 
         checkedSectors.Clear();
         uncheckedSectorsQueue.Clear();

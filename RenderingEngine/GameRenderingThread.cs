@@ -1,94 +1,211 @@
 ﻿using RenderingEngine.Engine.Renderer;
-using RenderingEngine.Engine;
 using Tooling;
 using SoftwareRendererModels;
 
 namespace RenderingEngine;
 
+/// <summary>
+/// AI Assisted: runs a renderer on its own thread, one frame per request. No wait in this class is unbounded, and a
+/// renderer that keeps failing stops the thread instead of taking down the process.
+/// Single use: create a new instance to start again. All public members are called from the same thread.
+/// </summary>
 public sealed unsafe class GameRenderingThread : IDisposable
 {
-    private readonly PortalEngine _engine;
-    private readonly GameResourceType _gameResourceType;
-    private CancellationTokenSource _engineLoopCancellationToken;
-    private nint* _currentFrame = null;
-    private Task? _engineLoopTask = null;
+    internal const int MaxConsecutiveFailures = 3;
 
-    private readonly SemaphoreSlim _startRenderingSemaphore = new(0, 1);
-    private readonly SemaphoreSlim _renderedFrameSemaphore = new(0, 1);
+    private static readonly TimeSpan DefaultFrameTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan DefaultStopTimeout = TimeSpan.FromSeconds(5);
 
-    public GameRenderingThread(PortalEngine engine, GameResourceType gameResourceType)
+    private readonly Func<int, int, IFrameRenderer> _createRenderer;
+    private readonly TimeSpan _frameTimeout;
+    private readonly TimeSpan _stopTimeout;
+
+    private readonly AutoResetEvent _frameRequested = new(false);
+    private readonly AutoResetEvent _frameCompleted = new(false);
+    private readonly ManualResetEvent _stopRequested = new(false);
+    private readonly ManualResetEvent _exited = new(false);
+    private readonly WaitHandle[] _stopOrRequest;
+    private readonly WaitHandle[] _completedOrExited;
+
+    private readonly Lock _snapshotLock = new();
+    private readonly PortalPlayerSnapshot _pendingSnapshot = new();
+    private readonly PortalPlayerSnapshot _activeSnapshot = new();
+
+    // keeps the frame buffer alive for as long as this instance
+    private IFrameRenderer? _renderer;
+    private Thread? _thread;
+    private volatile bool _faulted;
+    private bool _disposed;
+
+    public GameRenderingThread(GameResourceType gameResourceType, RenderableMap map)
+        : this((width, height) => CreateRenderer(gameResourceType, map, width, height), DefaultFrameTimeout, DefaultStopTimeout)
     {
-        _engine = engine;
-        _engineLoopCancellationToken = new();
-        _gameResourceType = gameResourceType;
     }
 
-    [MemberNotNull(nameof(_engineLoopTask), nameof(_currentFrame))]
-    private void MainEngineLoop(RenderableMap map, int width, int height, CancellationToken cancellationToken)
+    internal GameRenderingThread(Func<int, int, IFrameRenderer> createRenderer, TimeSpan frameTimeout, TimeSpan stopTimeout)
     {
-        PortalRenderer renderer = _gameResourceType == GameResourceType.Doom ?
-            new DoomRenderer(width, height, cancellationToken) { Sprites = map.Sprites, Sectors = map.Sectors } :
-            new BuildRenderer(width, height, cancellationToken) { Sprites = map.Sprites, Sectors = map.Sectors };
+        _createRenderer = createRenderer;
+        _frameTimeout = frameTimeout;
+        _stopTimeout = stopTimeout;
+        _stopOrRequest = [_stopRequested, _frameRequested];
+        _completedOrExited = [_frameCompleted, _exited];
+    }
 
-        _engineLoopTask = Task.Factory
-            .StartNew(TaskBody, cancellationToken, TaskCreationOptions.LongRunning, TaskScheduler.Default)
-            .ContinueWith(static (Task t) =>
-            {
-                AsyncLogger.Default.AddLog(LogSeverity.Error, "Engine Loop Thread Faulted", t.Exception);
-                Debug.WriteLine(t.Exception);
-                Debugger.Break();
-            }, TaskContinuationOptions.OnlyOnFaulted);
+    private static PortalRenderer CreateRenderer(GameResourceType gameResourceType, RenderableMap map, int width, int height)
+    {
+        return gameResourceType == GameResourceType.Doom ?
+            new DoomRenderer(width, height) { Sprites = map.Sprites, Sectors = map.Sectors } :
+            new BuildRenderer(width, height) { Sprites = map.Sprites, Sectors = map.Sectors };
+    }
 
-        _currentFrame = (nint*)renderer.Buffer;
+    /// <summary>
+    /// Creates the renderer, starts the thread and requests the first frame
+    /// </summary>
+    public void StartTheGameLoop(int width, int height, PortalPlayerSnapshot player)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
 
-        return;
-
-        void TaskBody() 
+        if (_thread is not null)
         {
-            Thread.CurrentThread.Priority = ThreadPriority.AboveNormal;
-
-            while (!cancellationToken.IsCancellationRequested)
-            {
-                _startRenderingSemaphore.Wait(cancellationToken);
-                _ = renderer.DrawFrame(_engine.PortalPlayerSnapshot());
-                _ = _renderedFrameSemaphore.Release();
-            }
+            throw new InvalidOperationException("The render thread was already started.");
         }
+
+        _renderer = _createRenderer(width, height);
+        _thread = new Thread(RenderLoop)
+        {
+            IsBackground = true,
+            Name = "Render",
+            Priority = ThreadPriority.AboveNormal
+        };
+
+        RequestNextFrame(player);
+        _thread.Start();
     }
 
-    public void StopTheGameLoop()
+    /// <summary>
+    /// Copies <paramref name="player"/>, so the caller is free to change it afterwards
+    /// </summary>
+    public void RequestNextFrame(PortalPlayerSnapshot player)
     {
-        _engineLoopCancellationToken.Cancel();
-        _engineLoopCancellationToken.Dispose();
-        _currentFrame = null;
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        lock (_snapshotLock)
+        {
+            player.CopyTo(_pendingSnapshot);
+        }
+
+        _ = _frameRequested.Set();
     }
 
-    public void StartTheGameLoop(RenderableMap map, int width, int height)
-    {
-        _engineLoopCancellationToken = new CancellationTokenSource();
-        MainEngineLoop(map, width, height, _engineLoopCancellationToken.Token);
-        _ = _startRenderingSemaphore.Release();
-    }
-
+    /// <summary>
+    /// The frame buffer, or zero when there will be no frame: not started, stopped, failed, or timed out
+    /// </summary>
     public nint WaitForRenderedFrame()
     {
-        _renderedFrameSemaphore.Wait();
+        ObjectDisposedException.ThrowIf(_disposed, this);
 
-        if (_engineLoopTask == null)
+        if (_thread is null)
         {
             return nint.Zero;
         }
 
-        return (nint)_currentFrame;
+        if (WaitHandle.WaitAny(_completedOrExited, _frameTimeout) == WaitHandle.WaitTimeout)
+        {
+            AsyncLogger.Default.AddLog(LogSeverity.Error, "Timed out waiting for a frame");
+            return nint.Zero;
+        }
+
+        return _faulted || _stopRequested.WaitOne(0) ? nint.Zero : (nint)_renderer!.Buffer;
     }
 
-    public void RequestNextFrame()
+    /// <summary>
+    /// Stops the thread and waits for it. False when it did not stop in time and may still be rendering.
+    /// </summary>
+    public bool StopTheGameLoop()
     {
-        _ = _startRenderingSemaphore.Release();
+        if (_disposed || _thread is null)
+        {
+            return true;
+        }
+
+        _ = _stopRequested.Set();
+
+        if (_thread.Join(_stopTimeout))
+        {
+            return true;
+        }
+
+        AsyncLogger.Default.AddLog(LogSeverity.Error, "Render thread did not stop in time");
+        return false;
     }
 
     public void Dispose()
     {
-        StopTheGameLoop();
+        // a thread that is still running keeps using the events
+        if (_disposed || !StopTheGameLoop())
+        {
+            return;
+        }
+
+        _disposed = true;
+        _frameRequested.Dispose();
+        _frameCompleted.Dispose();
+        _stopRequested.Dispose();
+        _exited.Dispose();
+    }
+
+    private void RenderLoop()
+    {
+        IFrameRenderer renderer = _renderer!;
+
+        try
+        {
+            int consecutiveFailures = 0;
+
+            // the stop event is first, so it wins over a pending request
+            while (WaitHandle.WaitAny(_stopOrRequest) != 0)
+            {
+                lock (_snapshotLock)
+                {
+                    _pendingSnapshot.CopyTo(_activeSnapshot);
+                }
+
+                try
+                {
+                    _ = renderer.DrawFrame(_activeSnapshot);
+                    consecutiveFailures = 0;
+                }
+                catch (Exception ex)
+                {
+                    AsyncLogger.Default.AddLog(LogSeverity.Error, "Frame rendering failed", ex);
+
+                    if (++consecutiveFailures >= MaxConsecutiveFailures)
+                    {
+                        _faulted = true;
+                        return;
+                    }
+                }
+
+                _ = _frameCompleted.Set();
+            }
+        }
+        catch (Exception ex)
+        {
+            _faulted = true;
+            AsyncLogger.Default.AddLog(LogSeverity.Error, "Render thread failed", ex);
+        }
+        finally
+        {
+            try
+            {
+                renderer.Dispose();
+            }
+            catch (Exception ex)
+            {
+                AsyncLogger.Default.AddLog(LogSeverity.Error, "Renderer disposal failed", ex);
+            }
+
+            _ = _exited.Set();
+        }
     }
 }

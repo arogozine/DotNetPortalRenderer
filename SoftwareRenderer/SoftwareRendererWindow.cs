@@ -5,6 +5,7 @@ using OpenTK.Windowing.GraphicsLibraryFramework;
 using RenderingEngine;
 using SoftwareRendererModels;
 using System.Diagnostics;
+using Tooling;
 
 namespace SoftwareRenderer;
 
@@ -127,7 +128,9 @@ public partial class SoftwareRendererWindow : GameWindow
 
         if (bgraPtr == nint.Zero)
         {
-            Debug.Fail("BGRA pointer is zero");
+            // AI Assisted
+            AsyncLogger.Default.AddLog(LogSeverity.Error, "No frame from the render thread, closing");
+            Close();
             return;
         }
 
@@ -144,7 +147,7 @@ public partial class SoftwareRendererWindow : GameWindow
             return;
         }
 
-        _engine.Renderer.RequestNextFrame();
+        _engine.RequestNextFrame();
     }
 
     protected override void OnKeyDown(KeyboardKeyEventArgs e)

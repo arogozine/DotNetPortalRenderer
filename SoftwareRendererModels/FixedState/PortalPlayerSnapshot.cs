@@ -17,4 +17,19 @@ public sealed class PortalPlayerSnapshot : IFixedState
 
     // AI Assisted: drives sprite animation frames
     public float AnimationSeconds { get; set; }
+
+    // AI Assisted
+    public void CopyTo(PortalPlayerSnapshot target)
+    {
+        target.Sector = Sector;
+        target.Angle = Angle;
+        target.Sin = Sin;
+        target.Cos = Cos;
+        target.X = X;
+        target.Y = Y;
+        target.Z = Z;
+        target.Velocity = Velocity;
+        target.Yaw = Yaw;
+        target.AnimationSeconds = AnimationSeconds;
+    }
 }

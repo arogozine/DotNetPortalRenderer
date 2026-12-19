@@ -102,8 +102,7 @@ public unsafe class ParallelRenderTests
 
     private static List<uint[]> Render(int frames)
     {
-        using var cancellation = new CancellationTokenSource();
-        var renderer = new DoomRenderer(Width, Height, cancellation.Token) { Sprites = [], Sectors = CreateHallWithTwoRooms() };
+        using var renderer = new DoomRenderer(Width, Height) { Sprites = [], Sectors = CreateHallWithTwoRooms() };
 
         var player = new PortalPlayerSnapshot { Sector = 0, Sin = 0f, Cos = 1f, X = 64f, Y = 128f, Z = 41f };
         var rendered = new List<uint[]>(frames);
@@ -115,9 +114,30 @@ public unsafe class ParallelRenderTests
             rendered.Add(frame);
         }
 
-        cancellation.Cancel();
-
         return rendered;
+    }
+
+    // AI Assisted: the rooms are drawn on different threads, so this covers a failure on either one
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void DrawFrame_SectorFails_ThrowsAndRendersCorrectlyOnceRepaired(int room)
+    {
+        RenderableSector[] sectors = CreateHallWithTwoRooms();
+        using var renderer = new DoomRenderer(Width, Height) { Sprites = [], Sectors = sectors };
+        var player = new PortalPlayerSnapshot { Sector = 0, Sin = 0f, Cos = 1f, X = 64f, Y = 128f, Z = 41f };
+
+        uint[] expected = new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray();
+
+        RenderableWall[] walls = sectors[room].Walls;
+        RenderableWall backWall = walls[0];
+        walls[0] = null!;
+
+        _ = Assert.ThrowsAny<Exception>(() => _ = (nint)renderer.DrawFrame(player));
+
+        walls[0] = backWall;
+
+        Assert.Equal(expected, new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray());
     }
 
     private static bool Is(uint pixel, BGRA color)

@@ -2,10 +2,11 @@
 using RenderingEngine.MapLoader;
 using Tooling;
 using SoftwareRendererModels;
+using System.Runtime.ExceptionServices;
 
 namespace RenderingEngine.Engine.Renderer;
 
-internal unsafe partial class PortalRenderer
+internal unsafe partial class PortalRenderer : IFrameRenderer
 {
     protected readonly int PixelWidth;
     protected readonly int PixelHeight;
@@ -37,7 +38,7 @@ internal unsafe partial class PortalRenderer
 
     protected readonly AlignedMemoryPool MemoryPool;
 
-    protected PortalRenderer(int width, int height, CancellationToken cancellationToken)
+    protected PortalRenderer(int width, int height)
     {
         PixelWidth = width;
         PixelHeight = height;
@@ -54,15 +55,6 @@ internal unsafe partial class PortalRenderer
 
         GenerateAngleCache();
         GenerateCache();
-
-        _ = Task.Factory
-            .StartNew(() => ConcurrentWorkerLoop(cancellationToken), cancellationToken, TaskCreationOptions.LongRunning, TaskScheduler.Default)
-            .ContinueWith(static (Task t) =>
-            {
-                AsyncLogger.Default.AddLog(LogSeverity.Error, "Concurrent Worker Thread Faulted", t.Exception);
-                Debug.WriteLine(t.Exception);
-                Debugger.Break();
-            }, TaskContinuationOptions.OnlyOnFaulted);
     }
 
     /// <summary>
@@ -113,7 +105,31 @@ internal unsafe partial class PortalRenderer
     private readonly MirroredSectorTable _mirrors = null!;
     private readonly List<global::Tooling.ArraySegment<RenderableSprite>> _mirroredSprites = []; // AI Assisted
 
+    // AI Assisted: a frame that fails must not leave anything behind for the next one
     private void DrawScreen(PortalPlayerSnapshot player)
+    {
+        bool completed = false;
+
+        try
+        {
+            DrawSectors(player);
+            completed = true;
+        }
+        finally
+        {
+            _transparentWalls.Clear();
+            _sectorRenderQueue.Clear();
+            _renderedSectors.Clear();
+            ObjectPool.Clear();
+
+            if (!completed)
+            {
+                _mirrors.Reset();
+            }
+        }
+    }
+
+    private void DrawSectors(PortalPlayerSnapshot player)
     {
         FillDepthZero();
 
@@ -211,12 +227,6 @@ internal unsafe partial class PortalRenderer
         while (_sectorRenderQueue.Count > 0 && ++renderDepth < EngineConstants.MaxRenderDepth);
 
         RenderSpritesAndTransparentWalls(player);
-
-        _transparentWalls.Clear();
-        _sectorRenderQueue.Clear();
-        _renderedSectors.Clear();
-
-        ObjectPool.Clear();
     }
 
     private void NewRender()
@@ -305,18 +315,29 @@ internal unsafe partial class PortalRenderer
 
         if (useWorker)
         {
-            _ = _concurrentWorkAvailableSemaphore.Release();
+            StartWorker();
         }
 
-        Span<NeighborsToRender> queueA = CollectionsMarshal.AsSpan(_threadStateA.SectorQueue);
-        for (int s = 0; s < queueA.Length; s++)
+        try
         {
-            ProcessSectorEntry(queueA[s], player, sectors, _threadStateA);
+            Span<NeighborsToRender> queueA = CollectionsMarshal.AsSpan(_threadStateA.SectorQueue);
+            for (int s = 0; s < queueA.Length; s++)
+            {
+                ProcessSectorEntry(queueA[s], player, sectors, _threadStateA);
+            }
+        }
+        finally
+        {
+            // AI Assisted: the worker shares the buffers and pools, so it has to finish even when this thread fails
+            if (useWorker)
+            {
+                _parallelRenderingDoneSemaphore.Wait();
+            }
         }
 
         if (useWorker)
         {
-            _parallelRenderingDoneSemaphore.Wait();
+            _workerFailure?.Throw();
         }
 
         _threadStateA.NeighborsForDepth.AddRange(_threadStateB.NeighborsForDepth);
@@ -456,6 +477,10 @@ internal unsafe partial class PortalRenderer
 
     private readonly SemaphoreSlim _concurrentWorkAvailableSemaphore = new(0, 1);
     private readonly SemaphoreSlim _parallelRenderingDoneSemaphore = new(0, 1);
+    private Thread? _worker;
+    private ExceptionDispatchInfo? _workerFailure;
+    private volatile bool _stopWorker;
+    private bool _disposed;
 
     private Span<RenderablePortalWall> RenderSector(
         PortalPlayerSnapshot player,
@@ -531,14 +556,33 @@ internal unsafe partial class PortalRenderer
         return pool;
     }
     
-    private void ConcurrentWorkerLoop(CancellationToken cancellationToken)
+    // AI Assisted: the worker is created on first use
+    private void StartWorker()
     {
-        try
+        if (_worker is null)
         {
-            while (true)
-            {
-                _concurrentWorkAvailableSemaphore.Wait(cancellationToken);
+            _worker = new Thread(ConcurrentWorkerLoop) { IsBackground = true, Name = "Render Worker" };
+            _worker.Start();
+        }
 
+        _workerFailure = null;
+        _ = _concurrentWorkAvailableSemaphore.Release();
+    }
+
+    // AI Assisted: failures are handed to the thread that draws the frame
+    private void ConcurrentWorkerLoop()
+    {
+        while (true)
+        {
+            _concurrentWorkAvailableSemaphore.Wait();
+
+            if (_stopWorker)
+            {
+                return;
+            }
+
+            try
+            {
                 ReadOnlySpan<RenderableSector> sectors = _mirrors.Table;
                 Span<NeighborsToRender> queueB = CollectionsMarshal.AsSpan(_threadStateB.SectorQueue);
 
@@ -546,16 +590,15 @@ internal unsafe partial class PortalRenderer
                 {
                     ProcessSectorEntry(queueB[s], _playerStateSnapshot!, sectors, _threadStateB);
                 }
+            }
+            catch (Exception ex)
+            {
+                _workerFailure = ExceptionDispatchInfo.Capture(ex);
+            }
+            finally
+            {
                 _ = _parallelRenderingDoneSemaphore.Release();
             }
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        catch (Exception ex)
-        {
-            AsyncLogger.Default.AddLog(LogSeverity.Error, "Secondary Rendering Thread Failure", ex);
-            Environment.Exit(1);
         }
     }
 
@@ -759,10 +802,35 @@ internal unsafe partial class PortalRenderer
     [MemberNotNull(nameof(_playerStateSnapshot))]
     public void* DrawFrame(PortalPlayerSnapshot playerStateSnapshot)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
         _playerStateSnapshot = playerStateSnapshot;
 
         DrawScreen(playerStateSnapshot);
 
         return this.Buffer;
+    }
+
+    /// <summary>
+    /// AI Assisted: stops the worker. Must not be called while a frame is being drawn.
+    /// </summary>
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+
+        if (_worker is not null)
+        {
+            _stopWorker = true;
+            _ = _concurrentWorkAvailableSemaphore.Release();
+            _worker.Join();
+        }
+
+        _concurrentWorkAvailableSemaphore.Dispose();
+        _parallelRenderingDoneSemaphore.Dispose();
     }
 }

@@ -95,8 +95,7 @@ public unsafe class MirrorRenderTests
     {
         RenderableSector[] sectors = CreateRoom(eastIsMirror, westIsMirror);
 
-        using var cancellation = new CancellationTokenSource();
-        var renderer = new DoomRenderer(Width, Height, cancellation.Token) { Sprites = [], Sectors = sectors };
+        using var renderer = new DoomRenderer(Width, Height) { Sprites = [], Sectors = sectors };
 
         var player = new PortalPlayerSnapshot { Sector = 0, Sin = 0f, Cos = cos, X = Size / 2, Y = Size / 2, Z = 41f };
         var frame = new uint[Width * Height];
@@ -105,8 +104,6 @@ public unsafe class MirrorRenderTests
         {
             new ReadOnlySpan<uint>(renderer.DrawFrame(player), frame.Length).CopyTo(frame);
         }
-
-        cancellation.Cancel();
 
         return frame;
     }
