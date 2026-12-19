@@ -16,12 +16,14 @@ public sealed class GameSession
     public RenderableMap Map { get; }
     public PlayerLocation Player { get; }
     public GameResourceType ResourceType { get; }
+    public AssetStore Assets { get; }
 
     public GameSession(Arguments arguments)
     {
         FixedGameState loaded = GameLoader.LoadFixedGameState(arguments);
 
         ResourceType = loaded.ResourceType;
+        Assets = loaded.Assets;
         Map = GameRenderStateLoader.GenerateRenderableMap(loaded);
         Player = GameRenderStateLoader.GeneratePlayerLocation(loaded);
     }

@@ -8,7 +8,7 @@ namespace RenderingEngine.MapLoader;
 internal static class BuildSpriteConverter
 {
     internal static Sprite[] ExtractSprites(Span<SpriteType> spritesTypes, Span<SectorType> grpSectors,
-        Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames)
+        Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames, AssetStore assets)
     {
         var lookup = ParseGameSpriteAnimation();
         Sprite[] sprites = new Sprite[spritesTypes.Length];
@@ -23,7 +23,7 @@ internal static class BuildSpriteConverter
 
             string textureName = BuildTextureImporter.ToTile(sprite.PicNum);
 
-            GameTexture texture = TextureCache.GetTexture(textureName);
+            GameTexture texture = assets.GetTexture(textureName);
 
             // On sprite Z location
             // "This is the actor's current z coordinate in the map. Note that unless the sprite's cstat has bit 8 (128) set, this position refers to the base of the sprite, not the center."
@@ -62,7 +62,7 @@ internal static class BuildSpriteConverter
                     TwoSided = !sprite.CStat.HasFlag(SpriteCStat.OneSided),
                     Texture = new GameTextureInfo
                     {
-                        Texture = TextureCache.GetTexture(textureName),
+                        Texture = assets.GetTexture(textureName),
                         RenderingOptions = ToRenderingOptions(sprite.CStat),
                         XScale = xScale,
                         YScale = yScale,
@@ -87,7 +87,7 @@ internal static class BuildSpriteConverter
                     Height = elevation,
                     Texture = new GameTextureInfo
                     {
-                        Texture = TextureCache.GetTexture(textureName),
+                        Texture = assets.GetTexture(textureName),
                         RenderingOptions = ToRenderingOptions(sprite.CStat),
                         XScale = xScale,
                         YScale = yScale,
@@ -112,7 +112,7 @@ internal static class BuildSpriteConverter
                     Height = elevation,
                     Texture = new GameTextureInfo
                     {
-                        Texture = TextureCache.GetTexture(textureName),
+                        Texture = assets.GetTexture(textureName),
                         RenderingOptions = ToRenderingOptions(sprite.CStat),
                         XScale = xScale,
                         YScale = yScale,
@@ -166,7 +166,7 @@ internal static class BuildSpriteConverter
                 for (int frame = 0; frame < frames.Length; frame++)
                 {
                     frames[frame] = info.Frames[frame]
-                        .Select(static x => new TextureAngle(x.Angle ?? 0f, TextureCache.GetTexture(BuildTextureImporter.ToTile((short)x.Sprite)), x.Flipped))
+                        .Select(x => new TextureAngle(x.Angle ?? 0f, assets.GetTexture(BuildTextureImporter.ToTile((short)x.Sprite)), x.Flipped))
                         .ToArray();
                 }
 

@@ -1,4 +1,5 @@
 ﻿using RenderingEngine.Engine;
+using RenderingEngine.Memory;
 using SoftwareRendererModels;
 using System.Numerics;
 
@@ -66,5 +67,5 @@ internal static class WallTestFactory
         return wall;
     }
 
-    public static WallHelper CreateHelper() => new(Width, Height);
+    public static WallHelper CreateHelper() => new(Width, Height, new RenderContext());
 }

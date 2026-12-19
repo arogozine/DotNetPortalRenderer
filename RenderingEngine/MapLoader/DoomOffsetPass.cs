@@ -9,7 +9,7 @@ internal static class DoomOffsetPass
     // these can be positive, negative, and crazy big too
     // we want to normalize them to [0, texture size - 1]
 
-    internal static void RecalculateOffsets(List<MapSector> sectorList)
+    internal static void RecalculateOffsets(List<MapSector> sectorList, AssetStore assets)
     {
         Span<MapSector> sectors = CollectionsMarshal.AsSpan(sectorList);
 
@@ -52,8 +52,8 @@ internal static class DoomOffsetPass
 
                     GameTextureInfo upperTextureInfo = line.UpperTexture!;
 
-                    GameTexture lowerTexture = TextureCache.GetTexture(lowerTextureInfo);
-                    GameTexture upperTexture = TextureCache.GetTexture(upperTextureInfo);
+                    GameTexture lowerTexture = assets.GetTexture(lowerTextureInfo);
+                    GameTexture upperTexture = assets.GetTexture(upperTextureInfo);
 
                     lowerTextureInfo.XOffset = DetermineXOffset(lowerTextureInfo, lowerTexture);
                     upperTextureInfo.XOffset = DetermineXOffset(upperTextureInfo, upperTexture);
@@ -63,14 +63,14 @@ internal static class DoomOffsetPass
 
                     if (middleTextureInfo is not null)
                     {
-                        GameTexture middleTexture = TextureCache.GetTexture(middleTextureInfo);
+                        GameTexture middleTexture = assets.GetTexture(middleTextureInfo);
                         middleTextureInfo.XOffset = DetermineXOffset(middleTextureInfo, middleTexture);
                         // middleTextureInfo.YOffset = DetermineTextureYOffset(sector, middleTextureInfo, in middleTexture);
                     }
                 }
                 else if (middleTextureInfo is not null)
                 {
-                    GameTexture middleTexture = TextureCache.GetTexture(middleTextureInfo);
+                    GameTexture middleTexture = assets.GetTexture(middleTextureInfo);
                     middleTextureInfo.XOffset = DetermineXOffset(middleTextureInfo, middleTexture);
                     middleTextureInfo.YOffset = DetermineTextureYOffset(sector, middleTextureInfo, middleTexture);
                 }

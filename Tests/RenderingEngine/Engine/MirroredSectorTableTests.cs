@@ -8,20 +8,9 @@ using System.Numerics;
 namespace Tests.RenderingEngine.Engine;
 
 // AI Assisted
-[Collection("MirrorPools")]
-public class MirroredSectorTableTests : IDisposable
+public class MirroredSectorTableTests
 {
     private const int MirrorWallIndex = 0;
-
-    public MirroredSectorTableTests() => ResetPools();
-
-    public void Dispose() => ResetPools();
-
-    private static void ResetPools()
-    {
-        ObjectPool.MirroredBasicSprite.Reset();
-        ObjectPool.MirroredSpriteArrayPool.ClearAndOptimize();
-    }
 
     private static Line CreateLine(int id, Vector2 a, Vector2 b, int? sectorTo = null, bool mirror = false) => new()
     {
@@ -297,7 +286,7 @@ public class MirroredSectorTableTests : IDisposable
             }
         };
 
-        RenderableSprite copy = SpriteHelper.CreateMirroredCopy(sprite, WallTestFactory.CreatePlayer(), view);
+        RenderableSprite copy = new SpriteHelper(WallTestFactory.Width, WallTestFactory.Height, new AssetStore(), new RenderContext()).CreateMirroredCopy(sprite, WallTestFactory.CreatePlayer(), view);
 
         Assert.NotSame(sprite, copy);
         Assert.Same(sprite.Sprite, copy.Sprite);

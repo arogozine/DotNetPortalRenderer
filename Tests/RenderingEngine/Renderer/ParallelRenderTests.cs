@@ -7,7 +7,6 @@ using System.Numerics;
 namespace Tests.RenderingEngine.Renderer;
 
 // AI Assisted: a hall whose east wall is two portals leads into two rooms, so depth 1 queues two sectors, one for each render thread
-[Collection("MirrorPools")]
 public unsafe class ParallelRenderTests
 {
     private const int Width = 320;
@@ -102,7 +101,7 @@ public unsafe class ParallelRenderTests
 
     private static List<uint[]> Render(int frames)
     {
-        using var renderer = new DoomRenderer(Width, Height) { Sprites = [], Sectors = CreateHallWithTwoRooms() };
+        using var renderer = new DoomRenderer(Width, Height, new AssetStore()) { Sprites = [], Sectors = CreateHallWithTwoRooms() };
 
         var player = new PortalPlayerSnapshot { Sector = 0, Sin = 0f, Cos = 1f, X = 64f, Y = 128f, Z = 41f };
         var rendered = new List<uint[]>(frames);
@@ -124,7 +123,7 @@ public unsafe class ParallelRenderTests
     public void DrawFrame_SectorFails_ThrowsAndRendersCorrectlyOnceRepaired(int room)
     {
         RenderableSector[] sectors = CreateHallWithTwoRooms();
-        using var renderer = new DoomRenderer(Width, Height) { Sprites = [], Sectors = sectors };
+        using var renderer = new DoomRenderer(Width, Height, new AssetStore()) { Sprites = [], Sectors = sectors };
         var player = new PortalPlayerSnapshot { Sector = 0, Sin = 0f, Cos = 1f, X = 64f, Y = 128f, Z = 41f };
 
         uint[] expected = new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray();

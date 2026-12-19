@@ -12,14 +12,14 @@ namespace RenderingEngine.MapLoader;
 [SkipLocalsInit]
 internal static class DoomMapConverter
 {
-    internal static Map ExtractDoomMap(WadFile wad, string mapName)
+    internal static Map ExtractDoomMap(WadFile wad, string mapName, AssetStore assets)
     {
         Span<Vertex> verticies = WadLumpParser.ReadVertexes(wad.GetMapLump(mapName, LumpType.Vertexes));
         Span<Sidedef> sideDefs = WadLumpParser.ReadSideDefs(wad.GetMapLump(mapName, LumpType.SideDefs));
         Span<Linedef> lineDefs = WadLumpParser.ReadLineDefs(wad.GetMapLump(mapName, LumpType.LineDefs));
         Span<Sector> sectorDefs = WadLumpParser.ReadSectors(wad.GetMapLump(mapName, LumpType.Sectors));
         Span<Thing> things = WadLumpParser.ReadThings(wad.GetMapLump(mapName, LumpType.Things));
-        List<Sprite> sprites = DoomSpriteConverter.ExtractSprites(things);
+        List<Sprite> sprites = DoomSpriteConverter.ExtractSprites(things, assets);
 
         Thing? player1Start = null;
         for (int i = 0; i < things.Length; i++)
@@ -62,7 +62,7 @@ internal static class DoomMapConverter
                 Floor = floor,
                 FloorTexture = new GameTextureInfo
                 {
-                    Texture = TextureCache.GetTexture(sector.FloorTexture),
+                    Texture = assets.GetTexture(sector.FloorTexture),
                     Alpha = 0f,
                     RenderingOptions = TextureRenderingOptions.None,
                     XOffset = 0,
@@ -73,7 +73,7 @@ internal static class DoomMapConverter
                 },
                 CeilingTexture = new GameTextureInfo
                 {
-                    Texture = TextureCache.GetTexture(sector.CeilingTexture),
+                    Texture = assets.GetTexture(sector.CeilingTexture),
                     Alpha = 0f,
                     RenderingOptions = TextureRenderingOptions.None,
                     XOffset = 0,
@@ -99,9 +99,9 @@ internal static class DoomMapConverter
                     PointA = lineInfo.Left ? ToVector(vertex1, linedef.Vertex1) : ToVector(vertex2, linedef.Vertex2),
                     PointB = lineInfo.Left ? ToVector(vertex2, linedef.Vertex2) : ToVector(vertex1, linedef.Vertex1),
                     SectorTo = lineInfo.ParentSectorId,
-                    UpperTexture = ToTextureInfo(lineInfo.UpperTexture, lineInfo.XOffsetTop, lineInfo.YOffsetTop, !linedef.Flags.HasFlag(LinedefFlags.DontPegTop)),
-                    MiddleTexture = ToTextureInfo(lineInfo.MiddleTexture, lineInfo.XOffsetMid, lineInfo.YOffsetMid, linedef.Flags.HasFlag(LinedefFlags.DontPegBottom)),
-                    LowerTexture = ToTextureInfo(lineInfo.LowerTexture, lineInfo.XOffsetBottom, lineInfo.YOffsetBottom, linedef.Flags.HasFlag(LinedefFlags.DontPegBottom)),
+                    UpperTexture = ToTextureInfo(lineInfo.UpperTexture, lineInfo.XOffsetTop, lineInfo.YOffsetTop, !linedef.Flags.HasFlag(LinedefFlags.DontPegTop), assets),
+                    MiddleTexture = ToTextureInfo(lineInfo.MiddleTexture, lineInfo.XOffsetMid, lineInfo.YOffsetMid, linedef.Flags.HasFlag(LinedefFlags.DontPegBottom), assets),
+                    LowerTexture = ToTextureInfo(lineInfo.LowerTexture, lineInfo.XOffsetBottom, lineInfo.YOffsetBottom, linedef.Flags.HasFlag(LinedefFlags.DontPegBottom), assets),
                     UpperShade = sector.LightLevel,
                     LowerShade = sector.LightLevel,
                     Traversable = !linedef.Flags.HasFlag(LinedefFlags.Blocking)
@@ -113,9 +113,9 @@ internal static class DoomMapConverter
             sectors.Add(mapSector);
         }
 
-        DoomSkyPass.DetermineSkybox(sectors, mapName);
+        DoomSkyPass.DetermineSkybox(sectors, mapName, assets);
 
-        DoomOffsetPass.RecalculateOffsets(sectors);
+        DoomOffsetPass.RecalculateOffsets(sectors, assets);
 
         float radians = MathF.PI * (player1Start.Value.Angle / 180f);
 
@@ -284,7 +284,7 @@ internal static class DoomMapConverter
     }
 
     [return: NotNullIfNotNull(nameof(name))]
-    internal static GameTextureInfo? ToTextureInfo(string? name, int xOffset, int yOffset, bool renderFromBottom)
+    internal static GameTextureInfo? ToTextureInfo(string? name, int xOffset, int yOffset, bool renderFromBottom, AssetStore assets)
     {
         if (name is null)
         {
@@ -293,7 +293,7 @@ internal static class DoomMapConverter
 
         return new GameTextureInfo
         {
-            Texture = TextureCache.GetTexture(name),
+            Texture = assets.GetTexture(name),
             XOffset = xOffset,
             YOffset = yOffset,
             RenderingOptions = renderFromBottom ? TextureRenderingOptions.FromBottom : TextureRenderingOptions.FromTop,

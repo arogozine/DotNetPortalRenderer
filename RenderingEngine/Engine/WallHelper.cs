@@ -23,11 +23,14 @@ internal sealed class WallHelper
     private int[] _successors = new int[32]; // AI Assisted
     private bool[] _hasPredecessor = new bool[32]; // AI Assisted
     private RenderableWall[] _visible = new RenderableWall[8];
+    private readonly RenderContext _context; // AI Assisted
 
     public WallHelper(
         int width,
-        int height)
+        int height,
+        RenderContext context)
     {
+        _context = context; // AI Assisted
         this._width = width;
         this._height = height;
         _scale = width * -EngineConstants.HeightToWidthRatio;
@@ -136,10 +139,10 @@ internal sealed class WallHelper
         return rotatedWalls;
     }
 
-    public static Span<RenderableWall> RotateSectorWallsRelativeToPlayer(RenderableSector sector, PortalPlayerSnapshot player, int frame)
+    public Span<RenderableWall> RotateSectorWallsRelativeToPlayer(RenderableSector sector, PortalPlayerSnapshot player, int frame)
     {
         ReadOnlySpan<RenderableWall> walls = sector.Walls;
-        Span<RenderableWall> rotatedWalls = ObjectPool.RotatedWallArrayPool.Request(walls.Length);
+        Span<RenderableWall> rotatedWalls = _context.RotatedWallArrayPool.Request(walls.Length);
 
         Debug.Assert(rotatedWalls.Length == walls.Length);
 

@@ -25,7 +25,7 @@ public sealed class RenderHost : IDisposable
             throw new InvalidOperationException("The previous render thread is still running.");
         }
 
-        _thread = new GameRenderingThread(_session.ResourceType, _session.Map);
+        _thread = new GameRenderingThread(_session.ResourceType, _session.Map, _session.Assets);
         _thread.StartTheGameLoop(width, height, _session.CaptureSnapshot());
     }
 

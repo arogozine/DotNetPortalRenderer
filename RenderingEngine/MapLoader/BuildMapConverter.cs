@@ -89,7 +89,7 @@ internal static class BuildMapConverter
         return options;
     }
 
-    internal static Map ExtractBuildMap(MapFile mapFile, Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames)
+    internal static Map ExtractBuildMap(MapFile mapFile, Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames, AssetStore assets)
     {
         StartingPosition startingPosition = mapFile.StartingPosition;
         Span<SectorType> grpSectors = mapFile.Sectors;
@@ -104,7 +104,7 @@ internal static class BuildMapConverter
         {
             ref SectorType sector = ref grpSectors[i];
 
-            MapSector mapSector = ParseSectorType(i, in sector);
+            MapSector mapSector = ParseSectorType(i, in sector, assets);
 
             int wallStart = sector.WallPtr;
             int wallEnd = wallStart + sector.WallNum;
@@ -128,9 +128,9 @@ internal static class BuildMapConverter
                     PointA = new LineVector(j, GetPoint(in wall)),
                     PointB = new LineVector(wall.Point2, GetPoint(in point2Wall)),
                     SectorTo = wall.NextSector == -1 ? null : wall.NextSector,
-                    UpperTexture = GetTextureInfo(in wall, in wall, false),
-                    MiddleTexture = GetTextureInfo(in wall, in wall, true),
-                    LowerTexture = GetTextureInfo(in wall, in nextWall, false),
+                    UpperTexture = GetTextureInfo(in wall, in wall, false, assets),
+                    MiddleTexture = GetTextureInfo(in wall, in wall, true, assets),
+                    LowerTexture = GetTextureInfo(in wall, in nextWall, false, assets),
                     UpperShade = wall.Shade,
                     LowerShade = nextWall.Shade,
                     Traversable = !wall.CStat.HasFlag(WallCStat.BlockingWallClipmove)
@@ -144,10 +144,10 @@ internal static class BuildMapConverter
             sectors.Add(mapSector);
         }
 
-        BuildMirrorPass.DetermineMirrors(sectors);
-        BuildOffsetPass.RecalculateOffsets(sectors);
-        BuildSkyPass.DetermineSkyboxWalls(sectors);
-        BuildSkyPass.GenerateSpecialSkyboxTextures(sectors);
+        BuildMirrorPass.DetermineMirrors(sectors, assets);
+        BuildOffsetPass.RecalculateOffsets(sectors, assets);
+        BuildSkyPass.DetermineSkyboxWalls(sectors, assets);
+        BuildSkyPass.GenerateSpecialSkyboxTextures(sectors, assets);
 
         return new Map
         {
@@ -157,7 +157,7 @@ internal static class BuildMapConverter
                 Where = (DetermineXLocation(startingPosition.PosX), DetermineYLocation(startingPosition.PosY), DetermineZLocation(startingPosition.PosZ)),
                 Sector = startingPosition.SectorNumber
             },
-            Sprites = BuildSpriteConverter.ExtractSprites(sprites, grpSectors, spriteToAngleFrames),
+            Sprites = BuildSpriteConverter.ExtractSprites(sprites, grpSectors, spriteToAngleFrames, assets),
             Sectors = sectors
         };
 
@@ -171,7 +171,7 @@ internal static class BuildMapConverter
         return new Vector2(x, y);
     }
 
-    internal static MapSector ParseSectorType(int index, in SectorType sector)
+    internal static MapSector ParseSectorType(int index, in SectorType sector, AssetStore assets)
     {
         int ceiling = DetermineZLocation(sector.CeilingZ);
         int floor = DetermineZLocation(sector.FloorZ);
@@ -212,7 +212,7 @@ internal static class BuildMapConverter
             Floor = floor,
             FloorTexture = new GameTextureInfo
             {
-                Texture = TextureCache.GetTexture(floorTexture),
+                Texture = assets.GetTexture(floorTexture),
                 XOffset = 0,
                 YOffset = 0,
                 XPanning = sector.FloorXPanning, // AI Assisted: panning is resolved per renderer with sub-texel precision
@@ -225,7 +225,7 @@ internal static class BuildMapConverter
             },
             CeilingTexture = new GameTextureInfo
             {
-                Texture = TextureCache.GetTexture(ceilingTexture),
+                Texture = assets.GetTexture(ceilingTexture),
                 XOffset = 0,
                 YOffset = 0,
                 XPanning = sector.CeilingXPanning,
@@ -244,7 +244,7 @@ internal static class BuildMapConverter
 
     }
 
-    internal static GameTextureInfo? GetTextureInfo(in WallType wall, in WallType textureWall, bool middleTexture)
+    internal static GameTextureInfo? GetTextureInfo(in WallType wall, in WallType textureWall, bool middleTexture, AssetStore assets)
     {
         short picNum;
 
@@ -266,7 +266,7 @@ internal static class BuildMapConverter
 
         TextureRenderingOptions renderingOptions = ToTextureRenderingOptions(textureWall.CStat, !Unsafe.AreSame(in wall, in textureWall));
 
-        (int xOffset, int yOffset) = CalculateOffset(in textureWall, textureName);
+        (int xOffset, int yOffset) = CalculateOffset(in textureWall, textureName, assets);
         float alpha = textureWall.CStat.HasFlag(WallCStat.Transluscence) ? 0.5f : 1.0f;
 
         // Lower Texture Specific
@@ -283,7 +283,7 @@ internal static class BuildMapConverter
 
         return new GameTextureInfo
         {
-            Texture = TextureCache.GetTexture(textureName),
+            Texture = assets.GetTexture(textureName),
             XOffset = xOffset,
             YOffset = yOffset,
             XScale = scaleX,
@@ -318,9 +318,9 @@ internal static class BuildMapConverter
         return MathF.PI * (angle / 1024f);
     }
 
-    private static (int XOffset, int YOffset) CalculateOffset(in WallType wall, string textureName)
+    private static (int XOffset, int YOffset) CalculateOffset(in WallType wall, string textureName, AssetStore assets)
     {
-        GameTexture texture = TextureCache.GetTexture(textureName);
+        GameTexture texture = assets.GetTexture(textureName);
 
         // AI Assisted: YPanning is 1/256 of the tile height rounded up to a power of two
         int heightLog2 = BitOperations.Log2((uint)texture.Height - 1u) + 1;

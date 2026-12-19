@@ -5,41 +5,41 @@ using Tooling;
 namespace RenderingEngine.Memory;
 
 /// <summary>
-/// PortalRender needs a lot of temporary objects.
+/// AI Assisted: PortalRender needs a lot of temporary objects. Each renderer owns one context, so renderers do not share pools.
 /// Object Pool is used to prevent GC pauses by re-using temporary objects.
 /// </summary>
-internal static class ObjectPool
+internal sealed class RenderContext
 {
-    public static readonly SimpleObjectPool<RenderWindowSpriteSnapshot> RenderWindowSpriteSnapshot
+    public readonly SimpleObjectPool<RenderWindowSpriteSnapshot> RenderWindowSpriteSnapshot
         = new(EngineConstants.MaxRenderDepth, ClearSnapshot);
 
-    public static readonly DynamicObjectPool<RenderWindowWallSnapshot> RenderWindowWallSnapshot
+    public readonly DynamicObjectPool<RenderWindowWallSnapshot> RenderWindowWallSnapshot
         = new(ClearSnapshot);
 
-    public static readonly DynamicObjectPool<NeighborsToRender> NeighborsToRender
+    public readonly DynamicObjectPool<NeighborsToRender> NeighborsToRender
         = new(static n => n.Reset());
 
-    public static readonly QuickArrayPool<RenderableWall> RotatedWallArrayPool = new();
+    public readonly QuickArrayPool<RenderableWall> RotatedWallArrayPool = new();
 
     /// <summary>
     /// AI Assisted: copies of sprites for the mirrored views
     /// </summary>
-    public static readonly DynamicObjectPool<RenderableBasicSprite> MirroredBasicSprite
+    public readonly DynamicObjectPool<RenderableBasicSprite> MirroredBasicSprite
         = new(static () => new RenderableBasicSprite { Sprite = null! }, static s => s.Sprite = null!);
 
-    public static readonly DynamicObjectPool<RenderableWallSprite> MirroredWallSprite
+    public readonly DynamicObjectPool<RenderableWallSprite> MirroredWallSprite
         = new(static () => new RenderableWallSprite { Sprite = null! }, static s => s.Sprite = null!);
 
-    public static readonly DynamicObjectPool<RenderableFloorSprite> MirroredFloorSprite
+    public readonly DynamicObjectPool<RenderableFloorSprite> MirroredFloorSprite
         = new(static () => new RenderableFloorSprite { Sprite = null! }, ClearMirroredFloorSprite);
 
-    public static readonly QuickArrayPool<RenderableSprite> MirroredSpriteArrayPool = new();
+    public readonly QuickArrayPool<RenderableSprite> MirroredSpriteArrayPool = new();
 
-    public static readonly QuickArrayPool<RenderablePortalWall> RenderablePortalWall = new();
+    public readonly QuickArrayPool<RenderablePortalWall> RenderablePortalWall = new();
 
-    public static readonly DynamicObjectPool<RenderablePortalWall> RenderablePortalWallPool = new(static r => r.Reset());
+    public readonly DynamicObjectPool<RenderablePortalWall> RenderablePortalWallPool = new(static r => r.Reset());
 
-    internal static void Clear()
+    internal void Clear()
     {
         RenderWindowSpriteSnapshot.Reset();
         RenderWindowWallSnapshot.Reset();

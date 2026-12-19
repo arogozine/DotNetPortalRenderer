@@ -5,7 +5,7 @@ namespace RenderingEngine.MapLoader;
 
 internal static class BuildMirrorPass
 {
-    internal static void DetermineMirrors(List<MapSector> sectorList)
+    internal static void DetermineMirrors(List<MapSector> sectorList, AssetStore assets)
     {
         string placeHolderMirrorTexture = BuildTextureImporter.ToTile(560);
         string mirrorTexture = BuildTextureImporter.ToTile(503);
@@ -31,7 +31,7 @@ internal static class BuildMirrorPass
                 line.IsMirror = true;
                 line.SectorTo = sector.Id;
 
-                middleTexture.Texture = TextureCache.GetTexture(mirrorTexture);
+                middleTexture.Texture = assets.GetTexture(mirrorTexture);
                 middleTexture.RenderingOptions |= TextureRenderingOptions.Translucent;
                 middleTexture.Alpha = 0.5f;
             }

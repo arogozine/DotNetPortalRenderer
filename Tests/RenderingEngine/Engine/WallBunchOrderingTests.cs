@@ -5,7 +5,6 @@ using System.Numerics;
 namespace Tests.RenderingEngine.Engine;
 
 // AI Assisted
-[Collection("MirrorPools")] // AI Assisted: shares the static object pools with the renderer tests
 public class WallBunchOrderingTests
 {
     private static int IndexOf(RenderableWall[] ordered, RenderableWall wall) => Array.IndexOf(ordered, wall);

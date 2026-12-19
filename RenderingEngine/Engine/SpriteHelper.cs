@@ -17,10 +17,16 @@ internal sealed class SpriteHelper
     private const float EdgeOnEpsilon = 1e-3f;
     private const float MinDepth = 1e-6f;
 
-    public SpriteHelper(int width, int height)
+    private readonly AssetStore _assets;
+    private readonly RenderContext _context;
+
+    // AI Assisted
+    public SpriteHelper(int width, int height, AssetStore assets, RenderContext context)
     {
         this._width = width;
         this._height = height;
+        _assets = assets;
+        _context = context;
     }
 
     public Span<RenderableSprite> GetSpritesForPlayer(PortalPlayerSnapshot player, Span<RenderableSprite> sprites,
@@ -42,7 +48,7 @@ internal sealed class SpriteHelper
             return global::Tooling.ArraySegment<RenderableSprite>.Empty;
         }
 
-        global::Tooling.ArraySegment<RenderableSprite> mirrored = ObjectPool.MirroredSpriteArrayPool.Request(sprites.Length);
+        global::Tooling.ArraySegment<RenderableSprite> mirrored = _context.MirroredSpriteArrayPool.Request(sprites.Length);
         Span<RenderableSprite> mirroredSpan = mirrored.AsSpan();
 
         int count = 0;
@@ -102,14 +108,14 @@ internal sealed class SpriteHelper
         return rotatedSprites;
     }
 
-    private static readonly List<RenderableSprite> Sprites = [];
+    private readonly List<RenderableSprite> _sprites = [];
 
-    public static List<RenderableSprite> FilterOutSpritesOutsideDepth(
+    public List<RenderableSprite> FilterOutSpritesOutsideDepth(
         scoped Span<RenderableSprite> rotatedSprites,
         IReadOnlySet<int> sectors,
         Span<float> maxDepth, Span<float> minDepth)
     {
-        Sprites.Clear();
+        _sprites.Clear();
 
         for (int i = 0; i < rotatedSprites.Length; i++)
         {
@@ -117,11 +123,11 @@ internal sealed class SpriteHelper
             
             if (WithinDepth(sprite, maxDepth, minDepth))
             {
-                Sprites.Add(sprite);
+                _sprites.Add(sprite);
             }
         }
 
-        return Sprites;
+        return _sprites;
 
 
         bool WithinDepth(RenderableSprite sprite, Span<float> maxDepth, Span<float> minDepth)
@@ -389,7 +395,7 @@ internal sealed class SpriteHelper
     /// AI Assisted: a copy of <paramref name="s"/> moved into <paramref name="view"/> and rotated relative to the player.
     /// The copies come from object pools.
     /// </summary>
-    public static RenderableSprite CreateMirroredCopy(RenderableSprite s, PortalPlayerSnapshot player, MirrorView view)
+    public RenderableSprite CreateMirroredCopy(RenderableSprite s, PortalPlayerSnapshot player, MirrorView view)
     {
         float pSin = player.Sin;
         float pCos = player.Cos;
@@ -404,7 +410,7 @@ internal sealed class SpriteHelper
 
         if (s is RenderableFloorSprite floorSprite)
         {
-            RenderableFloorSprite copy = ObjectPool.MirroredFloorSprite.GetOrCreate();
+            RenderableFloorSprite copy = _context.MirroredFloorSprite.GetOrCreate();
             copy.Sprite = s.Sprite;
             copy.CopyViewFrom(s);
             copy.Rotated = rotated;
@@ -419,7 +425,7 @@ internal sealed class SpriteHelper
 
         if (s is RenderableWallSprite)
         {
-            RenderableWallSprite copy = ObjectPool.MirroredWallSprite.GetOrCreate();
+            RenderableWallSprite copy = _context.MirroredWallSprite.GetOrCreate();
             copy.Sprite = s.Sprite;
             copy.CopyViewFrom(s);
             copy.Rotated = rotated;
@@ -430,7 +436,7 @@ internal sealed class SpriteHelper
             return copy;
         }
 
-        RenderableBasicSprite basicCopy = ObjectPool.MirroredBasicSprite.GetOrCreate();
+        RenderableBasicSprite basicCopy = _context.MirroredBasicSprite.GetOrCreate();
         float textureWidth = s.Texture.Width * (s.Texture.XScale ?? 1f);
 
         basicCopy.Sprite = s.Sprite;
@@ -451,9 +457,9 @@ internal sealed class SpriteHelper
         }
     }
 
-    private static RenderableSprite[] _rotatedSprites = new RenderableSprite[32];
+    private RenderableSprite[] _rotatedSprites = new RenderableSprite[32];
 
-    public static Span<RenderableSprite> RotateSprites(scoped ReadOnlySpan<RenderableSprite> sprites, PortalPlayerSnapshot player)
+    public Span<RenderableSprite> RotateSprites(scoped ReadOnlySpan<RenderableSprite> sprites, PortalPlayerSnapshot player)
     {
         if (_rotatedSprites.Length < sprites.Length)
         {
@@ -615,7 +621,7 @@ internal sealed class SpriteHelper
     public void CalculateSpritePlane(RenderableBasicSprite sprite, float yCeil, float yFloor, float yaw)
     {
         GameTextureInfo textureInfo = sprite.Texture;
-        GameTexture texture = TextureCache.GetTexture(textureInfo);
+        GameTexture texture = _assets.GetTexture(textureInfo);
         float textureHeight = texture.Height * (textureInfo.YScale ?? 1f);
 
         (float rx1, float ry1) = sprite.R1;
@@ -753,7 +759,7 @@ internal sealed class SpriteHelper
     public void CalculateSpritePlane(RenderableWallSprite sprite, float yCeil, float yFloor, float yaw)
     {
         GameTextureInfo textureInfo = sprite.Texture;
-        GameTexture texture = TextureCache.GetTexture(textureInfo);
+        GameTexture texture = _assets.GetTexture(textureInfo);
         float textureHeight = texture.Height * (textureInfo.YScale ?? 1f);
 
         (float rx1, float ry1) = sprite.R1;

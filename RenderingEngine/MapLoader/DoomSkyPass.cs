@@ -6,11 +6,11 @@ namespace RenderingEngine.MapLoader;
 [SkipLocalsInit]
 internal static class DoomSkyPass
 {
-    internal static void DetermineSkybox(List<MapSector> sectors, string mapName)
+    internal static void DetermineSkybox(List<MapSector> sectors, string mapName, AssetStore assets)
     {
         var defaultTexture = new GameTextureInfo
         {
-            Texture = TextureCache.GetTexture((string?)null),
+            Texture = assets.GetTexture((string?)null),
             Alpha = 0f,
             RenderingOptions = TextureRenderingOptions.None,
             XOffset = 0,
@@ -34,13 +34,13 @@ internal static class DoomSkyPass
 
             if (hasSkyBox)
             {
-                sector.CeilingTexture.Texture = TextureCache.GetTexture(skyTexture);
+                sector.CeilingTexture.Texture = assets.GetTexture(skyTexture);
                 sector.CeilingTexture.RenderingOptions |= TextureRenderingOptions.Skybox;
             }
 
             if (hasFloorBox)
             {
-                sector.FloorTexture.Texture = TextureCache.GetTexture(skyTexture);
+                sector.FloorTexture.Texture = assets.GetTexture(skyTexture);
                 sector.FloorTexture.RenderingOptions |= TextureRenderingOptions.Skybox;
             }
         }
@@ -66,7 +66,7 @@ internal static class DoomSkyPass
                     {
                         wall.UpperTexture = new GameTextureInfo
                         {
-                            Texture = TextureCache.GetTexture(skyTexture),
+                            Texture = assets.GetTexture(skyTexture),
                             Alpha = 0f,
                             XOffset = 0,
                             XScale = null,
@@ -81,7 +81,7 @@ internal static class DoomSkyPass
                     {
                         wall.UpperTexture ??= new GameTextureInfo
                         {
-                            Texture = TextureCache.GetTexture(skyTexture),
+                            Texture = assets.GetTexture(skyTexture),
                             RenderingOptions = TextureRenderingOptions.Skybox,
                             Alpha = 0f,
                             XOffset = 0,
@@ -97,7 +97,7 @@ internal static class DoomSkyPass
                 {
                     wall.MiddleTexture ??= new GameTextureInfo
                     {
-                        Texture = TextureCache.GetTexture(skyTexture),
+                        Texture = assets.GetTexture(skyTexture),
                         RenderingOptions = TextureRenderingOptions.Skybox,
                         Alpha = 0f,
                         XOffset = 0,

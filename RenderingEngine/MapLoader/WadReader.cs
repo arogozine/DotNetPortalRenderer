@@ -25,19 +25,19 @@ internal static class WadReader
         return loader.LoadWad();
     }
 
-    public static Map LoadDoomMap(WadFile wad, string mapName)
+    public static Map LoadDoomMap(WadFile wad, string mapName, AssetStore assets)
     {
         if (wad.GetMapLump(mapName, LumpType.TextMap) is { } textMap)
         {
-            return UdmfMapConverter.ExtractDoomMap(wad, textMap, mapName);
+            return UdmfMapConverter.ExtractDoomMap(wad, textMap, mapName, assets);
         }
         else
         {
-            return DoomMapConverter.ExtractDoomMap(wad, mapName);
+            return DoomMapConverter.ExtractDoomMap(wad, mapName, assets);
         }
     }
 
-    public static WadFile ExtractAllTextures(string path)
+    public static WadFile ExtractAllTextures(string path, AssetStore assets)
     {
         var loader = new WadLoader(path)
         {
@@ -45,11 +45,11 @@ internal static class WadReader
         };
 
         WadFile wad = loader.LoadWad();
-        ExtractAllTextures(wad);
+        ExtractAllTextures(wad, assets);
         return wad;
     }
 
-    public static void ExtractAllTextures(WadFile wad)
+    public static void ExtractAllTextures(WadFile wad, AssetStore assets)
     {
         Dictionary<string, DoomTextureImporter.TextureInfo> floorTextures = DoomTextureImporter.ExtractFloorTextures(wad);
         Dictionary<string, DoomTextureImporter.TextureInfo> textures = DoomTextureImporter.ExtractTextures(wad);
@@ -57,19 +57,19 @@ internal static class WadReader
 
         foreach ((string name, var info) in floorTextures)
         {
-            TextureCache.Add(name, new DoomTexture(name, info.Width, info.Height, info.Data));
+            assets.Add(name, new DoomTexture(name, info.Width, info.Height, info.Data));
         }
 
         foreach ((string name, var info) in textures)
         {
-            TextureCache.Add(name, new DoomTexture(name, info.Width, info.Height, info.Data));
+            assets.Add(name, new DoomTexture(name, info.Width, info.Height, info.Data));
         }
 
         foreach ((string name, var info) in sprites)
         {
-            TextureCache.Add(name, new DoomTexture(name, info.Width, info.Height, info.Data));
+            assets.Add(name, new DoomTexture(name, info.Width, info.Height, info.Data));
         }
 
-        DoomTextureImporter.ExtractAllPalettes(wad);
+        DoomTextureImporter.ExtractAllPalettes(wad, assets);
     }
 }

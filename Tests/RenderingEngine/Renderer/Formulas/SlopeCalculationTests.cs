@@ -297,7 +297,7 @@ public class SlopeCalculationTests
         );
 
 
-        MapSector slopedSector = BuildMapConverter.ParseSectorType(10, in sector308);
+        MapSector slopedSector = BuildMapConverter.ParseSectorType(10, in sector308, new AssetStore());
         slopedSector.Walls.Add(ParseWallType(2025, 2025, in wall2025, in wall2026, in wall2026));
         slopedSector.Walls.Add(ParseWallType(2026, 2026, in wall2026, in wall2027, in wall2027));
         slopedSector.Walls.Add(ParseWallType(2027, 2027, in wall2027, in wall2028, in wall2028));
@@ -479,8 +479,8 @@ public class SlopeCalculationTests
             yRepeat: 8
         );
 
-        MapSector upperSector = BuildMapConverter.ParseSectorType(10, in sector10);
-        MapSector slopedSector = BuildMapConverter.ParseSectorType(12, in sector12);
+        MapSector upperSector = BuildMapConverter.ParseSectorType(10, in sector10, new AssetStore());
+        MapSector slopedSector = BuildMapConverter.ParseSectorType(12, in sector12, new AssetStore());
 
         slopedSector.Walls.Add(ParseWallType(51, 51, in wall51, in wall52, in wall52));
         slopedSector.Walls.Add(ParseWallType(52, 52, in wall52, in wall53, in wall53));
@@ -500,9 +500,9 @@ public class SlopeCalculationTests
             PointA = new LineVector(j, BuildMapConverter.GetPoint(in wall)),
             PointB = new LineVector(wall.Point2, BuildMapConverter.GetPoint(in point2Wall)),
             SectorTo = wall.NextSector,
-            UpperTexture = BuildMapConverter.GetTextureInfo(in wall, in wall, false),
-            MiddleTexture = BuildMapConverter.GetTextureInfo(in wall, in wall, true),
-            LowerTexture = BuildMapConverter.GetTextureInfo(in wall, in nextWall, false),
+            UpperTexture = BuildMapConverter.GetTextureInfo(in wall, in wall, false, new AssetStore()),
+            MiddleTexture = BuildMapConverter.GetTextureInfo(in wall, in wall, true, new AssetStore()),
+            LowerTexture = BuildMapConverter.GetTextureInfo(in wall, in nextWall, false, new AssetStore()),
             UpperShade = wall.Shade,
             LowerShade = nextWall.Shade
         };

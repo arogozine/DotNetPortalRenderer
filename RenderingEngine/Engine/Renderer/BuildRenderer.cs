@@ -6,7 +6,7 @@ namespace RenderingEngine.Engine.Renderer;
 
 internal unsafe sealed class BuildRenderer : PortalRenderer
 {
-    public BuildRenderer(int width, int height) : base(width, height)
+    public BuildRenderer(int width, int height, AssetStore assets) : base(width, height, assets)
     {
     }
 
@@ -61,7 +61,7 @@ internal unsafe sealed class BuildRenderer : PortalRenderer
         // Texture Calculations
         GameTextureInfo? textureInfo = wall.MiddleTexture;
         Debug.Assert(textureInfo != null);
-        GameTexture texture = TextureCache.GetTexture(textureInfo);
+        GameTexture texture = Assets.GetTexture(textureInfo);
         int textureWidth = texture.Height;
         int textureHeight = texture.Width;
         int textureHeightShifted = (int)texture.Height << 16;

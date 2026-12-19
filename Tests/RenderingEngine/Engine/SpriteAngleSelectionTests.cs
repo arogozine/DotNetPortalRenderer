@@ -1,4 +1,5 @@
 using RenderingEngine.Engine;
+using RenderingEngine.Memory;
 using RenderingEngine.MapLoader;
 using SoftwareRendererModels;
 using System.Numerics;
@@ -6,7 +7,6 @@ using System.Numerics;
 namespace Tests.RenderingEngine.Engine;
 
 // AI Assisted
-[Collection("MirrorPools")]
 public class SpriteAngleSelectionTests
 {
     private const float Step = MathF.PI / 4;
@@ -65,7 +65,8 @@ public class SpriteAngleSelectionTests
 
     private static void Rotate(RenderableSprite sprite, PortalPlayerSnapshot player)
     {
-        _ = SpriteHelper.RotateSprites([sprite], player);
+        var helper = new SpriteHelper(WallTestFactory.Width, WallTestFactory.Height, new AssetStore(), new RenderContext());
+        _ = helper.RotateSprites([sprite], player);
     }
 
     // the player stands 10 units from the sprite, at the given counter-clockwise angle from the +X axis

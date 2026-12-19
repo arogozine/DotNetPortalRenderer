@@ -6,7 +6,6 @@ using Xunit.Abstractions;
 namespace Tests.RenderingEngine.Engine;
 
 // AI Assisted
-[Collection("MirrorPools")] // AI Assisted: shares the static object pools with the renderer tests
 public class WallBunchFuzzTests(ITestOutputHelper output)
 {
     private const int Width = WallTestFactory.Width;

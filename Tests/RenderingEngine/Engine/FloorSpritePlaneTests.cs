@@ -1,4 +1,5 @@
 using RenderingEngine.Engine;
+using RenderingEngine.Memory;
 using SoftwareRendererModels;
 using System.Numerics;
 
@@ -7,7 +8,7 @@ namespace Tests.RenderingEngine.Engine;
 // AI Assisted
 public class FloorSpritePlaneTests
 {
-    private readonly SpriteHelper _helper = new(WallTestFactory.Width, WallTestFactory.Height);
+    private readonly SpriteHelper _helper = new(WallTestFactory.Width, WallTestFactory.Height, new AssetStore(), new RenderContext());
 
     private static RenderableFloorSprite Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, bool oneSided = false, bool fromBelow = false)
     {

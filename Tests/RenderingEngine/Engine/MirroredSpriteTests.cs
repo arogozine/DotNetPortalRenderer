@@ -7,23 +7,12 @@ using System.Numerics;
 namespace Tests.RenderingEngine.Engine;
 
 // AI Assisted
-[Collection("MirrorPools")]
-public class MirroredSpriteTests : IDisposable
+public class MirroredSpriteTests
 {
     // sin 0, cos 1: a map point (x, y) is seen at screen x = -y with depth x
     private static readonly PortalPlayerSnapshot Player = WallTestFactory.CreatePlayer();
 
-    public MirroredSpriteTests() => ResetPools();
-
-    public void Dispose() => ResetPools();
-
-    private static void ResetPools()
-    {
-        ObjectPool.MirroredBasicSprite.Reset();
-        ObjectPool.MirroredWallSprite.Reset();
-        ObjectPool.MirroredFloorSprite.Reset();
-        ObjectPool.MirroredSpriteArrayPool.ClearAndOptimize();
-    }
+    private static SpriteHelper Helper() => new(WallTestFactory.Width, WallTestFactory.Height, new AssetStore(), new RenderContext());
 
     private static MirrorView Reflect(float x, MirrorView? parent = null) =>
         new(parent is null ? 1 : 2, parent,
@@ -126,7 +115,7 @@ public class MirroredSpriteTests : IDisposable
     {
         RenderableWallSprite sprite = WallSprite();
 
-        RenderableSprite copy = SpriteHelper.CreateMirroredCopy(sprite, Player, Reflect(10));
+        RenderableSprite copy = Helper().CreateMirroredCopy(sprite, Player, Reflect(10));
 
         Assert.IsType<RenderableWallSprite>(copy);
         AssertClose(new Vector2(-1, 16), copy.R1);
@@ -139,7 +128,7 @@ public class MirroredSpriteTests : IDisposable
     {
         RenderableFloorSprite sprite = FloorSprite();
 
-        var copy = Assert.IsType<RenderableFloorSprite>(SpriteHelper.CreateMirroredCopy(sprite, Player, Reflect(10)));
+        var copy = Assert.IsType<RenderableFloorSprite>(Helper().CreateMirroredCopy(sprite, Player, Reflect(10)));
 
         AssertClose(new Vector2(-1, 17), copy.R1);
         AssertClose(new Vector2(-3, 17), copy.R2);
@@ -154,7 +143,7 @@ public class MirroredSpriteTests : IDisposable
         MirrorView second = Reflect(20, Reflect(10));
         RenderableWallSprite sprite = WallSprite();
 
-        RenderableSprite copy = SpriteHelper.CreateMirroredCopy(sprite, Player, second);
+        RenderableSprite copy = Helper().CreateMirroredCopy(sprite, Player, second);
 
         AssertClose(new Vector2(-2, 24), copy.Rotated);
         Assert.False(copy.Flipped);
@@ -165,7 +154,7 @@ public class MirroredSpriteTests : IDisposable
     {
         RenderableWallSprite sprite = WallSprite();
 
-        RenderableSprite copy = SpriteHelper.CreateMirroredCopy(sprite, Player, Reflect(10));
+        RenderableSprite copy = Helper().CreateMirroredCopy(sprite, Player, Reflect(10));
 
         Assert.NotSame(sprite, copy);
         Assert.Same(sprite.Sprite, copy.Sprite);
@@ -181,7 +170,7 @@ public class MirroredSpriteTests : IDisposable
         RenderableBasicSprite sprite = AnimatedBasicSprite(eastTile, westTile);
         PortalPlayerSnapshot eastOfSprite = new() { Sin = 0f, Cos = 1f, X = 10f, Y = 0f, Z = 0f };
 
-        RenderableSprite copy = SpriteHelper.CreateMirroredCopy(sprite, eastOfSprite, Reflect(20));
+        RenderableSprite copy = Helper().CreateMirroredCopy(sprite, eastOfSprite, Reflect(20));
 
         Assert.Same(eastTile, copy.Texture.Texture);
         Assert.True(copy.Length > 0f);
@@ -194,7 +183,7 @@ public class MirroredSpriteTests : IDisposable
     [Fact]
     public void GetMirroredSprites_NoSectorsInTheView_ReturnsNothing()
     {
-        var helper = new SpriteHelper(WallTestFactory.Width, WallTestFactory.Height);
+        var helper = Helper();
         RenderableSprite[] sprites = [BasicSprite(1, 0, new Vector2(4, 0))];
 
         var result = helper.GetMirroredSprites(Player, sprites, [WallTestFactory.CreateSector(0)], Reflect(10), new HashSet<int>());
@@ -205,7 +194,7 @@ public class MirroredSpriteTests : IDisposable
     [Fact]
     public void GetMirroredSprites_OnlyCopiesSpritesOfTheSectorsInTheView()
     {
-        var helper = new SpriteHelper(WallTestFactory.Width, WallTestFactory.Height);
+        var helper = Helper();
         RenderableSprite[] sprites = [BasicSprite(1, 0, new Vector2(4, 0)), BasicSprite(2, 1, new Vector2(4, 0))];
         RenderableSector[] sectors = [WallTestFactory.CreateSector(0), WallTestFactory.CreateSector(1)];
 

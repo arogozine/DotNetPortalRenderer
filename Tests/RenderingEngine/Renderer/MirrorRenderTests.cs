@@ -7,7 +7,6 @@ using System.Numerics;
 namespace Tests.RenderingEngine.Renderer;
 
 // AI Assisted: renders a square room with Doom textures, so a mirror can be checked end to end by the colours on screen
-[Collection("MirrorPools")]
 public unsafe class MirrorRenderTests
 {
     private const int Width = 320;
@@ -95,7 +94,7 @@ public unsafe class MirrorRenderTests
     {
         RenderableSector[] sectors = CreateRoom(eastIsMirror, westIsMirror);
 
-        using var renderer = new DoomRenderer(Width, Height) { Sprites = [], Sectors = sectors };
+        using var renderer = new DoomRenderer(Width, Height, new AssetStore()) { Sprites = [], Sectors = sectors };
 
         var player = new PortalPlayerSnapshot { Sector = 0, Sin = 0f, Cos = cos, X = Size / 2, Y = Size / 2, Z = 41f };
         var frame = new uint[Width * Height];

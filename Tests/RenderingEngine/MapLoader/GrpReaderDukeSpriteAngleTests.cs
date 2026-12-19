@@ -1,4 +1,5 @@
 using BuildAssetLoader;
+using SoftwareRendererModels;
 using RenderingEngine.MapLoader;
 
 namespace Tests.RenderingEngine.MapLoader;
@@ -17,9 +18,10 @@ public class GrpReaderDukeSpriteAngleTests
         GrpFile grp = BuildFileLoader.LoadGrpFile(Path.Combine(root, "DUKE3D.GRP"));
         var palette = BuildFileLoader.LoadPalFile(Path.Combine(root, "PALETTE.DAT"));
         var lookups = BuildFileLoader.LoadLookupFile(Path.Combine(root, "LOOKUP.DAT"));
-        GrpReader.ExtractAllTextures(grp, palette, lookups);
+        var assets = new AssetStore();
+        GrpReader.ExtractAllTextures(grp, palette, lookups, assets);
 
-        var animations = ConAnimationImporter.ExtractSpriteAngleInfo(Path.Combine(root, "DEFS.CON"), Path.Combine(root, "GAME.CON"));
+        var animations = ConAnimationImporter.ExtractSpriteAngleInfo(Path.Combine(root, "DEFS.CON"), Path.Combine(root, "GAME.CON"), assets);
 
         Assert.NotEmpty(animations);
 
@@ -43,9 +45,10 @@ public class GrpReaderDukeSpriteAngleTests
         GrpFile grp = BuildFileLoader.LoadGrpFile(Path.Combine(root, "DUKE3D.GRP"));
         var palette = BuildFileLoader.LoadPalFile(Path.Combine(root, "PALETTE.DAT"));
         var lookups = BuildFileLoader.LoadLookupFile(Path.Combine(root, "LOOKUP.DAT"));
-        GrpReader.ExtractAllTextures(grp, palette, lookups);
+        var assets = new AssetStore();
+        GrpReader.ExtractAllTextures(grp, palette, lookups, assets);
 
-        var animations = ConAnimationImporter.ExtractSpriteAngleInfo(Path.Combine(root, "DEFS.CON"), Path.Combine(root, "GAME.CON"));
+        var animations = ConAnimationImporter.ExtractSpriteAngleInfo(Path.Combine(root, "DEFS.CON"), Path.Combine(root, "GAME.CON"), assets);
 
         var walk = animations[Octabrain];
         Assert.Equal(3, walk.Frames.Length);

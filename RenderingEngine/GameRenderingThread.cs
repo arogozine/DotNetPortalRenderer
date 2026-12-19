@@ -37,8 +37,8 @@ public sealed unsafe class GameRenderingThread : IDisposable
     private volatile bool _faulted;
     private bool _disposed;
 
-    public GameRenderingThread(GameResourceType gameResourceType, RenderableMap map)
-        : this((width, height) => CreateRenderer(gameResourceType, map, width, height), DefaultFrameTimeout, DefaultStopTimeout)
+    public GameRenderingThread(GameResourceType gameResourceType, RenderableMap map, AssetStore assets)
+        : this((width, height) => CreateRenderer(gameResourceType, map, assets, width, height), DefaultFrameTimeout, DefaultStopTimeout)
     {
     }
 
@@ -51,11 +51,11 @@ public sealed unsafe class GameRenderingThread : IDisposable
         _completedOrExited = [_frameCompleted, _exited];
     }
 
-    private static PortalRenderer CreateRenderer(GameResourceType gameResourceType, RenderableMap map, int width, int height)
+    private static PortalRenderer CreateRenderer(GameResourceType gameResourceType, RenderableMap map, AssetStore assets, int width, int height)
     {
         return gameResourceType == GameResourceType.Doom ?
-            new DoomRenderer(width, height) { Sprites = map.Sprites, Sectors = map.Sectors } :
-            new BuildRenderer(width, height) { Sprites = map.Sprites, Sectors = map.Sectors };
+            new DoomRenderer(width, height, assets) { Sprites = map.Sprites, Sectors = map.Sectors } :
+            new BuildRenderer(width, height, assets) { Sprites = map.Sprites, Sectors = map.Sectors };
     }
 
     /// <summary>

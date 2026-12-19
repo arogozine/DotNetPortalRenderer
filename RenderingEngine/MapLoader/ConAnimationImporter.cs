@@ -1,11 +1,12 @@
 ﻿using BuildAssetLoader.Con;
+using SoftwareRendererModels;
 using RenderingEngine.Engine;
 
 namespace RenderingEngine.MapLoader;
 
 internal static class ConAnimationImporter
 {
-    public static Dictionary<int, SpriteAnimationInfo> ExtractSpriteAngleInfo(string defsConPath, string gameConPath)
+    public static Dictionary<int, SpriteAnimationInfo> ExtractSpriteAngleInfo(string defsConPath, string gameConPath, AssetStore assets)
     {
         List<ConToken> defsTokens = ConParser.Parse(File.ReadAllText(defsConPath));
         List<ConToken> gameConTokens = ConParser.Parse(File.ReadAllText(gameConPath));
@@ -88,10 +89,10 @@ internal static class ConAnimationImporter
             int defineNumber = int.Parse(defineCommand.Value);
             int cActorDefineNumber = int.Parse(cActorDefineCommand.Value);
 
-            Debug.Assert(TextureCache.HasTexture(BuildTextureImporter.ToTile(defineNumber)));
-            Debug.Assert(TextureCache.HasTexture(BuildTextureImporter.ToTile(cActorDefineNumber)));
+            Debug.Assert(assets.HasTexture(BuildTextureImporter.ToTile(defineNumber)));
+            Debug.Assert(assets.HasTexture(BuildTextureImporter.ToTile(cActorDefineNumber)));
 
-            if (DetermineSpriteAngles(cActorDefineNumber, actionCommand, static tile => TextureCache.HasTexture(BuildTextureImporter.ToTile(tile)), out SpriteAnimationInfo? spriteAngleInfo))
+            if (DetermineSpriteAngles(cActorDefineNumber, actionCommand, tile => assets.HasTexture(BuildTextureImporter.ToTile(tile)), out SpriteAnimationInfo? spriteAngleInfo))
             {
                 spriteToActions.Add(defineNumber, spriteAngleInfo);
             }

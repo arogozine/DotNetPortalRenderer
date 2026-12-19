@@ -9,7 +9,7 @@ namespace RenderingEngine.MapLoader;
 
 internal static class GrpReader
 {
-    public static Map LoadBuildMap(GrpFile grp, string mapName, Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames)
+    public static Map LoadBuildMap(GrpFile grp, string mapName, Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames, AssetStore assets)
     {
         var maps = BuildFileParser.ExtractMapFiles(grp);
 
@@ -22,10 +22,10 @@ internal static class GrpReader
             Environment.Exit(1);
         }
 
-        return BuildMapConverter.ExtractBuildMap(map, spriteToAngleFrames);
+        return BuildMapConverter.ExtractBuildMap(map, spriteToAngleFrames, assets);
     }
 
-    public static void ExtractAllTextures(GrpFile grp, PaletteFile paletteFile, LookupFile lookupFile)
+    public static void ExtractAllTextures(GrpFile grp, PaletteFile paletteFile, LookupFile lookupFile, AssetStore assets)
     {
         List<ArtFile> artFiles = BuildFileParser.ExtractArtFiles(grp);
         Dictionary<string, BuildTextureImporter.TextureInfo> textures = BuildTextureImporter.ExtractTextures(artFiles);
@@ -54,7 +54,7 @@ internal static class GrpReader
                 }
             }
 
-            TextureCache.AddPalette(0, i, palette);
+            assets.Palettes.AddPalette(0, i, palette);
         }
 
         // Lookup Palettes
@@ -84,7 +84,7 @@ internal static class GrpReader
 
                 for (int i = 0; i < paletteFile.PalLookups.Length; i++)
                 {
-                    TextureCache.AddPalette(s + 1, i, palette);
+                    assets.Palettes.AddPalette(s + 1, i, palette);
                 }
 
                 continue;
@@ -120,13 +120,13 @@ internal static class GrpReader
                     }
                 }
 
-                TextureCache.AddPalette(s + 1, i, palette);
+                assets.Palettes.AddPalette(s + 1, i, palette);
             }
         }
 
         foreach ((string name, var info) in textures)
         {
-            TextureCache.Add(name, new BuildTexture(name, info.Width, info.Height, info.Data));
+            assets.Add(name, new BuildTexture(name, info.Width, info.Height, info.Data, assets.Palettes));
         }
     }
 

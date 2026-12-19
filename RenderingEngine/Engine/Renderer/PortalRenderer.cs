@@ -38,12 +38,18 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
 
     protected readonly AlignedMemoryPool MemoryPool;
 
-    protected PortalRenderer(int width, int height)
+    protected readonly AssetStore Assets;
+
+    // AI Assisted
+    protected readonly RenderContext Context = new();
+
+    protected PortalRenderer(int width, int height, AssetStore assets)
     {
         PixelWidth = width;
         PixelHeight = height;
-        _spriteHelper = new SpriteHelper(width, height);
-        _wallHelper = (new WallHelper(width, height), new WallHelper(width, height));
+        Assets = assets;
+        _spriteHelper = new SpriteHelper(width, height, assets, Context);
+        _wallHelper = (new WallHelper(width, height, Context), new WallHelper(width, height, Context));
 
         _threadStateA = new RenderThreadState { UsePrimaryTempBuckets = true };
         _threadStateB = new RenderThreadState { UsePrimaryTempBuckets = false };
@@ -120,7 +126,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
             _transparentWalls.Clear();
             _sectorRenderQueue.Clear();
             _renderedSectors.Clear();
-            ObjectPool.Clear();
+            Context.Clear();
 
             if (!completed)
             {
@@ -140,7 +146,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
 
         NewRender();
 
-        NeighborsToRender initialNeighbor = ObjectPool.NeighborsToRender.GetOrCreate();
+        NeighborsToRender initialNeighbor = Context.NeighborsToRender.GetOrCreate();
         initialNeighbor.Initialize(_mirrors.Table[player.Sector]);
         _sectorRenderQueue.Add(initialNeighbor);
 
@@ -157,7 +163,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
             CacheDepthAndStartEndBoundsForSpriteRendering(renderDepth);
 
             // 3. We render sprites after all the walls were rendered
-            var spriteSnapShot = ObjectPool.RenderWindowSpriteSnapshot.GetOrCreate(renderDepth);
+            var spriteSnapShot = Context.RenderWindowSpriteSnapshot.GetOrCreate(renderDepth);
             {
                 spriteSnapShot.Depth = renderDepth;
                 spriteSnapShot.XLeft = 0;
@@ -173,7 +179,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
 
                 if (renderableWall.IsPortalWithMiddleTexture)
                 {
-                    var snapShot = ObjectPool.RenderWindowWallSnapshot.GetOrCreate();
+                    var snapShot = Context.RenderWindowWallSnapshot.GetOrCreate();
                     {
                         snapShot.Depth = renderDepth;
                         snapShot.Offset = renderableWall.Offset;
@@ -201,7 +207,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
                     continue;
                 }
 
-                var pool = ObjectPool.RotatedWallArrayPool.Request(renderableWall.ParentWalls.Count + 1);
+                var pool = Context.RotatedWallArrayPool.Request(renderableWall.ParentWalls.Count + 1);
                 renderableWall.ParentWalls.CopyTo(pool);
                 pool.AsSpan()[^1] = renderableWall.Wall;
 
@@ -211,7 +217,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
                     _ = _renderedSectors.Add(neighborSector.Id);
                 }
 
-                NeighborsToRender neighborToRender = ObjectPool.NeighborsToRender.GetOrCreate();
+                NeighborsToRender neighborToRender = Context.NeighborsToRender.GetOrCreate();
                 neighborToRender.Initialize(pool, renderableWall, neighborSector);
 
                 Debug.Assert(renderableWall.XLeft <= renderableWall.XRight);
@@ -407,7 +413,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
                 Span<float> nextDistance =
                     (--renderDepth) >= 0 ? depthBuffer[(PixelWidth * renderDepth)..] : default;
 
-                List<RenderableSprite> sprites = SpriteHelper.FilterOutSpritesOutsideDepth(playerVisibleSprites,
+                List<RenderableSprite> sprites = _spriteHelper.FilterOutSpritesOutsideDepth(playerVisibleSprites,
                     _renderedSectors, currentDistance, nextDistance);
 
                 foreach (RenderableSprite s in sprites)
@@ -417,7 +423,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
 
                 for (int v = 0; v < viewCount; v++)
                 {
-                    sprites = SpriteHelper.FilterOutSpritesOutsideDepth(mirroredSprites[v], _mirrors.FrameSectorIds[v],
+                    sprites = _spriteHelper.FilterOutSpritesOutsideDepth(mirroredSprites[v], _mirrors.FrameSectorIds[v],
                         currentDistance, nextDistance);
 
                     foreach (RenderableSprite s in sprites)
@@ -520,7 +526,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
 
         if (sectorStatus.HasFlag(RenderColumnStatus.CanRenderWall))
         {
-            pool = ObjectPool.RenderablePortalWall.Request(renderableWalls.Count);
+            pool = Context.RenderablePortalWall.Request(renderableWalls.Count);
 
             int j = 0;
             for (int s = 0; s < renderableWalls.Count; s++)
@@ -753,7 +759,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
 
         void AddFragment(int fromX, int toX)
         {
-            RenderablePortalWall rw = ObjectPool.RenderablePortalWallPool.GetOrCreate();
+            RenderablePortalWall rw = Context.RenderablePortalWallPool.GetOrCreate();
             rw.Initialize(wall, fromX, toX, fromX - wall.XLeft, status);
             renderableWalls.Add(rw);
 

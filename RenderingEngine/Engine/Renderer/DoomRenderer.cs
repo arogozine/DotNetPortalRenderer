@@ -6,7 +6,7 @@ namespace RenderingEngine.Engine.Renderer;
 
 internal unsafe sealed class DoomRenderer : PortalRenderer
 {
-    public DoomRenderer(int width, int height) : base(width, height)
+    public DoomRenderer(int width, int height, AssetStore assets) : base(width, height, assets)
     {
 
     }
@@ -72,7 +72,7 @@ internal unsafe sealed class DoomRenderer : PortalRenderer
         // Texture Calculations
         GameTextureInfo? textureInfo = wall.MiddleTexture;
         Debug.Assert(textureInfo != null);
-        GameTexture texture = TextureCache.GetTexture(textureInfo);
+        GameTexture texture = Assets.GetTexture(textureInfo);
         int textureWidth = texture.Height;
         int textureHeight = texture.Width;
         bool texHeightDivisible2 = SharedHelpers.IsPowerOfTwo(textureHeight);

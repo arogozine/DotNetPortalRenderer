@@ -11,7 +11,7 @@ namespace RenderingEngine.MapLoader;
 [SkipLocalsInit]
 internal static class UdmfMapConverter
 {
-    internal static Map ExtractDoomMap(WadFile wad, WadLump textLump, string mapName)
+    internal static Map ExtractDoomMap(WadFile wad, WadLump textLump, string mapName, AssetStore assets)
     {
         var map = WadLumpParser.ReadTextMap(textLump);
 
@@ -22,7 +22,7 @@ internal static class UdmfMapConverter
         List<DecorateActor>? decorateActors = wad[LumpType.Decorate] is { } decorateLump
             ? WadLumpParser.ReadDecorate(decorateLump)
             : null;
-        List<Sprite> sprites = DoomSpriteConverter.ExtractSprites(things, decorateActors);
+        List<Sprite> sprites = DoomSpriteConverter.ExtractSprites(things, decorateActors, assets);
 
         UdmfThing? player1Start = null;
         for (int i = 0; i < things.Length; i++)
@@ -77,7 +77,7 @@ internal static class UdmfMapConverter
                 UdmfVertex vertex1 = verticies[linedef.V1];
                 UdmfVertex vertex2 = verticies[linedef.V2];
 
-                GameTextureInfo? middleTexture = DoomMapConverter.ToTextureInfo(lineInfo.MiddleTexture, lineInfo.XOffsetMid, lineInfo.YOffsetMid, lineInfo.LowerUnpegged);
+                GameTextureInfo? middleTexture = DoomMapConverter.ToTextureInfo(lineInfo.MiddleTexture, lineInfo.XOffsetMid, lineInfo.YOffsetMid, lineInfo.LowerUnpegged, assets);
                 if (middleTexture is not null)
                 {
                     middleTexture.Alpha = linedef.Alpha ?? 1f;
@@ -91,9 +91,9 @@ internal static class UdmfMapConverter
                     PointA = lineInfo.Left ? DoomMapConverter.ToVector(vertex2, linedef.V2) : DoomMapConverter.ToVector(vertex1, linedef.V1),
                     PointB = lineInfo.Left ? DoomMapConverter.ToVector(vertex1, linedef.V1) : DoomMapConverter.ToVector(vertex2, linedef.V2),
                     SectorTo = lineInfo.ParentSectorId,
-                    UpperTexture = DoomMapConverter.ToTextureInfo(lineInfo.UpperTexture, lineInfo.XOffsetTop, lineInfo.YOffsetTop, !lineInfo.LowerUnpegged),
+                    UpperTexture = DoomMapConverter.ToTextureInfo(lineInfo.UpperTexture, lineInfo.XOffsetTop, lineInfo.YOffsetTop, !lineInfo.LowerUnpegged, assets),
                     MiddleTexture = middleTexture,
-                    LowerTexture = DoomMapConverter.ToTextureInfo(lineInfo.LowerTexture, lineInfo.XOffsetBottom, lineInfo.YOffsetBottom, lineInfo.UpperUnpegged),
+                    LowerTexture = DoomMapConverter.ToTextureInfo(lineInfo.LowerTexture, lineInfo.XOffsetBottom, lineInfo.YOffsetBottom, lineInfo.UpperUnpegged, assets),
                     UpperShade = sector.LightLevel,
                     LowerShade = sector.LightLevel,
                     TwoSided = twoSided,
@@ -106,8 +106,8 @@ internal static class UdmfMapConverter
             sectors.Add(mapSector);
         }
 
-        DoomSkyPass.DetermineSkybox(sectors, mapName);
-        DoomOffsetPass.RecalculateOffsets(sectors);
+        DoomSkyPass.DetermineSkybox(sectors, mapName, assets);
+        DoomOffsetPass.RecalculateOffsets(sectors, assets);
 
         float viewAngle = MathF.PI * (player1Start.Angle / 180f);
         (int sectorId, int z) = DoomMapConverter.LocatePlayerStart(CollectionsMarshal.AsSpan(sectors), player1Start.X, player1Start.Y);
@@ -124,11 +124,11 @@ internal static class UdmfMapConverter
             Sectors = sectors
         };
 
-        static GameTextureInfo GetCeilingTextureInfo(UdmfSector sector)
+        GameTextureInfo GetCeilingTextureInfo(UdmfSector sector)
         {
             return new GameTextureInfo
             {
-                Texture = TextureCache.GetTexture(sector.TextureCeiling),
+                Texture = assets.GetTexture(sector.TextureCeiling),
                 XOffset = ToInt32(sector.XPanningCeiling),
                 YOffset = ToInt32(sector.YPanningCeiling),
                 Alpha = 0,
@@ -139,11 +139,11 @@ internal static class UdmfMapConverter
             };
         }
 
-        static GameTextureInfo GetFloorTextureInfo(UdmfSector sector)
+        GameTextureInfo GetFloorTextureInfo(UdmfSector sector)
         {
             return new GameTextureInfo
             {
-                Texture = TextureCache.GetTexture(sector.TextureFloor),
+                Texture = assets.GetTexture(sector.TextureFloor),
                 XOffset = ToInt32(sector.XPanningFloor),
                 YOffset = ToInt32(sector.YPanningFloor),
                 Alpha = 0,

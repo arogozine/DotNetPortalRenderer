@@ -10,7 +10,7 @@ namespace RenderingEngine.MapLoader;
 [SkipLocalsInit]
 internal static class DoomTextureImporter
 {
-    public static void ExtractAllPalettes(WadFile wad)
+    public static void ExtractAllPalettes(WadFile wad, AssetStore assets)
     {
         Dictionary<int, byte[]> colorMaps = WadLumpParser.ReadColorMap(wad[LumpType.ColorMap]);
         Dictionary<int, RGB[]> playPal = WadLumpParser.ReadPlaypal(wad[LumpType.PlayPal]);
@@ -28,7 +28,7 @@ internal static class DoomTextureImporter
                 palette[j] = lookup[colorMap[j]];
             }
 
-            TextureCache.AddPalette(i, palette);
+            assets.Palettes.AddPalette(i, palette);
         }
 
     }

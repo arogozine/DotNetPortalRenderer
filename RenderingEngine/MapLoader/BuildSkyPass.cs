@@ -5,7 +5,7 @@ namespace RenderingEngine.MapLoader;
 
 internal static class BuildSkyPass
 {
-    internal static void DetermineSkyboxWalls(List<MapSector> sectorList)
+    internal static void DetermineSkyboxWalls(List<MapSector> sectorList, AssetStore assets)
     {
         Span<MapSector> sectors = CollectionsMarshal.AsSpan(sectorList);
 
@@ -27,13 +27,13 @@ internal static class BuildSkyPass
 
                         if (ceilSkybox && ceilSkyboxChild)
                         {
-                            line.UpperTexture.Texture = TextureCache.GetTexture(sector.CeilingTexture);
+                            line.UpperTexture.Texture = assets.GetTexture(sector.CeilingTexture);
                             line.UpperTexture!.RenderingOptions |= TextureRenderingOptions.Skybox;
                         }
 
                         if (floorSkybox && floorSkyboxChild)
                         {
-                            line.LowerTexture.Texture = TextureCache.GetTexture(sector.FloorTexture);
+                            line.LowerTexture.Texture = assets.GetTexture(sector.FloorTexture);
                             line.LowerTexture!.RenderingOptions |= TextureRenderingOptions.Skybox;
                         }
                     }
@@ -42,35 +42,35 @@ internal static class BuildSkyPass
         }
     }
 
-    internal static void GenerateSpecialSkyboxTextures(List<MapSector> sectorList)
+    internal static void GenerateSpecialSkyboxTextures(List<MapSector> sectorList, AssetStore assets)
     {
         // Parallaxing Issues
         // https://infosuite.duke4.net/index.php?page=references_faq
 
-        var moonSky1 = (BuildTexture)TextureCache.GetTexture(BuildTextureImporter.ToTile(80));
-        var moonSky2 = (BuildTexture)TextureCache.GetTexture(BuildTextureImporter.ToTile(81));
-        var moonSky3 = (BuildTexture)TextureCache.GetTexture(BuildTextureImporter.ToTile(82));
-        var moonSky4 = (BuildTexture)TextureCache.GetTexture(BuildTextureImporter.ToTile(83));
+        var moonSky1 = (BuildTexture)assets.GetTexture(BuildTextureImporter.ToTile(80));
+        var moonSky2 = (BuildTexture)assets.GetTexture(BuildTextureImporter.ToTile(81));
+        var moonSky3 = (BuildTexture)assets.GetTexture(BuildTextureImporter.ToTile(82));
+        var moonSky4 = (BuildTexture)assets.GetTexture(BuildTextureImporter.ToTile(83));
 
-        var bigOrbit1 = (BuildTexture)TextureCache.GetTexture(BuildTextureImporter.ToTile(84));
-        var bigOrbit2 = (BuildTexture)TextureCache.GetTexture(BuildTextureImporter.ToTile(85));
-        var bigOrbit3 = (BuildTexture)TextureCache.GetTexture(BuildTextureImporter.ToTile(86));
-        var bigOrbit4 = (BuildTexture)TextureCache.GetTexture(BuildTextureImporter.ToTile(87));
-        var bigOrbit5 = (BuildTexture)TextureCache.GetTexture(BuildTextureImporter.ToTile(88));
+        var bigOrbit1 = (BuildTexture)assets.GetTexture(BuildTextureImporter.ToTile(84));
+        var bigOrbit2 = (BuildTexture)assets.GetTexture(BuildTextureImporter.ToTile(85));
+        var bigOrbit3 = (BuildTexture)assets.GetTexture(BuildTextureImporter.ToTile(86));
+        var bigOrbit4 = (BuildTexture)assets.GetTexture(BuildTextureImporter.ToTile(87));
+        var bigOrbit5 = (BuildTexture)assets.GetTexture(BuildTextureImporter.ToTile(88));
 
-        var la1 = (BuildTexture)TextureCache.GetTexture(BuildTextureImporter.ToTile(89));
-        var la2 = (BuildTexture)TextureCache.GetTexture(BuildTextureImporter.ToTile(90));
-        var la3 = (BuildTexture)TextureCache.GetTexture(BuildTextureImporter.ToTile(91));
-        var la4 = (BuildTexture)TextureCache.GetTexture(BuildTextureImporter.ToTile(92));
-        var la5 = (BuildTexture)TextureCache.GetTexture(BuildTextureImporter.ToTile(93));
+        var la1 = (BuildTexture)assets.GetTexture(BuildTextureImporter.ToTile(89));
+        var la2 = (BuildTexture)assets.GetTexture(BuildTextureImporter.ToTile(90));
+        var la3 = (BuildTexture)assets.GetTexture(BuildTextureImporter.ToTile(91));
+        var la4 = (BuildTexture)assets.GetTexture(BuildTextureImporter.ToTile(92));
+        var la5 = (BuildTexture)assets.GetTexture(BuildTextureImporter.ToTile(93));
 
         BuildTexture moonSky = Combine("MOONSKY", moonSky1, moonSky2, moonSky3, moonSky4);
         BuildTexture bigOrbit = Combine("BIGORBIT", bigOrbit1, bigOrbit2, bigOrbit3, bigOrbit4, bigOrbit5);
         BuildTexture la = Combine("LA", la1, la2, la3, la4, la5);
 
-        TextureCache.Add(moonSky.Name, moonSky);
-        TextureCache.Add(bigOrbit.Name, bigOrbit);
-        TextureCache.Add(la.Name, la);
+        assets.Add(moonSky.Name, moonSky);
+        assets.Add(bigOrbit.Name, bigOrbit);
+        assets.Add(la.Name, la);
 
         foreach (var sector in sectorList)
         {
@@ -154,7 +154,7 @@ internal static class BuildSkyPass
                 xOffset += texture.Width;
             }
 
-            return new BuildTexture(textureName, width, textures[0].Height, combinedLookup);
+            return new BuildTexture(textureName, width, textures[0].Height, combinedLookup, textures[0].Palettes);
         }
     }
 }

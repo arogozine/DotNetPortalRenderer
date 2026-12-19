@@ -67,7 +67,7 @@ internal static class ModelExtensions
             {
                 brightness = Math.Clamp(brightness, 0, 31);
 
-                return TextureCache.GetTexture(buildTexture.Lookup, id, brightness);
+                return buildTexture.Palettes.Apply(buildTexture.Lookup, id, brightness);
             }
             else if (gameTexture is DoomTexture doomTexture)
             {

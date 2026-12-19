@@ -12,11 +12,11 @@ namespace RenderingEngine.MapLoader;
 [SkipLocalsInit]
 internal static class DoomSpriteConverter
 {
-    internal static List<Sprite> ExtractSprites(ReadOnlySpan<UdmfThing> things, List<DecorateActor>? decorateActors)
+    internal static List<Sprite> ExtractSprites(ReadOnlySpan<UdmfThing> things, List<DecorateActor>? decorateActors, AssetStore assets)
     {
-        var spriteLookup = GetMultiAngleSprites();
+        var spriteLookup = GetMultiAngleSprites(assets);
         Dictionary<int, GameSpriteAnimation> decorateSpriteLookup = decorateActors is { Count: > 0 }
-            ? GetDecorateSprites(decorateActors)
+            ? GetDecorateSprites(decorateActors, assets)
             : [];
 
         List<Sprite> sprites = new(things.Length);
@@ -73,11 +73,11 @@ internal static class DoomSpriteConverter
     private sealed record DoomTextureInfo(
             string Name, char AnimationFrame, float Angle, bool Flipped);
 
-    private static Dictionary<ThingType, GameSpriteAnimation> GetMultiAngleSprites()
+    private static Dictionary<ThingType, GameSpriteAnimation> GetMultiAngleSprites(AssetStore assets)
     {
         // https://doomwiki.org/wiki/Sprite
 
-        string[] textures = TextureCache.TextureNames.Where(IsValidSpriteTextureName).ToArray();
+        string[] textures = assets.TextureNames.Where(IsValidSpriteTextureName).ToArray();
         (ThingType Val, string Code)[] thingCodes = GetThingCodes();
         var multiAngleTextures = new Dictionary<ThingType, GameSpriteAnimation>(119);
 
@@ -85,7 +85,7 @@ internal static class DoomSpriteConverter
         {
             (ThingType Thing, string Code) = thingCodes[i];
 
-            if (BuildSpriteAnimation(textures, Code) is { } animation)
+            if (BuildSpriteAnimation(textures, Code, assets) is { } animation)
             {
                 multiAngleTextures[Thing] = animation;
             }
@@ -115,9 +115,9 @@ internal static class DoomSpriteConverter
     }
 
     // AI Assisted
-    private static Dictionary<int, GameSpriteAnimation> GetDecorateSprites(List<DecorateActor> actors)
+    private static Dictionary<int, GameSpriteAnimation> GetDecorateSprites(List<DecorateActor> actors, AssetStore assets)
     {
-        string[] textures = TextureCache.TextureNames.Where(IsValidSpriteTextureName).ToArray();
+        string[] textures = assets.TextureNames.Where(IsValidSpriteTextureName).ToArray();
         var decorateSprites = new Dictionary<int, GameSpriteAnimation>(actors.Count);
 
         foreach (DecorateActor actor in actors)
@@ -132,7 +132,7 @@ internal static class DoomSpriteConverter
                 continue;
             }
 
-            if (BuildSpriteAnimation(textures, code) is { } animation)
+            if (BuildSpriteAnimation(textures, code, assets) is { } animation)
             {
                 decorateSprites[doomEdNum] = animation;
             }
@@ -160,7 +160,7 @@ internal static class DoomSpriteConverter
         }
     }
 
-    private static GameSpriteAnimation? BuildSpriteAnimation(string[] textures, string code)
+    private static GameSpriteAnimation? BuildSpriteAnimation(string[] textures, string code, AssetStore assets)
     {
         List<string> foundTextures = textures.Where(x => x.StartsWith(code)).ToList();
 
@@ -189,7 +189,7 @@ internal static class DoomSpriteConverter
             for (int t = 0; t < frames.Length; t++)
             {
                 DoomTextureInfo frame = frames[t];
-                animationFramesA[a][t] = new TextureAngle(frame.Angle, TextureCache.GetTexture(frame.Name), frame.Flipped);
+                animationFramesA[a][t] = new TextureAngle(frame.Angle, assets.GetTexture(frame.Name), frame.Flipped);
             }
         }
 
@@ -254,9 +254,9 @@ internal static class DoomSpriteConverter
         return DetermineAngleInRadians(angle);
     }
 
-    internal static List<Sprite> ExtractSprites(Span<Thing> things)
+    internal static List<Sprite> ExtractSprites(Span<Thing> things, AssetStore assets)
     {
-        var spriteLookup = GetMultiAngleSprites();
+        var spriteLookup = GetMultiAngleSprites(assets);
 
         List<Sprite> sprites = new(things.Length);
 

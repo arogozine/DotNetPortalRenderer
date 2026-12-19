@@ -5,7 +5,7 @@ namespace RenderingEngine.MapLoader;
 
 internal static class BuildOffsetPass
 {
-    internal static void RecalculateOffsets(List<MapSector> sectorList)
+    internal static void RecalculateOffsets(List<MapSector> sectorList, AssetStore assets)
     {
         Span<MapSector> sectors = CollectionsMarshal.AsSpan(sectorList);
 
@@ -58,8 +58,8 @@ internal static class BuildOffsetPass
                     GameTextureInfo lowerTextureInfo = line.LowerTexture!;
                     GameTextureInfo upperTextureInfo = line.UpperTexture!;
 
-                    GameTexture lowerTexture = TextureCache.GetTexture(lowerTextureInfo);
-                    GameTexture upperTexture = TextureCache.GetTexture(upperTextureInfo);
+                    GameTexture lowerTexture = assets.GetTexture(lowerTextureInfo);
+                    GameTexture upperTexture = assets.GetTexture(upperTextureInfo);
 
                     (float upperXScale, float upperYScale) = DetermineScale(upperTextureInfo, upperTexture);
                     (float lowerXScale, float lowerYScale) = DetermineScale(lowerTextureInfo, lowerTexture);

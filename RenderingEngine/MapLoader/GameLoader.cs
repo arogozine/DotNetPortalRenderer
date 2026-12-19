@@ -7,27 +7,27 @@ namespace RenderingEngine.MapLoader;
 
 public static class GameLoader
 {
-    internal static Map LoadDoomEngineMap(string mapName, string iwad, string? pwad)
+    internal static Map LoadDoomEngineMap(string mapName, string iwad, string? pwad, AssetStore assets)
     {
         WadFile wadFile = WadReader.LoadWad(iwad, loadMaps: pwad is null, loadTextures: true, mapName: mapName);
-        WadReader.ExtractAllTextures(wadFile);
+        WadReader.ExtractAllTextures(wadFile, assets);
 
         if (pwad is not null)
         {
             WadFile wadFile2 = WadReader.LoadWad(pwad, loadMaps: true, loadTextures: true, mapName: mapName);
             _ = wadFile2.LoadRequired(wadFile);
-            WadReader.ExtractAllTextures(wadFile2);
+            WadReader.ExtractAllTextures(wadFile2, assets);
 
-            return WadReader.LoadDoomMap(wadFile2, mapName);
+            return WadReader.LoadDoomMap(wadFile2, mapName, assets);
 
         }
         else
         {
-            return WadReader.LoadDoomMap(wadFile, mapName);
+            return WadReader.LoadDoomMap(wadFile, mapName, assets);
         }
     }
 
-    internal static Map LoadBuildEngineMap(string mapName, string rootPath)
+    internal static Map LoadBuildEngineMap(string mapName, string rootPath, AssetStore assets)
     {
         string grpPath = Path.Combine(rootPath, "DUKE3D.GRP");
         GrpFile grp = BuildFileLoader.LoadGrpFile(grpPath);
@@ -38,11 +38,11 @@ public static class GameLoader
         PaletteFile pal = LoadPaletteFile();
         LookupFile lookups = LoadLookupFile();
 
-        GrpReader.ExtractAllTextures(grp, pal, lookups);
+        GrpReader.ExtractAllTextures(grp, pal, lookups, assets);
 
-        Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames = ConAnimationImporter.ExtractSpriteAngleInfo(defsConPath, gameConPath);
+        Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames = ConAnimationImporter.ExtractSpriteAngleInfo(defsConPath, gameConPath, assets);
 
-        return GrpReader.LoadBuildMap(grp, mapName, spriteToAngleFrames);
+        return GrpReader.LoadBuildMap(grp, mapName, spriteToAngleFrames, assets);
 
         LookupFile LoadLookupFile()
         {
@@ -70,18 +70,19 @@ public static class GameLoader
     {
         GameResourceType gameResourceType;
         Map map;
+        var assets = new AssetStore();
 
         if (arguments.IWad is not null)
         {
-            map = LoadDoomEngineMap(arguments.Map, arguments.IWad, arguments.PWad);
+            map = LoadDoomEngineMap(arguments.Map, arguments.IWad, arguments.PWad, assets);
             gameResourceType = GameResourceType.Doom;
         }
         else
         {
-            map = LoadBuildEngineMap(arguments.Map, arguments.DukePath!);
+            map = LoadBuildEngineMap(arguments.Map, arguments.DukePath!, assets);
             gameResourceType = GameResourceType.DukeNukem;
         }
 
-        return new(map, gameResourceType);
+        return new(map, gameResourceType, assets);
     }
 }
