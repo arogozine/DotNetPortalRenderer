@@ -6,12 +6,6 @@ namespace RenderingEngine.Engine;
 
 internal static class PlayerMovement
 {
-    [ThreadStatic]
-    private static HashSet<int>? _checkedSectors;
-
-    [ThreadStatic]
-    private static Queue<int>? _uncheckedSectors;
-
     public static void MovePlayer(PlayerLocation player, RenderableMap renderableMap, float dx, float dy)
     {
         var sectors = renderableMap.Sectors;
@@ -122,38 +116,6 @@ internal static class PlayerMovement
             }
         }
 
-        // BFS Search
-        // AI Assisted: not pooled with the renderer's objects, which the render thread resets
-        HashSet<int> checkedSectors = _checkedSectors ??= [];
-        Queue<int> uncheckedSectorsQueue = _uncheckedSectors ??= new();
-
-        checkedSectors.Clear();
-        uncheckedSectorsQueue.Clear();
-        uncheckedSectorsQueue.Enqueue(player.Sector);
-
-        while (uncheckedSectorsQueue.TryDequeue(out int i))
-        {
-            RenderableSector currentSector = sectors[i];
-
-            if (SharedHelpers.IsPointInPolygon(currentSector.Walls, newLocation))
-            {
-                return i;
-            }
-
-            foreach (RenderableWall w in currentSector.Walls)
-            {
-                if (!w.IsPortal)
-                {
-                    continue;
-                }
-
-                if (checkedSectors.Add(w.Neighbor!.Value))
-                {
-                    uncheckedSectorsQueue.Enqueue(w.Neighbor.Value);
-                }
-            }
-        }
-
-        return null;
+        return SectorLocator.FindConnected(sectors, player.Sector, newLocation); // AI Assisted
     }
 }

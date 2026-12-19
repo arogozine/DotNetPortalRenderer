@@ -295,35 +295,14 @@ internal sealed class SpriteHelper
         }
     }
 
+    // AI Assisted: sprites outside every sector get -1
     public static void AssignSectors(scoped ReadOnlySpan<RenderableSprite> sprites, scoped ReadOnlySpan<RenderableSector> sectors)
     {
         for (int j = 0; j < sprites.Length; j++)
         {
             RenderableSprite sprite = sprites[j];
-            List<RenderableSector> potentialSectors = [];
-
-            for (int i = sectors.Length - 1; i >= 0; i--)
-            {
-                RenderableSector sector = sectors[i];
-
-                if (SharedHelpers.IsPointInPolygon(sector.Walls, sprite.Location))
-                {
-                    potentialSectors.Add(sector);
-                }
-            }
-
-            if (potentialSectors.Count == 0)
-            {
-                sprite.Sprite.SectorId = -1;
-                continue;
-                //throw new Exception();
-            }
-
-            ArraySortHelper.Sort(CollectionsMarshal.AsSpan(potentialSectors), SectorInSectorComparer.Default);
-
-            sprite.Sprite.SectorId = potentialSectors[0].Id;
+            sprite.Sprite.SectorId = SectorLocator.FindInnermost(sectors, sprite.Location) ?? -1;
         }
-
     }
 
     private void AssignDistance(scoped ReadOnlySpan<RenderableSprite> sprites)

@@ -242,35 +242,27 @@ internal static class SharedHelpers
         return value >= from && value <= to;
     }
 
+    // AI Assisted: does a ray from the point towards +X cross the edge. An odd number of crossings means inside.
+    private static bool CrossesRay(Vector2 a, Vector2 b, Vector2 point)
+    {
+        if (!(MathF.Min(a.Y, b.Y) <= point.Y && point.Y < MathF.Max(a.Y, b.Y) && point.X <= MathF.Max(a.X, b.X)))
+        {
+            return false;
+        }
+
+        // the range check above excludes horizontal edges
+        return a.X == b.X || point.X <= (point.Y - a.Y) * (b.X - a.X) / (b.Y - a.Y) + a.X;
+    }
+
     public static bool IsPointInPolygon(scoped ReadOnlySpan<Line> lines, Vector2 point)
     {
-        float x = point.X;
-        float y = point.Y;
         bool inside = false;
 
         for (int i = 0; i < lines.Length; i++)
         {
             Line wall = lines[i];
 
-            float x1 = wall.PointA.X;
-            float y1 = wall.PointA.Y;
-            float x2 = wall.PointB.X;
-            float y2 = wall.PointB.Y;
-
-            if (MathF.Min(y1, y2) <= y && y < MathF.Max(y1, y2) && x <= MathF.Max(x1, x2))
-            {
-                float xinters = default;
-
-                if (y1 != y2)
-                {
-                    xinters = (y - y1) * (x2 - x1) / (y2 - y1) + x1;
-                }
-
-                if (x1 == x2 || x <= xinters)
-                {
-                    inside = !inside;
-                }
-            }
+            inside ^= CrossesRay(wall.PointA, wall.PointB, point);
         }
 
         return inside;
@@ -278,33 +270,13 @@ internal static class SharedHelpers
 
     public static bool IsPointInPolygon(scoped ReadOnlySpan<RenderableWall> walls, Vector2 point)
     {
-        float x = point.X;
-        float y = point.Y;
         bool inside = false;
 
         for (int i = 0; i < walls.Length; i++)
         {
             RenderableWall wall = walls[i];
 
-            float x1 = wall.PointA.X;
-            float y1 = wall.PointA.Y;
-            float x2 = wall.PointB.X;
-            float y2 = wall.PointB.Y;
-
-            if (MathF.Min(y1, y2) <= y && y < MathF.Max(y1, y2) && x <= MathF.Max(x1, x2))
-            {
-                float xinters = default;
-
-                if (y1 != y2)
-                {
-                    xinters = (y - y1) * (x2 - x1) / (y2 - y1) + x1;
-                }
-
-                if (x1 == x2 || x <= xinters)
-                {
-                    inside = !inside;
-                }
-            }
+            inside ^= CrossesRay(wall.PointA, wall.PointB, point);
         }
 
         return inside;
@@ -357,8 +329,6 @@ internal static class SharedHelpers
 
     public static bool IsPointInPolygon(RenderableFloorSprite sprite, Vector2 point)
     {
-        float x = point.X;
-        float y = point.Y;
         bool inside = false;
 
         ReadOnlySpan<(Vector2 PointA, Vector2 PointB)> sides = [
@@ -372,25 +342,7 @@ internal static class SharedHelpers
         {
             (Vector2 pointA, Vector2 pointB) = sides[i];
 
-            float x1 = pointA.X;
-            float y1 = pointA.Y;
-            float x2 = pointB.X;
-            float y2 = pointB.Y;
-
-            if (MathF.Min(y1, y2) <= y && y < MathF.Max(y1, y2) && x <= MathF.Max(x1, x2))
-            {
-                float xinters = default;
-
-                if (y1 != y2)
-                {
-                    xinters = (y - y1) * (x2 - x1) / (y2 - y1) + x1;
-                }
-
-                if (x1 == x2 || x <= xinters)
-                {
-                    inside = !inside;
-                }
-            }
+            inside ^= CrossesRay(pointA, pointB, point);
         }
 
         return inside;

@@ -459,7 +459,7 @@ internal static class WadReader
 
         float radians = MathF.PI * (player1Start.Value.Angle / 180f);
 
-        (int sectorId, int z) = GetNewSector(CollectionsMarshal.AsSpan(sectors), player1Start.Value.X, player1Start.Value.Y);
+        (int sectorId, int z) = LocatePlayerStart(CollectionsMarshal.AsSpan(sectors), player1Start.Value.X, player1Start.Value.Y);
 
         return new Map
         {
@@ -474,21 +474,12 @@ internal static class WadReader
         };
     }
 
-    public static (int Sector, int Floor) GetNewSector(ReadOnlySpan<MapSector> sectors, float x, float y)
+    // AI Assisted: a start outside every sector falls back to sector 0 at height 0
+    private static (int Sector, int Height) LocatePlayerStart(ReadOnlySpan<MapSector> sectors, float x, float y)
     {
-        Vector2 location = new(x, y);
-
-        for (int i = 0; i < sectors.Length; i++)
-        {
-            MapSector sector = sectors[i];
-
-            if (SharedHelpers.IsPointInPolygon(CollectionsMarshal.AsSpan(sector.Walls), location))
-            {
-                return (i, sector.Floor + EngineConstants.PlayerHeight);
-            }
-        }
-
-        return (0, 0);
+        return SectorLocator.FindFirst(sectors, new Vector2(x, y)) is { } sector
+            ? (sector, sectors[sector].Floor + EngineConstants.PlayerHeight)
+            : (0, 0);
     }
 
     #region Re-Calculate Offsets
@@ -1178,7 +1169,7 @@ internal static class WadReader
         RecalculateOffsets(sectors);
 
         float viewAngle = MathF.PI * (player1Start.Angle / 180f);
-        (int sectorId, int z) = GetNewSector(CollectionsMarshal.AsSpan(sectors), player1Start.X, player1Start.Y);
+        (int sectorId, int z) = LocatePlayerStart(CollectionsMarshal.AsSpan(sectors), player1Start.X, player1Start.Y);
 
         return new Map
         {
