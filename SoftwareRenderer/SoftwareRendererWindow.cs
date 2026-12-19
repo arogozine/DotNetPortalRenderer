@@ -4,7 +4,6 @@ using OpenTK.Windowing.Desktop;
 using OpenTK.Windowing.GraphicsLibraryFramework;
 using RenderingEngine;
 using SoftwareRendererModels;
-using System.Diagnostics;
 using Tooling;
 
 namespace SoftwareRenderer;
@@ -14,7 +13,8 @@ public partial class SoftwareRendererWindow : GameWindow
     private const int DefaultWidth = 1280;
     private const int DefaultHeight = 720;
 
-    private readonly PortalEngine _engine;
+    private readonly GameSession _session;
+    private readonly RenderHost _renderHost;
 
     private int _lastWidth = -1;
     private int _lastHeight = -1;
@@ -23,7 +23,8 @@ public partial class SoftwareRendererWindow : GameWindow
     public SoftwareRendererWindow(Arguments arguments, GameWindowSettings gameWindowSettings, NativeWindowSettings nativeWindowSettings)
         : base(gameWindowSettings, nativeWindowSettings)
     {
-        _engine = new PortalEngine(arguments);
+        _session = new GameSession(arguments);
+        _renderHost = new RenderHost(_session);
     }
 
     public static SoftwareRendererWindow CreateNew(Arguments arguments)
@@ -95,7 +96,7 @@ public partial class SoftwareRendererWindow : GameWindow
     protected override void OnUpdateFrame(FrameEventArgs args)
     {
         float scale = (float)(args.Time * 60.0);
-        _engine.Update(scale);
+        _session.Update(ReadPlayerInput(), scale);
 
         base.OnUpdateFrame(args);
     }
@@ -122,9 +123,7 @@ public partial class SoftwareRendererWindow : GameWindow
             return;
         }
 
-        Debug.Assert(_engine.Renderer != null);
-
-        nint bgraPtr = _engine.Renderer.WaitForRenderedFrame();
+        nint bgraPtr = _renderHost.WaitForRenderedFrame();
 
         if (bgraPtr == nint.Zero)
         {
@@ -147,27 +146,32 @@ public partial class SoftwareRendererWindow : GameWindow
             return;
         }
 
-        _engine.RequestNextFrame();
+        _renderHost.RequestNextFrame();
     }
 
-    protected override void OnKeyDown(KeyboardKeyEventArgs e)
+    // AI Assisted
+    private PlayerInput ReadPlayerInput()
     {
-        _engine.OnKeyDown(e);
-    }
+        KeyboardState keys = KeyboardState;
 
-    protected override void OnKeyUp(KeyboardKeyEventArgs e)
-    {
-        _engine.OnKeyUp(e);
+        return new PlayerInput
+        {
+            Forward = keys.IsKeyDown(Keys.Up) || keys.IsKeyDown(Keys.W),
+            Backward = keys.IsKeyDown(Keys.Down) || keys.IsKeyDown(Keys.S),
+            TurnLeft = keys.IsKeyDown(Keys.Left) || keys.IsKeyDown(Keys.A),
+            TurnRight = keys.IsKeyDown(Keys.Right) || keys.IsKeyDown(Keys.D),
+            Run = keys.IsKeyDown(Keys.LeftShift) || keys.IsKeyDown(Keys.RightShift)
+        };
     }
 
     private void StartTheGameLoop()
     {
-        _engine.StartRenderingThread(FramebufferSize.X, FramebufferSize.Y);
+        _renderHost.Start(FramebufferSize.X, FramebufferSize.Y);
     }
 
     private void StopTheGameLoop()
     {
-        _engine.StopRenderingThread();
+        _renderHost.Stop();
     }
 
     protected override void OnUnload()

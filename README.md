@@ -40,12 +40,12 @@ The solution contains 8 projects:
 
 ### Rendering Pipeline
 
-The core rendering happens in `PortalEngine` and `GameRenderingThread`:
+The core rendering happens in `GameSession`, `RenderHost` and `GameRenderingThread`:
 
-1. **PortalEngine** (`RenderingEngine/PortalEngine.cs`)
-   - Manages game state and player position
-   - Handles keyboard input for camera movement and rotation
-   - Orchestrates game loop startup via `GameRenderingThread`
+1. **GameSession** (`RenderingEngine/GameSession.cs`) and **RenderHost** (`RenderingEngine/RenderHost.cs`)
+   - `GameSession` holds the loaded map and player, and applies `PlayerInput` through `PlayerController`
+   - `RenderHost` starts, stops and restarts the `GameRenderingThread`
+   - The application translates keys into `PlayerInput`
 
 2. **GameRenderingThread** (`RenderingEngine/GameRenderingThread.cs`)
    - Runs renderer on a background thread (long-running task)

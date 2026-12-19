@@ -1,0 +1,55 @@
+using RenderingEngine.Engine;
+using RenderingEngine.MapLoader;
+using SoftwareRendererModels;
+using System.Diagnostics;
+
+namespace RenderingEngine;
+
+/// <summary>
+/// AI Assisted: a loaded map and the player in it. All members are called from the same thread.
+/// </summary>
+public sealed class GameSession
+{
+    private readonly PortalPlayerSnapshot _playerSnapshot = new();
+    private readonly long _animationStartTimestamp = Stopwatch.GetTimestamp();
+
+    public RenderableMap Map { get; }
+    public PlayerLocation Player { get; }
+    public GameResourceType ResourceType { get; }
+
+    public GameSession(Arguments arguments)
+    {
+        FixedGameState loaded = GameLoader.LoadFixedGameState(arguments);
+
+        ResourceType = loaded.ResourceType;
+        Map = GameRenderStateLoader.GenerateRenderableMap(loaded);
+        Player = GameRenderStateLoader.GeneratePlayerLocation(loaded);
+    }
+
+    public void Update(in PlayerInput input, float scale)
+    {
+        PlayerController.Apply(input, Player, Map, scale);
+    }
+
+    /// <summary>
+    /// The player as the renderer sees it. The same instance is refilled by every call.
+    /// </summary>
+    internal PortalPlayerSnapshot CaptureSnapshot()
+    {
+        (float x, float y, float z) = Player.Where;
+        (float sin, float cos) = MathF.SinCos(Player.Angle);
+
+        _playerSnapshot.Sin = sin;
+        _playerSnapshot.Cos = cos;
+        _playerSnapshot.X = x;
+        _playerSnapshot.Y = y;
+        _playerSnapshot.Z = z;
+        _playerSnapshot.Velocity = Player.Velocity;
+        _playerSnapshot.Angle = Player.Angle;
+        _playerSnapshot.Sector = Player.Sector;
+        _playerSnapshot.Yaw = Player.Yaw;
+        _playerSnapshot.AnimationSeconds = (float)Stopwatch.GetElapsedTime(_animationStartTimestamp).TotalSeconds;
+
+        return _playerSnapshot;
+    }
+}
