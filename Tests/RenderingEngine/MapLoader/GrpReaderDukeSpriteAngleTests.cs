@@ -19,13 +19,13 @@ public class GrpReaderDukeSpriteAngleTests
         var lookups = BuildFileLoader.LoadLookupFile(Path.Combine(root, "LOOKUP.DAT"));
         GrpReader.ExtractAllTextures(grp, palette, lookups);
 
-        var animations = GrpReader.ExtractSpriteAngleInfo(Path.Combine(root, "DEFS.CON"), Path.Combine(root, "GAME.CON"));
+        var animations = ConAnimationImporter.ExtractSpriteAngleInfo(Path.Combine(root, "DEFS.CON"), Path.Combine(root, "GAME.CON"));
 
         Assert.NotEmpty(animations);
 
         // only the front tile of the screaming lizman is drawn, the other four views are empty tiles
-        GrpReader.SpriteAngleRotation[] screaming = Assert.Single(animations[LizmanSpitting].Frames);
-        GrpReader.SpriteAngleRotation front = Assert.Single(screaming);
+        ConAnimationImporter.SpriteAngleRotation[] screaming = Assert.Single(animations[LizmanSpitting].Frames);
+        ConAnimationImporter.SpriteAngleRotation front = Assert.Single(screaming);
         Assert.Equal(LizmanSpitting, front.Sprite);
 
         // the jump action is a three frame, five view animation
@@ -45,7 +45,7 @@ public class GrpReaderDukeSpriteAngleTests
         var lookups = BuildFileLoader.LoadLookupFile(Path.Combine(root, "LOOKUP.DAT"));
         GrpReader.ExtractAllTextures(grp, palette, lookups);
 
-        var animations = GrpReader.ExtractSpriteAngleInfo(Path.Combine(root, "DEFS.CON"), Path.Combine(root, "GAME.CON"));
+        var animations = ConAnimationImporter.ExtractSpriteAngleInfo(Path.Combine(root, "DEFS.CON"), Path.Combine(root, "GAME.CON"));
 
         var walk = animations[Octabrain];
         Assert.Equal(3, walk.Frames.Length);

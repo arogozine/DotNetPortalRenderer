@@ -40,7 +40,7 @@ public static class GameLoader
 
         GrpReader.ExtractAllTextures(grp, pal, lookups);
 
-        Dictionary<int, GrpReader.SpriteAnimationInfo> spriteToAngleFrames = GrpReader.ExtractSpriteAngleInfo(defsConPath, gameConPath);
+        Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames = ConAnimationImporter.ExtractSpriteAngleInfo(defsConPath, gameConPath);
 
         return GrpReader.LoadBuildMap(grp, mapName, spriteToAngleFrames);
 

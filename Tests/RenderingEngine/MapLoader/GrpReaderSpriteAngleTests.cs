@@ -9,9 +9,9 @@ public class GrpReaderSpriteAngleTests
     private static ActionCommand Action(int? startFrame, int? frames, int? viewType, int? increment = 1, int? delay = 0) =>
         new("TEST", startFrame, frames, viewType, increment, delay);
 
-    private static GrpReader.SpriteAnimationInfo Determine(int startSprite, ActionCommand action, Func<int, bool>? hasTile = null)
+    private static ConAnimationImporter.SpriteAnimationInfo Determine(int startSprite, ActionCommand action, Func<int, bool>? hasTile = null)
     {
-        Assert.True(GrpReader.DetermineSpriteAngles(startSprite, action, hasTile ?? (static _ => true), out var animation));
+        Assert.True(ConAnimationImporter.DetermineSpriteAngles(startSprite, action, hasTile ?? (static _ => true), out var animation));
         return animation;
     }
 
@@ -20,7 +20,7 @@ public class GrpReaderSpriteAngleTests
     {
         var animation = Determine(100, Action(0, 1, 5));
 
-        GrpReader.SpriteAngleRotation[] views = Assert.Single(animation.Frames);
+        ConAnimationImporter.SpriteAngleRotation[] views = Assert.Single(animation.Frames);
         Assert.Equal([100, 101, 102, 103, 104, 103, 102, 101], views.Select(static x => x.Sprite));
         Assert.Equal([false, false, false, false, false, true, true, true], views.Select(static x => x.Flipped));
 
@@ -35,7 +35,7 @@ public class GrpReaderSpriteAngleTests
     {
         var animation = Determine(40, Action(0, 1, 4));
 
-        GrpReader.SpriteAngleRotation[] views = Assert.Single(animation.Frames);
+        ConAnimationImporter.SpriteAngleRotation[] views = Assert.Single(animation.Frames);
         Assert.Equal(16, views.Length);
         Assert.Equal([false, false, false, false, true, true, true, true, false, false, false, false, true, true, true, true],
             views.Select(static x => x.Flipped));
@@ -63,7 +63,7 @@ public class GrpReaderSpriteAngleTests
         // the screaming lizman only has art for its front view: tiles 2151 to 2154 are empty
         var animation = Determine(2150, Action(0, 1, 5), static tile => tile == 2150);
 
-        GrpReader.SpriteAngleRotation view = Assert.Single(Assert.Single(animation.Frames));
+        ConAnimationImporter.SpriteAngleRotation view = Assert.Single(Assert.Single(animation.Frames));
         Assert.Equal(2150, view.Sprite);
         Assert.False(view.Flipped);
     }
@@ -74,7 +74,7 @@ public class GrpReaderSpriteAngleTests
         // tiles 0, 1 and 4 exist, so angles 0, 45, 180 and the mirrored 315 (which reuses tile 1)
         var animation = Determine(0, Action(0, 1, 5), static tile => tile is 0 or 1 or 4);
 
-        GrpReader.SpriteAngleRotation[] views = Assert.Single(animation.Frames);
+        ConAnimationImporter.SpriteAngleRotation[] views = Assert.Single(animation.Frames);
         Assert.Equal([0, 1, 4, 1], views.Select(static x => x.Sprite));
         Assert.Equal([false, false, false, true], views.Select(static x => x.Flipped));
     }
@@ -82,7 +82,7 @@ public class GrpReaderSpriteAngleTests
     [Fact]
     public void DetermineSpriteAngles_NoArtAnywhere_ReturnsFalse()
     {
-        Assert.False(GrpReader.DetermineSpriteAngles(10, Action(0, 2, 5), static _ => false, out var animation));
+        Assert.False(ConAnimationImporter.DetermineSpriteAngles(10, Action(0, 2, 5), static _ => false, out var animation));
         Assert.Null(animation);
     }
 
@@ -95,7 +95,7 @@ public class GrpReaderSpriteAngleTests
     [InlineData(-3)]
     public void DetermineSpriteAngles_ViewTypeWithoutAngles_ReturnsFalse(int? viewType)
     {
-        Assert.False(GrpReader.DetermineSpriteAngles(10, Action(0, 1, viewType), static _ => true, out _));
+        Assert.False(ConAnimationImporter.DetermineSpriteAngles(10, Action(0, 1, viewType), static _ => true, out _));
     }
 
     [Fact]
