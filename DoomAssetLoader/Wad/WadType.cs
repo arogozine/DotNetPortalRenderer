@@ -1,8 +1,7 @@
-﻿namespace DoomAssetLoader.Wad
+﻿namespace DoomAssetLoader.Wad;
+
+public enum WadType
 {
-    public enum WadType
-    {
-        IWAD,
-        PWAD
-    }
+    IWAD,
+    PWAD
 }

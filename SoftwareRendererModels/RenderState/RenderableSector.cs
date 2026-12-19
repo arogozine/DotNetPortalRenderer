@@ -10,10 +10,10 @@ public sealed class RenderableSector : IRenderState
 
     public int Id => MapSector.Id;
     public GameTextureInfo FloorTexture => MapSector.FloorTexture;
-    public GameTextureInfo CeilTexture => MapSector.CeilingTexture;
+    public GameTextureInfo CeilingTexture => MapSector.CeilingTexture;
     public MapSectorSettings Settings => MapSector.Settings;
     public int Floor => MapSector.Floor;
-    public int Ceil => MapSector.Ceiling;
+    public int Ceiling => MapSector.Ceiling;
     public short FloorShade => MapSector.FloorShade;
     public short CeilingShade => MapSector.CeilingShade;
     public float? RotationFloor => MapSector.RotationFloor;

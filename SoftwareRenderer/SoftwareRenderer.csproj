@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Engine\RenderingEngine.csproj" />
+    <ProjectReference Include="..\RenderingEngine\RenderingEngine.csproj" />
     <ProjectReference Include="..\Tooling\Tooling.csproj" />
   </ItemGroup>
 

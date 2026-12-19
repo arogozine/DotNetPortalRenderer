@@ -1,6 +1,6 @@
 ﻿using System.Numerics;
 
-namespace RenderingEngine.Tooling;
+namespace Tooling;
 
 public unsafe class DynamicAlignedMemoryPool
 {

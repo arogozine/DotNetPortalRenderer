@@ -1,36 +1,18 @@
-﻿namespace DoomAssetLoader.Wad
+﻿namespace DoomAssetLoader.Wad;
+
+public sealed class WadFile
 {
-    public sealed class WadFile
+    public WadType Type { get; set; }
+
+    public List<WadLump> Lumps { get; } = [];
+
+    public WadLump? this[string lumpName]
     {
-        public WadType Type { get; set; }
-
-        public List<WadLump> Lumps { get; } = [];
-
-        public WadLump? this[string lumpName]
-        {
-            get
-            {
-                foreach (WadLump wadLump in Lumps)
-                {
-                    if (wadLump.Name.Equals(lumpName, StringComparison.InvariantCultureIgnoreCase))
-                    {
-                        return wadLump;
-                    }
-                }
-
-                return default;
-            }
-        }
-
-        public WadLump? GetMapLump(string mapName, string lumpName)
+        get
         {
             foreach (WadLump wadLump in Lumps)
             {
-                if (
-                    wadLump.IsMap &&
-                    wadLump.Name.Equals(lumpName, StringComparison.InvariantCultureIgnoreCase) &&
-                    wadLump.MapName!.Equals(mapName, StringComparison.InvariantCultureIgnoreCase)
-                    )
+                if (wadLump.Name.Equals(lumpName, StringComparison.InvariantCultureIgnoreCase))
                 {
                     return wadLump;
                 }
@@ -38,23 +20,40 @@
 
             return default;
         }
+    }
 
-        public WadFile LoadRequired(WadFile wadFile)
+    public WadLump? GetMapLump(string mapName, string lumpName)
+    {
+        foreach (WadLump wadLump in Lumps)
         {
-            EnsureExist(LumpType.ColorMap);
-            EnsureExist(LumpType.PlayPal);
-
-            Lumps.AddRange(wadFile.Lumps.Where(static x => x.IsPatch));
-            return this;
-
-            void EnsureExist(string lumpType)
+            if (
+                wadLump.IsMap &&
+                wadLump.Name.Equals(lumpName, StringComparison.InvariantCultureIgnoreCase) &&
+                wadLump.MapName!.Equals(mapName, StringComparison.InvariantCultureIgnoreCase)
+                )
             {
-                if (this[lumpType] is null && wadFile[lumpType] is { } lump)
-                {
-                    Lumps.Add(lump);
-                }
-
+                return wadLump;
             }
+        }
+
+        return default;
+    }
+
+    public WadFile LoadRequired(WadFile wadFile)
+    {
+        EnsureExist(LumpType.ColorMap);
+        EnsureExist(LumpType.PlayPal);
+
+        Lumps.AddRange(wadFile.Lumps.Where(static x => x.IsPatch));
+        return this;
+
+        void EnsureExist(string lumpType)
+        {
+            if (this[lumpType] is null && wadFile[lumpType] is { } lump)
+            {
+                Lumps.Add(lump);
+            }
+
         }
     }
 }

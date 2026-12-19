@@ -20,7 +20,7 @@ It implements a classic portal-based raycasting renderer.
 
 ### Rendering
 
-Main rendering implementation is in (`Engine/Engine/Renderer/PortalRenderer.cs`).
+Main rendering implementation is in (`RenderingEngine/Engine/Renderer/PortalRenderer.cs`).
 
 ### Memory Management
 

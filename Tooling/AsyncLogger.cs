@@ -1,15 +1,7 @@
 ﻿using System.Text;
 using System.Threading.Channels;
 
-namespace RenderingEngine.Tooling;
-
-public enum LogSeverity
-{
-    Debug,
-    Info,
-    Warning,
-    Error
-}
+namespace Tooling;
 
 public sealed class AsyncLogger : IDisposable
 {

@@ -1,11 +1,10 @@
-﻿namespace BuildAssetLoader.Con
+﻿namespace BuildAssetLoader.Con;
+
+public enum ConTokenType
 {
-    public enum ConTokenType
-    {
-        Command,
-        Value,
-        BlockStart,
-        BlockEnd,
-        NewLine
-    }
+    Command,
+    Value,
+    BlockStart,
+    BlockEnd,
+    NewLine
 }

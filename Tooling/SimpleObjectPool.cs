@@ -1,4 +1,4 @@
-﻿namespace RenderingEngine.Tooling;
+﻿namespace Tooling;
 
 public sealed class SimpleObjectPool<T>
     where T : class, new()

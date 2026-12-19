@@ -1,42 +1,41 @@
 ﻿using BenchmarkDotNet.Attributes;
 
-namespace Benchmark
+namespace Benchmark;
+
+[DisassemblyDiagnoser(printSource: true, exportCombinedDisassemblyReport: true)]
+public class FloatConversion
 {
-    [DisassemblyDiagnoser(printSource: true, exportCombinedDisassemblyReport: true)]
-    public class FloatConversion
+    private readonly float[] _meh;
+
+    public FloatConversion()
     {
-        private readonly float[] Meh;
+        _meh = new float[5000];
+        var rand = new Random();
 
-        public FloatConversion()
+        for (int i = 0; i < _meh.Length; i++)
         {
-            Meh = new float[5000];
-            var rand = new Random();
-
-            for (int i = 0; i < Meh.Length; i++)
-            {
-                Meh[i] = rand.NextSingle();
-            }
+            _meh[i] = rand.NextSingle();
         }
+    }
 
-        [Benchmark(Baseline = true)]
-        public int StandardCastFloatAsInt() {
-            int ans = 0;
-            for (int i = 0; i < Meh.Length; i++)
-            {
-                ans = (int)Meh[i];
-            }
-            return ans;
-        }
-
-        [Benchmark()]
-        public int StandardCastFloatAsIntNative()
+    [Benchmark(Baseline = true)]
+    public int StandardCastFloatAsInt() {
+        int ans = 0;
+        for (int i = 0; i < _meh.Length; i++)
         {
-            int ans = 0;
-            for (int i = 0; i < Meh.Length; i++)
-            {
-                ans = float.ConvertToIntegerNative<int>(Meh[i]);
-            }
-            return ans;
+            ans = (int)_meh[i];
         }
+        return ans;
+    }
+
+    [Benchmark()]
+    public int StandardCastFloatAsIntNative()
+    {
+        int ans = 0;
+        for (int i = 0; i < _meh.Length; i++)
+        {
+            ans = float.ConvertToIntegerNative<int>(_meh[i]);
+        }
+        return ans;
     }
 }

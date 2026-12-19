@@ -42,17 +42,17 @@ The solution contains 8 projects:
 
 The core rendering happens in `PortalEngine` and `GameRenderingThread`:
 
-1. **PortalEngine** (`Engine/PortalEngine.cs`)
+1. **PortalEngine** (`RenderingEngine/PortalEngine.cs`)
    - Manages game state and player position
    - Handles keyboard input for camera movement and rotation
    - Orchestrates game loop startup via `GameRenderingThread`
 
-2. **GameRenderingThread** (`Engine/GameRenderingThread.cs`)
+2. **GameRenderingThread** (`RenderingEngine/GameRenderingThread.cs`)
    - Runs renderer on a background thread (long-running task)
    - Synchronizes frame rendering with main UI thread via semaphores
    - Returns BGRA framebuffer pointer for OpenGL texture upload
 
-3. **PortalRenderer** (`Engine/Engine/Renderer/PortalRenderer.cs`)
+3. **PortalRenderer** (`RenderingEngine/Engine/Renderer/PortalRenderer.cs`)
    - Main rendering implementation
    - **Key method: `DrawScreen()`** - Portal-based depth-first rendering:
      1. Start with player's sector

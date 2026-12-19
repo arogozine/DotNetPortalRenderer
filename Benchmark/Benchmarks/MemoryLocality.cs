@@ -10,10 +10,10 @@ public class MemoryLocality
     private const int Width = 1024;
     private const int Height = 512;
 
-    private readonly BGRA[] space;
+    private readonly BGRA[] _space;
     public MemoryLocality()
     {
-        space = new BGRA[Width * Height];
+        _space = new BGRA[Width * Height];
     }
 
     [Benchmark(Baseline = true)]
@@ -24,7 +24,7 @@ public class MemoryLocality
             for (int y = 0; y < Height; y++)
             {
                 int index = y * Width + x;
-                space[index] = BGRA.Red;
+                _space[index] = BGRA.Red;
             }
         }
     }
@@ -37,7 +37,7 @@ public class MemoryLocality
             for (int x = 0; x < Width; x++)
             {
                 int index = y * Width + x;
-                space[index] = BGRA.Red;
+                _space[index] = BGRA.Red;
             }
         }
     }
@@ -53,7 +53,7 @@ public class MemoryLocality
             for (int x = 0; x < Width; x += Vector256<uint>.Count)
             {
                 int index = y * Width + x;
-                Vector256.StoreUnsafe(redV, ref Unsafe.As<uint[]>(space)[index]);
+                Vector256.StoreUnsafe(redV, ref Unsafe.As<uint[]>(_space)[index]);
             }
         }
     }

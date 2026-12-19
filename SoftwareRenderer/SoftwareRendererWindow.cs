@@ -6,185 +6,176 @@ using RenderingEngine;
 using SoftwareRendererModels;
 using System.Diagnostics;
 
-namespace SoftwareRenderer
+namespace SoftwareRenderer;
+
+public partial class SoftwareRendererWindow : GameWindow
 {
-    internal enum RenderState : byte
+    private const int DefaultWidth = 1280;
+    private const int DefaultHeight = 720;
+
+    private readonly PortalEngine _engine;
+
+    private int _lastWidth = -1;
+    private int _lastHeight = -1;
+    private WindowRenderState _renderState;
+
+    public SoftwareRendererWindow(Arguments arguments, GameWindowSettings gameWindowSettings, NativeWindowSettings nativeWindowSettings)
+        : base(gameWindowSettings, nativeWindowSettings)
     {
-        InitialLoad = 0,
-        Normal = 1,
-        BeingResized = 2,
-        Minimized = 3
+        _engine = new PortalEngine(arguments);
     }
 
-    public partial class SoftwareRendererWindow : GameWindow
+    public static SoftwareRendererWindow CreateNew(Arguments arguments)
     {
-        private const int _defaultWidth = 1280;
-        private const int _defaultHeight = 720;
-
-        private readonly PortalEngine Engine;
-
-        private int _lastWidth = -1;
-        private int _lastHeight = -1;
-        private RenderState _renderState;
-
-        public SoftwareRendererWindow(Arguments arguments, GameWindowSettings gameWindowSettings, NativeWindowSettings nativeWindowSettings)
-            : base(gameWindowSettings, nativeWindowSettings)
-        {
-            Engine = new PortalEngine(arguments);
-        }
-
-        public static SoftwareRendererWindow CreateNew(Arguments arguments)
-        {
-            return new SoftwareRendererWindow(
-                arguments,
-                new GameWindowSettings
-                {
-                    UpdateFrequency = 60,
-                    Win32SuspendTimerOnDrag = false
-                },
-                new NativeWindowSettings
-                {
-                    Title = "Software Renderer",
-                    ClientSize = (_defaultWidth, _defaultHeight),
-                    Profile = ContextProfile.Core,
-                    Flags = ContextFlags.ForwardCompatible,
-                    API = ContextAPI.OpenGL,
-                    APIVersion = new(4, 1)
-                }
-            );
-        }
-
-        protected override void OnLoad()
-        {
-            base.OnLoad();
-
-            GL.LoadBindings(new GLFWBindingsContext());
-            EnableDebugOutput();
-
-            BuildShader();
-            BuildQuad();
-
-            _renderState = RenderState.InitialLoad;
-
-            StartTheGameLoop();
-        }
-
-        protected override void OnFramebufferResize(FramebufferResizeEventArgs e)
-        {
-            // Minimized State
-            if (e.Width == 0 || e.Height == 0)
+        return new SoftwareRendererWindow(
+            arguments,
+            new GameWindowSettings
             {
-                base.OnFramebufferResize(e);
-                _renderState = RenderState.Minimized;
-                return;
-            }
-
-            // Coming back from minimized state
-            if (_renderState == RenderState.Minimized)
+                UpdateFrequency = 60,
+                Win32SuspendTimerOnDrag = false
+            },
+            new NativeWindowSettings
             {
-                base.OnFramebufferResize(e);
-                _renderState = RenderState.Normal;
-
-                // No need to re-create if same width & height
-                if (_lastHeight == e.Height && _lastWidth == e.Width)
-                {
-                    return;
-                }
+                Title = "Software Renderer",
+                ClientSize = (DefaultWidth, DefaultHeight),
+                Profile = ContextProfile.Core,
+                Flags = ContextFlags.ForwardCompatible,
+                API = ContextAPI.OpenGL,
+                APIVersion = new(4, 1)
             }
+        );
+    }
 
-            GL.Viewport(0, 0, e.Width, e.Height);
+    protected override void OnLoad()
+    {
+        base.OnLoad();
 
-            _renderState = RenderState.BeingResized;
+        GL.LoadBindings(new GLFWBindingsContext());
+        EnableDebugOutput();
 
+        BuildShader();
+        BuildQuad();
+
+        _renderState = WindowRenderState.InitialLoad;
+
+        StartTheGameLoop();
+    }
+
+    protected override void OnFramebufferResize(FramebufferResizeEventArgs e)
+    {
+        // Minimized State
+        if (e.Width == 0 || e.Height == 0)
+        {
             base.OnFramebufferResize(e);
+            _renderState = WindowRenderState.Minimized;
+            return;
         }
 
-        protected override void OnUpdateFrame(FrameEventArgs args)
+        // Coming back from minimized state
+        if (_renderState == WindowRenderState.Minimized)
         {
-            float scale = (float)(args.Time * 60.0);
-            Engine.Update(scale);
+            base.OnFramebufferResize(e);
+            _renderState = WindowRenderState.Normal;
 
-            base.OnUpdateFrame(args);
-        }
-
-        protected override void OnRenderFrame(FrameEventArgs e)
-        {
-            base.OnRenderFrame(e);
-
-            // 1. Don't render if minimized
-            // 2. On initial load, build texture, then start normal rendering
-            // 3. On normal behavior, copy pointer via TexSubImage2D
-            // 4. On resize, render one frame with old resolution, then re-build texture after buffer swap
-
-            if (_renderState == RenderState.Minimized)
+            // No need to re-create if same width & height
+            if (_lastHeight == e.Height && _lastWidth == e.Width)
             {
                 return;
             }
-
-            // Initial Load - Build Texture
-            if (_renderState == RenderState.InitialLoad)
-            {
-                BuildTexture();
-                _renderState = RenderState.Normal;
-                return;
-            }
-
-            Debug.Assert(Engine.Renderer != null);
-
-            nint bgraPtr = Engine.Renderer.WaitForRenderedFrame();
-
-            if (bgraPtr == nint.Zero)
-            {
-                Debug.Fail("BGRA pointer is zero");
-                return;
-            }
-
-            BindTexture(bgraPtr);
-            SwapBuffers();
-
-            if (_renderState == RenderState.BeingResized)
-            {
-                StopTheGameLoop();
-                StartTheGameLoop();
-
-                BuildTexture();
-                _renderState = RenderState.Normal;
-                return;
-            }
-
-            Engine.Renderer.RequestNextFrame();
         }
 
-        protected override void OnKeyDown(KeyboardKeyEventArgs e)
+        GL.Viewport(0, 0, e.Width, e.Height);
+
+        _renderState = WindowRenderState.BeingResized;
+
+        base.OnFramebufferResize(e);
+    }
+
+    protected override void OnUpdateFrame(FrameEventArgs args)
+    {
+        float scale = (float)(args.Time * 60.0);
+        _engine.Update(scale);
+
+        base.OnUpdateFrame(args);
+    }
+
+    protected override void OnRenderFrame(FrameEventArgs e)
+    {
+        base.OnRenderFrame(e);
+
+        // 1. Don't render if minimized
+        // 2. On initial load, build texture, then start normal rendering
+        // 3. On normal behavior, copy pointer via TexSubImage2D
+        // 4. On resize, render one frame with old resolution, then re-build texture after buffer swap
+
+        if (_renderState == WindowRenderState.Minimized)
         {
-            Engine.OnKeyDown(e);
+            return;
         }
 
-        protected override void OnKeyUp(KeyboardKeyEventArgs e)
+        // Initial Load - Build Texture
+        if (_renderState == WindowRenderState.InitialLoad)
         {
-            Engine.OnKeyUp(e);
+            BuildTexture();
+            _renderState = WindowRenderState.Normal;
+            return;
         }
 
-        private void StartTheGameLoop()
+        Debug.Assert(_engine.Renderer != null);
+
+        nint bgraPtr = _engine.Renderer.WaitForRenderedFrame();
+
+        if (bgraPtr == nint.Zero)
         {
-            Engine.StartRenderingThread(FramebufferSize.X, FramebufferSize.Y);
+            Debug.Fail("BGRA pointer is zero");
+            return;
         }
 
-        private void StopTheGameLoop()
-        {
-            Engine.StopRenderingThread();
-        }
+        BindTexture(bgraPtr);
+        SwapBuffers();
 
-        protected override void OnUnload()
+        if (_renderState == WindowRenderState.BeingResized)
         {
             StopTheGameLoop();
+            StartTheGameLoop();
 
-            GL.DeleteVertexArray(_vao);
-            GL.DeleteBuffer(_vbo);
-            GL.DeleteTexture(_texture);
-            GL.DeleteProgram(_shader);
-
-            base.OnUnload();
+            BuildTexture();
+            _renderState = WindowRenderState.Normal;
+            return;
         }
+
+        _engine.Renderer.RequestNextFrame();
+    }
+
+    protected override void OnKeyDown(KeyboardKeyEventArgs e)
+    {
+        _engine.OnKeyDown(e);
+    }
+
+    protected override void OnKeyUp(KeyboardKeyEventArgs e)
+    {
+        _engine.OnKeyUp(e);
+    }
+
+    private void StartTheGameLoop()
+    {
+        _engine.StartRenderingThread(FramebufferSize.X, FramebufferSize.Y);
+    }
+
+    private void StopTheGameLoop()
+    {
+        _engine.StopRenderingThread();
+    }
+
+    protected override void OnUnload()
+    {
+        StopTheGameLoop();
+
+        GL.DeleteVertexArray(_vao);
+        GL.DeleteBuffer(_vbo);
+        GL.DeleteTexture(_texture);
+        GL.DeleteProgram(_shader);
+
+        base.OnUnload();
     }
 }

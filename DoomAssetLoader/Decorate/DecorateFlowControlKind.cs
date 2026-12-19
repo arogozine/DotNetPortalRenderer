@@ -1,12 +1,11 @@
 // AI Assisted
-namespace DoomAssetLoader.Decorate
+namespace DoomAssetLoader.Decorate;
+
+public enum DecorateFlowControlKind
 {
-    public enum DecorateFlowControlKind
-    {
-        Loop,
-        Stop,
-        Wait,
-        Fail,
-        Goto
-    }
+    Loop,
+    Stop,
+    Wait,
+    Fail,
+    Goto
 }

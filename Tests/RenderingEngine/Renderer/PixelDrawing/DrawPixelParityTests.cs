@@ -1,3 +1,4 @@
+using RenderingEngine.Engine.Renderer.CoreRenderingMethods;
 using System.Numerics;
 using System.Runtime.Intrinsics;
 using RenderingEngine.Engine;

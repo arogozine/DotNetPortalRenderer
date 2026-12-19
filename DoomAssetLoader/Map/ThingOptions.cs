@@ -19,43 +19,42 @@ along with Tools of Doom. If not, see https://www.gnu.org/licenses/
 ==========================================================================
 */
 
-namespace DoomAssetLoader.Map
+namespace DoomAssetLoader.Map;
+
+/// <summary>
+/// Bit flags for a Doom map thing
+/// </summary>
+[Flags]
+public enum ThingOptions : short
 {
     /// <summary>
-    /// Bit flags for a Doom map thing
+    /// Thing is present in skill levels 1 &amp; 2.
     /// </summary>
-    [Flags]
-    public enum ThingOptions : short
-    {
-        /// <summary>
-        /// Thing is present in skill levels 1 &amp; 2.
-        /// </summary>
-        Skill12 = 1,
+    Skill12 = 1,
 
-        /// <summary>
-        /// Thing is present in skill level 3.
-        /// </summary>
-        Skill3 = 2,
+    /// <summary>
+    /// Thing is present in skill level 3.
+    /// </summary>
+    Skill3 = 2,
 
-        /// <summary>
-        /// Thing is present in skill levels 4 &amp; 5.
-        /// </summary>
-        Skill45 = 4,
+    /// <summary>
+    /// Thing is present in skill levels 4 &amp; 5.
+    /// </summary>
+    Skill45 = 4,
 
-        /// <summary>
-        /// Monster is deaf.
-        /// </summary>
-        Deaf = 8,
+    /// <summary>
+    /// Monster is deaf.
+    /// </summary>
+    Deaf = 8,
 
-        /// <summary>
-        /// Thing is only present in multiplayer.
-        /// </summary>
-        MultiplayerOnly = 16,
+    /// <summary>
+    /// Thing is only present in multiplayer.
+    /// </summary>
+    MultiplayerOnly = 16,
 
-        /// <summary>
-        /// Shortcut: this is present in all skill levels.
-        /// (AllSkills = Skill12 | Skill3 | Skill45)
-        /// </summary>
-        AllSkills = Skill12 | Skill3 | Skill45
-    }
+    /// <summary>
+    /// Shortcut: this is present in all skill levels.
+    /// (AllSkills = Skill12 | Skill3 | Skill45)
+    /// </summary>
+    AllSkills = Skill12 | Skill3 | Skill45
 }

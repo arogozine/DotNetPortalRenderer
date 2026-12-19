@@ -3,151 +3,150 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Reflection;
 
-namespace BuildAssetLoader.Con
+namespace BuildAssetLoader.Con;
+
+public static class ConParser
 {
-    public static class ConParser
+    public static List<ConToken> Parse(ReadOnlySpan<char> str)
     {
-        public static List<ConToken> Parse(ReadOnlySpan<char> str)
+        List<ConToken> tokens = [];
+
+        var commandList = Enum.GetValues<CommandList>()
+            .ToFrozenDictionary(GetCommandName, static x => x);
+
+        var test = commandList.GetAlternateLookup<ReadOnlySpan<char>>();
+
+        for (int i = 0; i < str.Length; )
         {
-            List<ConToken> tokens = [];
+            SkipStartingSpace(ref i, str);
 
-            var commandList = Enum.GetValues<CommandList>()
-                .ToFrozenDictionary(GetCommandName, static x => x);
-
-            var test = commandList.GetAlternateLookup<ReadOnlySpan<char>>();
-
-            for (int i = 0; i < str.Length; )
+            if (i >= str.Length)
             {
-                SkipStartingSpace(ref i, str);
+                break;
+            }
 
-                if (i >= str.Length)
+            ReadOnlySpan<char> word = ReadNextWord(ref i, str);
+
+            if (word.StartsWith("//"))
+            {
+                SkipToNextLine(ref i, str);
+                tokens.Add(ConToken.NewLine);
+
+                continue;
+            }
+
+            if (word.StartsWith("/*"))
+            {
+                bool newLine = SkipCommentBlock(ref i, str);
+
+                if (newLine)
                 {
-                    break;
-                }
-
-                ReadOnlySpan<char> word = ReadNextWord(ref i, str);
-
-                if (word.StartsWith("//"))
-                {
-                    SkipToNextLine(ref i, str);
                     tokens.Add(ConToken.NewLine);
-
-                    continue;
                 }
 
-                if (word.StartsWith("/*"))
-                {
-                    bool newLine = SkipCommentBlock(ref i, str);
-
-                    if (newLine)
-                    {
-                        tokens.Add(ConToken.NewLine);
-                    }
-
-                    continue;
-                }
-
-                if (word.SequenceEqual("{"))
-                {
-                    tokens.Add(ConToken.BlockStart);
-                    continue;
-                }
-
-                if (word.SequenceEqual("}"))
-                {
-                    tokens.Add(ConToken.BlockEnd);
-                    continue;
-                }
-
-                if (test.TryGetValue(word, out CommandList result)) {
-                    tokens.Add(new CommandToken(result));
-                    continue;
-                }
-
-                tokens.Add(new ValueToken(new string(word)));
+                continue;
             }
 
-            return tokens;
-
-            static string GetCommandName(CommandList command)
+            if (word.SequenceEqual("{"))
             {
-                string commandStr = command.ToString();
-
-                string? description = typeof(CommandList).GetField(commandStr, BindingFlags.Public | BindingFlags.Static)!
-                    .GetCustomAttribute<DescriptionAttribute>()?.Description;
-
-                return description ?? commandStr;
-            }
-        }
-
-        private static void SkipStartingSpace(ref int i, ReadOnlySpan<char> str)
-        {
-            Debug.Assert(str.Length > i);
-
-            for (; i < str.Length; i++)
-            {
-                char c = str[i];
-
-                if (c != '\r' && c != '\n' && !char.IsWhiteSpace(c))
-                {
-                    return;
-                }
-            }
-        }
-
-        private static ReadOnlySpan<char> ReadNextWord(ref int i, ReadOnlySpan<char> str)
-        {
-            int start, end;
-
-            for (; i < str.Length && char.IsWhiteSpace(str[i]); i++)
-                ;
-            
-            start = i;
-
-            for (; i < str.Length && !char.IsWhiteSpace(str[i]); i++)
-                ;
-
-            end = i;
-
-            return str[start..end];
-        }
-
-        private static bool SkipCommentBlock(ref int i, ReadOnlySpan<char> str)
-        {
-            bool foundNewLine = false;
-
-            for (; i < str.Length; i++)
-            {
-                ReadOnlySpan<char> subStr = str[i..];
-
-                if (subStr.StartsWith("*/"))
-                {
-                    i += 2;
-                    break;
-                }
-
-                foundNewLine |= str[i] == '\n';
+                tokens.Add(ConToken.BlockStart);
+                continue;
             }
 
-            return foundNewLine;
+            if (word.SequenceEqual("}"))
+            {
+                tokens.Add(ConToken.BlockEnd);
+                continue;
+            }
+
+            if (test.TryGetValue(word, out CommandList result)) {
+                tokens.Add(new CommandToken(result));
+                continue;
+            }
+
+            tokens.Add(new ValueToken(new string(word)));
         }
 
-        private static void SkipToNextLine(ref int i, ReadOnlySpan<char> str)
+        return tokens;
+
+        static string GetCommandName(CommandList command)
         {
-            for (bool foundNewLineChar = false; i < str.Length; i++)
+            string commandStr = command.ToString();
+
+            string? description = typeof(CommandList).GetField(commandStr, BindingFlags.Public | BindingFlags.Static)!
+                .GetCustomAttribute<DescriptionAttribute>()?.Description;
+
+            return description ?? commandStr;
+        }
+    }
+
+    private static void SkipStartingSpace(ref int i, ReadOnlySpan<char> str)
+    {
+        Debug.Assert(str.Length > i);
+
+        for (; i < str.Length; i++)
+        {
+            char c = str[i];
+
+            if (c != '\r' && c != '\n' && !char.IsWhiteSpace(c))
             {
-                char c = str[i];
+                return;
+            }
+        }
+    }
 
-                if (c == '\r' || c == '\n')
-                {
-                    foundNewLineChar = true;
-                    continue;
-                }
+    private static ReadOnlySpan<char> ReadNextWord(ref int i, ReadOnlySpan<char> str)
+    {
+        int start, end;
 
-                if (foundNewLineChar)
-                {
-                    break;
-                }
+        for (; i < str.Length && char.IsWhiteSpace(str[i]); i++)
+            ;
+        
+        start = i;
+
+        for (; i < str.Length && !char.IsWhiteSpace(str[i]); i++)
+            ;
+
+        end = i;
+
+        return str[start..end];
+    }
+
+    private static bool SkipCommentBlock(ref int i, ReadOnlySpan<char> str)
+    {
+        bool foundNewLine = false;
+
+        for (; i < str.Length; i++)
+        {
+            ReadOnlySpan<char> subStr = str[i..];
+
+            if (subStr.StartsWith("*/"))
+            {
+                i += 2;
+                break;
+            }
+
+            foundNewLine |= str[i] == '\n';
+        }
+
+        return foundNewLine;
+    }
+
+    private static void SkipToNextLine(ref int i, ReadOnlySpan<char> str)
+    {
+        for (bool foundNewLineChar = false; i < str.Length; i++)
+        {
+            char c = str[i];
+
+            if (c == '\r' || c == '\n')
+            {
+                foundNewLineChar = true;
+                continue;
+            }
+
+            if (foundNewLineChar)
+            {
+                break;
             }
         }
     }

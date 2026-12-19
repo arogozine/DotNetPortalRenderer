@@ -11,10 +11,10 @@ public unsafe class ClampLoadAlignedVsNonTemporal
     private const int Width = 1920;
     private const int PixelHeight = 1080;
 
-    private int* ceilingStartPtr;
-    private int* floorEndPtr;
-    private int* wallStartPtr;
-    private int* wallEndPtr;
+    private int* _ceilingStartPtr;
+    private int* _floorEndPtr;
+    private int* _wallStartPtr;
+    private int* _wallEndPtr;
 
     [GlobalSetup]
     public void Setup()
@@ -22,29 +22,29 @@ public unsafe class ClampLoadAlignedVsNonTemporal
         nuint alignment = (nuint)Vector<byte>.Count;
         nuint byteCount = (nuint)(Width * sizeof(int));
 
-        ceilingStartPtr = (int*)NativeMemory.AlignedAlloc(byteCount, alignment);
-        floorEndPtr = (int*)NativeMemory.AlignedAlloc(byteCount, alignment);
-        wallStartPtr = (int*)NativeMemory.AlignedAlloc(byteCount, alignment);
-        wallEndPtr = (int*)NativeMemory.AlignedAlloc(byteCount, alignment);
+        _ceilingStartPtr = (int*)NativeMemory.AlignedAlloc(byteCount, alignment);
+        _floorEndPtr = (int*)NativeMemory.AlignedAlloc(byteCount, alignment);
+        _wallStartPtr = (int*)NativeMemory.AlignedAlloc(byteCount, alignment);
+        _wallEndPtr = (int*)NativeMemory.AlignedAlloc(byteCount, alignment);
 
         var rand = new Random(42);
 
         for (int i = 0; i < Width; i++)
         {
-            ceilingStartPtr[i] = rand.Next(-10, PixelHeight + 10);
-            floorEndPtr[i] = rand.Next(-10, PixelHeight + 10);
-            wallStartPtr[i] = rand.Next(-10, PixelHeight + 10);
-            wallEndPtr[i] = rand.Next(-10, PixelHeight + 10);
+            _ceilingStartPtr[i] = rand.Next(-10, PixelHeight + 10);
+            _floorEndPtr[i] = rand.Next(-10, PixelHeight + 10);
+            _wallStartPtr[i] = rand.Next(-10, PixelHeight + 10);
+            _wallEndPtr[i] = rand.Next(-10, PixelHeight + 10);
         }
     }
 
     [GlobalCleanup]
     public void Cleanup()
     {
-        NativeMemory.AlignedFree(ceilingStartPtr);
-        NativeMemory.AlignedFree(floorEndPtr);
-        NativeMemory.AlignedFree(wallStartPtr);
-        NativeMemory.AlignedFree(wallEndPtr);
+        NativeMemory.AlignedFree(_ceilingStartPtr);
+        NativeMemory.AlignedFree(_floorEndPtr);
+        NativeMemory.AlignedFree(_wallStartPtr);
+        NativeMemory.AlignedFree(_wallEndPtr);
     }
 
     [Benchmark(Baseline = true)]
@@ -55,19 +55,19 @@ public unsafe class ClampLoadAlignedVsNonTemporal
 
         for (int i = 0; i < Width; i += Vector<int>.Count)
         {
-            Vector<int> ceilingStartV = Vector.LoadAligned(&ceilingStartPtr[i]);
-            Vector<int> floorEndV = Vector.LoadAligned(&floorEndPtr[i]);
+            Vector<int> ceilingStartV = Vector.LoadAligned(&_ceilingStartPtr[i]);
+            Vector<int> floorEndV = Vector.LoadAligned(&_floorEndPtr[i]);
 
             ceilingStartV = Vector.ClampNative(ceilingStartV, zero, max);
             floorEndV = Vector.ClampNative(floorEndV, zero, max);
 
-            Vector<int> wallStartV = Vector.LoadAligned(&wallStartPtr[i]);
+            Vector<int> wallStartV = Vector.LoadAligned(&_wallStartPtr[i]);
             wallStartV = Vector.ClampNative(wallStartV, ceilingStartV, floorEndV);
-            Vector.StoreAligned(wallStartV, &wallStartPtr[i]);
+            Vector.StoreAligned(wallStartV, &_wallStartPtr[i]);
 
-            Vector<int> wallEndV = Vector.LoadAligned(&wallEndPtr[i]);
+            Vector<int> wallEndV = Vector.LoadAligned(&_wallEndPtr[i]);
             wallEndV = Vector.ClampNative(wallEndV, ceilingStartV, floorEndV);
-            Vector.StoreAligned(wallEndV, &wallEndPtr[i]);
+            Vector.StoreAligned(wallEndV, &_wallEndPtr[i]);
         }
     }
 
@@ -79,19 +79,19 @@ public unsafe class ClampLoadAlignedVsNonTemporal
 
         for (int i = 0; i < Width; i += Vector<int>.Count)
         {
-            Vector<int> ceilingStartV = Vector.LoadAlignedNonTemporal(&ceilingStartPtr[i]);
-            Vector<int> floorEndV = Vector.LoadAlignedNonTemporal(&floorEndPtr[i]);
+            Vector<int> ceilingStartV = Vector.LoadAlignedNonTemporal(&_ceilingStartPtr[i]);
+            Vector<int> floorEndV = Vector.LoadAlignedNonTemporal(&_floorEndPtr[i]);
 
             ceilingStartV = Vector.ClampNative(ceilingStartV, zero, max);
             floorEndV = Vector.ClampNative(floorEndV, zero, max);
 
-            Vector<int> wallStartV = Vector.LoadAlignedNonTemporal(&wallStartPtr[i]);
+            Vector<int> wallStartV = Vector.LoadAlignedNonTemporal(&_wallStartPtr[i]);
             wallStartV = Vector.ClampNative(wallStartV, ceilingStartV, floorEndV);
-            Vector.StoreAligned(wallStartV, &wallStartPtr[i]);
+            Vector.StoreAligned(wallStartV, &_wallStartPtr[i]);
 
-            Vector<int> wallEndV = Vector.LoadAlignedNonTemporal(&wallEndPtr[i]);
+            Vector<int> wallEndV = Vector.LoadAlignedNonTemporal(&_wallEndPtr[i]);
             wallEndV = Vector.ClampNative(wallEndV, ceilingStartV, floorEndV);
-            Vector.StoreAligned(wallEndV, &wallEndPtr[i]);
+            Vector.StoreAligned(wallEndV, &_wallEndPtr[i]);
         }
     }
 }

@@ -14,7 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BuildAssetLoader\BuildAssetLoader.csproj" />
-    <ProjectReference Include="..\Engine\RenderingEngine.csproj" />
+    <ProjectReference Include="..\RenderingEngine\RenderingEngine.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,12 +1,11 @@
 // AI Assisted
-namespace DoomAssetLoader.Decorate
+namespace DoomAssetLoader.Decorate;
+
+public enum DecorateTokenType
 {
-    public enum DecorateTokenType
-    {
-        Word,
-        String,
-        Symbol,
-        EndOfLine,
-        EndOfFile
-    }
+    Word,
+    String,
+    Symbol,
+    EndOfLine,
+    EndOfFile
 }
