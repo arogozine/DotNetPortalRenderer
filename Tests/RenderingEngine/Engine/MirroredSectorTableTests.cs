@@ -3,6 +3,8 @@ using RenderingEngine.Engine;
 using RenderingEngine.MapLoader;
 using Tooling;
 using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
 namespace Tests.RenderingEngine.Engine;
@@ -12,7 +14,7 @@ public class MirroredSectorTableTests
 {
     private const int MirrorWallIndex = 0;
 
-    private static Line CreateLine(int id, Vector2 a, Vector2 b, int? sectorTo = null, bool mirror = false) => new()
+    private static LineDefinition CreateLine(int id, Vector2 a, Vector2 b, int? sectorTo = null, bool mirror = false) => new()
     {
         Id = id,
         PointA = new LineVector(id * 2, a),
@@ -26,9 +28,9 @@ public class MirroredSectorTableTests
         IsMirror = mirror
     };
 
-    private static MapSector CreateMapSector(int id, params Line[] lines)
+    private static SectorDefinition CreateMapSector(int id, params LineDefinition[] lines)
     {
-        var sector = new MapSector
+        var sector = new SectorDefinition
         {
             Id = id,
             Settings = MapSectorSettings.None,
@@ -91,8 +93,8 @@ public class MirroredSectorTableTests
         Assert.NotSame(table.Table[0], copy);
         Assert.True(copy.Id >= 2);
         Assert.Same(copy, table.Table[copy.Id]);
-        Assert.Equal(0, copy.MapSector.Mirror!.SourceSectorId);
-        Assert.NotEqual(0, copy.MapSector.MirrorViewId);
+        Assert.Equal(0, copy.Definition.Mirror!.SourceSectorId);
+        Assert.NotEqual(0, copy.Definition.MirrorViewId);
     }
 
     [Fact]
@@ -137,8 +139,8 @@ public class MirroredSectorTableTests
         RenderableSector neighborCopy = table.Table[neighborId];
 
         Assert.True(neighborId >= 2);
-        Assert.Equal(1, neighborCopy.MapSector.Mirror!.SourceSectorId);
-        Assert.Equal(copy.MapSector.MirrorViewId, neighborCopy.MapSector.MirrorViewId);
+        Assert.Equal(1, neighborCopy.Definition.Mirror!.SourceSectorId);
+        Assert.Equal(copy.Definition.MirrorViewId, neighborCopy.Definition.MirrorViewId);
 
         // the copy of the neighbor sits on the other side of the reflected doorway
         AssertClose(new Vector2(25, 5), neighborCopy.Walls[0].PointA);
@@ -181,7 +183,7 @@ public class MirroredSectorTableTests
         RenderableSector second = table.EnterNeighbor(seenMirror)!;
 
         Assert.NotSame(first, second);
-        Assert.NotEqual(first.MapSector.MirrorViewId, second.MapSector.MirrorViewId);
+        Assert.NotEqual(first.Definition.MirrorViewId, second.Definition.MirrorViewId);
 
         // reflected twice across the same line, the room is back where it started with its winding
         AssertClose(room.Walls[2].PointA, second.Walls[2].PointA);
@@ -225,7 +227,7 @@ public class MirroredSectorTableTests
         RenderableSector second = table.EnterNeighbor(first.Walls[2])!;
 
         // inside the first reflection the facing mirror is at x = 20, and reflecting across it moves the room by 20 more
-        AssertClose(new Vector2(-20, 0), Vector2.Transform(Vector2.Zero, second.MapSector.Mirror!.InverseTransform));
+        AssertClose(new Vector2(-20, 0), Vector2.Transform(Vector2.Zero, second.Definition.Mirror!.InverseTransform));
     }
 
     [Fact]
@@ -252,8 +254,8 @@ public class MirroredSectorTableTests
         RenderableSector copy = table.EnterNeighbor(room.Walls[MirrorWallIndex])!;
 
         // a single reflection undoes itself
-        AssertClose(new Vector2(4, 1), Vector2.Transform(Vector2.Transform(new Vector2(4, 1), copy.MapSector.Mirror!.InverseTransform), copy.MapSector.Mirror!.InverseTransform));
-        Assert.Equal(room.Walls[0].PointA, copy.MapSector.FlatAlignPoint);
+        AssertClose(new Vector2(4, 1), Vector2.Transform(Vector2.Transform(new Vector2(4, 1), copy.Definition.Mirror!.InverseTransform), copy.Definition.Mirror!.InverseTransform));
+        Assert.Equal(room.Walls[0].PointA, copy.Definition.FlatAlignPoint);
     }
 
     [Fact]
@@ -265,7 +267,7 @@ public class MirroredSectorTableTests
 
         var sprite = new RenderableBasicSprite
         {
-            Sprite = new Sprite
+            Sprite = new SpriteDefinition
             {
                 Id = 1,
                 SectorId = 0,

@@ -1,7 +1,8 @@
 ﻿using RenderingEngine.Engine.Renderer;
 using RenderingEngine.Engine;
 using RenderingEngine.MapLoader;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
 namespace Tests.RenderingEngine.Renderer;
@@ -46,7 +47,7 @@ public unsafe class MirrorRenderTests
         RenderingOptions = TextureRenderingOptions.None
     };
 
-    private static Line Wall(int id, Vector2 a, Vector2 b, GameTextureInfo texture, bool mirror = false) => new()
+    private static LineDefinition Wall(int id, Vector2 a, Vector2 b, GameTextureInfo texture, bool mirror = false) => new()
     {
         Id = id,
         PointA = new LineVector(id * 2, a),
@@ -66,7 +67,7 @@ public unsafe class MirrorRenderTests
     /// </summary>
     private static RenderableSector[] CreateRoom(bool eastIsMirror, bool westIsMirror)
     {
-        var sector = new MapSector
+        var sector = new SectorDefinition
         {
             Id = 0,
             Settings = MapSectorSettings.None,
@@ -96,7 +97,7 @@ public unsafe class MirrorRenderTests
 
         using var renderer = new DoomRenderer(Width, Height, new AssetStore()) { Sprites = [], Sectors = sectors };
 
-        var player = new PortalPlayerSnapshot { Sector = 0, Sin = 0f, Cos = cos, X = Size / 2, Y = Size / 2, Z = 41f };
+        var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = cos, X = Size / 2, Y = Size / 2, Z = 41f };
         var frame = new uint[Width * Height];
 
         for (int i = 0; i < frames; i++)

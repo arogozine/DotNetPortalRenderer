@@ -1,6 +1,7 @@
 ﻿using RenderingEngine.Engine;
 using RenderingEngine.MapLoader;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
 namespace Tests.RenderingEngine.Engine;
@@ -12,7 +13,7 @@ public class MirroredSlopeTests
 
     private static MirroredSectorTable CreateTable(MapSectorSettings settings, float? floorSlope)
     {
-        (MapSector room, MapSector next) = MirrorTestFactory.CreateRoomPair(settings, floorSlope);
+        (SectorDefinition room, SectorDefinition next) = MirrorTestFactory.CreateRoomPair(settings, floorSlope);
 
         return new MirroredSectorTable(
             [GameRenderStateLoader.ParseMapSector(room), GameRenderStateLoader.ParseMapSector(next)],
@@ -55,7 +56,7 @@ public class MirroredSlopeTests
                 MirrorTestFactory.CreateLine(6, new Vector2(-5, 0), new Vector2(0, 0)),
                 MirrorTestFactory.CreateLine(7, new Vector2(0, 0), new Vector2(0, 5), sectorTo: 0)));
         sectors[1] = sloped;
-        PortalPlayerSnapshot player = new() { Sin = 0.6f, Cos = 0.8f, X = 1f, Y = 2f, Z = 0f };
+        PlayerFrame player = new() { Sin = 0.6f, Cos = 0.8f, X = 1f, Y = 2f, Z = 0f };
 
         WallHelper.CalculateNeighborSlopeReferences(player, sectors, sector);
 

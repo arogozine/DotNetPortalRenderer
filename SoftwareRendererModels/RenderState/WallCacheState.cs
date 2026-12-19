@@ -1,4 +1,4 @@
-namespace SoftwareRendererModels;
+namespace SoftwareRendererModels.RenderState;
 
 [Flags]
 public enum WallCacheState : byte

@@ -1,5 +1,7 @@
 using RenderingEngine.Engine;
 using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using Xunit.Abstractions;
 
@@ -78,7 +80,7 @@ public class WallBunchFuzzTests(ITestOutputHelper output)
     public void DetermineWallsToRender_RandomNonIntersectingWalls_NeverDrawsFarBeforeNear()
     {
         var rng = new Random(12345);
-        var player = new PortalPlayerSnapshot { Sin = 1f, Cos = 0f, X = 0f, Y = 0f, Z = 0f };
+        var player = new PlayerFrame { Sin = 1f, Cos = 0f, X = 0f, Y = 0f, Z = 0f };
         int trials = 0, violatingTrials = 0, orderDependent = 0;
         string? firstViolation = null;
 

@@ -1,4 +1,4 @@
-﻿namespace SoftwareRendererModels;
+﻿namespace SoftwareRendererModels.FixedState;
 
 public sealed class DoomTexture : GameTexture
 {

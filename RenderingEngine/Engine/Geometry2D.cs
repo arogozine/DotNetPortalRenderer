@@ -1,4 +1,5 @@
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
 namespace RenderingEngine.Engine;
@@ -88,13 +89,13 @@ internal static class Geometry2D
         return a.X == b.X || point.X <= (point.Y - a.Y) * (b.X - a.X) / (b.Y - a.Y) + a.X;
     }
 
-    public static bool IsPointInPolygon(scoped ReadOnlySpan<Line> lines, Vector2 point)
+    public static bool IsPointInPolygon(scoped ReadOnlySpan<LineDefinition> lines, Vector2 point)
     {
         bool inside = false;
 
         for (int i = 0; i < lines.Length; i++)
         {
-            Line wall = lines[i];
+            LineDefinition wall = lines[i];
 
             inside ^= CrossesRay(wall.PointA, wall.PointB, point);
         }

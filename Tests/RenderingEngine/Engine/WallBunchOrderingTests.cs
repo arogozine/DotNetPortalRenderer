@@ -1,5 +1,7 @@
 using RenderingEngine.Engine;
 using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
 namespace Tests.RenderingEngine.Engine;
@@ -32,7 +34,7 @@ public class WallBunchOrderingTests
         entry.Initialize(sector);
 
         RenderableWall[] ordered = WallTestFactory.CreateHelper()
-            .DetermineWallsToRender(sector, [], entry, new PortalPlayerSnapshot { Sin = 1f, Cos = 0f, X = 0f, Y = 0f, Z = 0f }, frame: 1)
+            .DetermineWallsToRender(sector, [], entry, new PlayerFrame { Sin = 1f, Cos = 0f, X = 0f, Y = 0f, Z = 0f }, frame: 1)
             .ToArray();
 
         int nearIndex = IndexOf(ordered, near);

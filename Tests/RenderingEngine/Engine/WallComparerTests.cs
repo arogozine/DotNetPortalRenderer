@@ -6,7 +6,7 @@ namespace Tests.RenderingEngine.Engine;
 // AI Assisted
 public class WallComparerTests
 {
-    private static SoftwareRendererModels.RenderableWall Wall(float x1, float y1, float x2, float y2) =>
+    private static SoftwareRendererModels.RenderState.RenderableWall Wall(float x1, float y1, float x2, float y2) =>
         WallTestFactory.Rotate(WallTestFactory.CreateWall(WallTestFactory.CreateSector(), 0, new Vector2(x1, y1), new Vector2(x2, y2)));
 
     [Fact]
@@ -82,7 +82,7 @@ public class WallComparerTests
         (float sin, float cos) = MathF.SinCos(2.8755283f);
         var sector = WallTestFactory.CreateSector();
 
-        SoftwareRendererModels.RenderableWall Rotated(Vector2 a, Vector2 b)
+        SoftwareRendererModels.RenderState.RenderableWall Rotated(Vector2 a, Vector2 b)
         {
             var wall = WallTestFactory.CreateWall(sector, 0, a, b);
             wall.R1 = a;

@@ -1,6 +1,8 @@
 using RenderingEngine.Engine;
 using RenderingEngine.MapLoader;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.GameState;
 using System.Diagnostics;
 
 namespace RenderingEngine;
@@ -10,11 +12,11 @@ namespace RenderingEngine;
 /// </summary>
 public sealed class GameSession
 {
-    private readonly PortalPlayerSnapshot _playerSnapshot = new();
+    private readonly PlayerFrame _playerSnapshot = new();
     private readonly long _animationStartTimestamp = Stopwatch.GetTimestamp();
 
     public RenderableMap Map { get; }
-    public PlayerLocation Player { get; }
+    public PlayerState Player { get; }
     public GameResourceType ResourceType { get; }
     public AssetStore Assets { get; }
 
@@ -36,7 +38,7 @@ public sealed class GameSession
     /// <summary>
     /// The player as the renderer sees it. The same instance is refilled by every call.
     /// </summary>
-    internal PortalPlayerSnapshot CaptureSnapshot()
+    internal PlayerFrame CaptureSnapshot()
     {
         (float x, float y, float z) = Player.Where;
         (float sin, float cos) = MathF.SinCos(Player.Angle);

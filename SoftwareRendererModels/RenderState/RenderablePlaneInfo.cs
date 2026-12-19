@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
 
-namespace SoftwareRendererModels;
+namespace SoftwareRendererModels.RenderState;
 
 [DebuggerDisplay("WallStartY = {WallStartY}, WallEndY = {WallEndY}")]
 public readonly ref struct RenderablePlaneInfo

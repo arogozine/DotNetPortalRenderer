@@ -1,5 +1,5 @@
 ﻿using RenderingEngine.Engine;
-using SoftwareRendererModels;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
 namespace Tests.RenderingEngine.Engine;

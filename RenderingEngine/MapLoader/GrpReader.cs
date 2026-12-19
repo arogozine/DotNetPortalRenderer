@@ -3,13 +3,13 @@ using BuildAssetLoader.Map;
 using BuildAssetLoader.Texture;
 using RenderingEngine.Engine;
 using Tooling;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 
 namespace RenderingEngine.MapLoader;
 
 internal static class GrpReader
 {
-    public static Map LoadBuildMap(GrpFile grp, string mapName, Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames, AssetStore assets)
+    public static MapDefinition LoadBuildMap(GrpFile grp, string mapName, Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames, AssetStore assets)
     {
         var maps = BuildFileParser.ExtractMapFiles(grp);
 

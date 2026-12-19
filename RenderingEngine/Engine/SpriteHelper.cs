@@ -1,6 +1,7 @@
 ﻿using RenderingEngine.Memory;
 using Tooling;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using static RenderingEngine.Engine.WallProjection;
 
@@ -29,7 +30,7 @@ internal sealed class SpriteHelper
         _context = context;
     }
 
-    public Span<RenderableSprite> GetSpritesForPlayer(PortalPlayerSnapshot player, Span<RenderableSprite> sprites,
+    public Span<RenderableSprite> GetSpritesForPlayer(PlayerFrame player, Span<RenderableSprite> sprites,
         RenderableSector[] sectors)
     {
         Span<RenderableSprite> rotatedSprites = RotateSprites(sprites, player);
@@ -40,7 +41,7 @@ internal sealed class SpriteHelper
     /// <summary>
     /// AI Assisted: copies the sprites that stand in the sectors seen through <paramref name="view"/> and moves the copies into the view
     /// </summary>
-    public global::Tooling.ArraySegment<RenderableSprite> GetMirroredSprites(PortalPlayerSnapshot player, Span<RenderableSprite> sprites,
+    public global::Tooling.ArraySegment<RenderableSprite> GetMirroredSprites(PlayerFrame player, Span<RenderableSprite> sprites,
         RenderableSector[] sectors, MirrorView view, IReadOnlySet<int> viewSectorIds)
     {
         if (viewSectorIds.Count == 0)
@@ -67,7 +68,7 @@ internal sealed class SpriteHelper
         return mirrored.Slice(0, rotatedSprites.Length);
     }
 
-    private Span<RenderableSprite> GetSpritesForPlayerShared(PortalPlayerSnapshot player, Span<RenderableSprite> rotatedSprites,
+    private Span<RenderableSprite> GetSpritesForPlayerShared(PlayerFrame player, Span<RenderableSprite> rotatedSprites,
         RenderableSector[] sectors)
     {
         rotatedSprites = FilterOutSpritesBehindPlayer(rotatedSprites);
@@ -395,7 +396,7 @@ internal sealed class SpriteHelper
     /// AI Assisted: a copy of <paramref name="s"/> moved into <paramref name="view"/> and rotated relative to the player.
     /// The copies come from object pools.
     /// </summary>
-    public RenderableSprite CreateMirroredCopy(RenderableSprite s, PortalPlayerSnapshot player, MirrorView view)
+    public RenderableSprite CreateMirroredCopy(RenderableSprite s, PlayerFrame player, MirrorView view)
     {
         float pSin = player.Sin;
         float pCos = player.Cos;
@@ -459,7 +460,7 @@ internal sealed class SpriteHelper
 
     private RenderableSprite[] _rotatedSprites = new RenderableSprite[32];
 
-    public Span<RenderableSprite> RotateSprites(scoped ReadOnlySpan<RenderableSprite> sprites, PortalPlayerSnapshot player)
+    public Span<RenderableSprite> RotateSprites(scoped ReadOnlySpan<RenderableSprite> sprites, PlayerFrame player)
     {
         if (_rotatedSprites.Length < sprites.Length)
         {
@@ -543,9 +544,9 @@ internal sealed class SpriteHelper
     }
 
     // AI Assisted
-    private static void DetermineAngle(RenderableSprite s, PortalPlayerSnapshot player)
+    private static void DetermineAngle(RenderableSprite s, PlayerFrame player)
     {
-        Sprite sprite = s.Sprite;
+        SpriteDefinition sprite = s.Sprite;
 
         if (sprite.AnimationAngle is not { AnimationToAngleToTexture.Length: > 0 } animation)
         {

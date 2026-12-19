@@ -1,7 +1,8 @@
 using RenderingEngine.Engine.Renderer;
 using RenderingEngine.Engine;
 using RenderingEngine.MapLoader;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
 namespace Tests.RenderingEngine.Renderer;
@@ -29,7 +30,7 @@ public unsafe class ParallelRenderTests
         RenderingOptions = TextureRenderingOptions.None
     };
 
-    private static Line Wall(int id, Vector2 a, Vector2 b, BGRA color, int? neighbor = null) => new()
+    private static LineDefinition Wall(int id, Vector2 a, Vector2 b, BGRA color, int? neighbor = null) => new()
     {
         Id = id,
         PointA = new LineVector(id * 2, a),
@@ -42,9 +43,9 @@ public unsafe class ParallelRenderTests
         LowerShade = Lit
     };
 
-    private static MapSector Sector(int id, BGRA floor, params Line[] walls)
+    private static SectorDefinition Sector(int id, BGRA floor, params LineDefinition[] walls)
     {
-        var sector = new MapSector
+        var sector = new SectorDefinition
         {
             Id = id,
             Settings = MapSectorSettings.None,
@@ -56,7 +57,7 @@ public unsafe class ParallelRenderTests
             CeilingShade = Lit
         };
 
-        foreach (Line wall in walls)
+        foreach (LineDefinition wall in walls)
         {
             sector.Walls.Add(wall);
         }
@@ -69,20 +70,20 @@ public unsafe class ParallelRenderTests
     /// </summary>
     private static RenderableSector[] CreateHallWithTwoRooms()
     {
-        MapSector hall = Sector(0, BGRA.Green,
+        SectorDefinition hall = Sector(0, BGRA.Green,
             Wall(0, new Vector2(256, 256), new Vector2(256, 128), BGRA.White, neighbor: 2),
             Wall(1, new Vector2(256, 128), new Vector2(256, 0), BGRA.White, neighbor: 1),
             Wall(2, new Vector2(256, 0), new Vector2(0, 0), BGRA.Yellow),
             Wall(3, new Vector2(0, 0), new Vector2(0, 256), BGRA.Yellow),
             Wall(4, new Vector2(0, 256), new Vector2(256, 256), BGRA.Yellow));
 
-        MapSector lowerRoom = Sector(1, BGRA.Green,
+        SectorDefinition lowerRoom = Sector(1, BGRA.Green,
             Wall(5, new Vector2(512, 128), new Vector2(512, 0), Cyan),
             Wall(6, new Vector2(512, 0), new Vector2(256, 0), BGRA.Yellow),
             Wall(7, new Vector2(256, 0), new Vector2(256, 128), BGRA.White, neighbor: 0),
             Wall(8, new Vector2(256, 128), new Vector2(512, 128), BGRA.Yellow));
 
-        MapSector upperRoom = Sector(2, BGRA.Green,
+        SectorDefinition upperRoom = Sector(2, BGRA.Green,
             Wall(9, new Vector2(512, 256), new Vector2(512, 128), Orange),
             Wall(10, new Vector2(512, 128), new Vector2(256, 128), BGRA.Yellow),
             Wall(11, new Vector2(256, 128), new Vector2(256, 256), BGRA.White, neighbor: 0),
@@ -103,7 +104,7 @@ public unsafe class ParallelRenderTests
     {
         using var renderer = new DoomRenderer(Width, Height, new AssetStore()) { Sprites = [], Sectors = CreateHallWithTwoRooms() };
 
-        var player = new PortalPlayerSnapshot { Sector = 0, Sin = 0f, Cos = 1f, X = 64f, Y = 128f, Z = 41f };
+        var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = 64f, Y = 128f, Z = 41f };
         var rendered = new List<uint[]>(frames);
 
         for (int i = 0; i < frames; i++)
@@ -124,7 +125,7 @@ public unsafe class ParallelRenderTests
     {
         RenderableSector[] sectors = CreateHallWithTwoRooms();
         using var renderer = new DoomRenderer(Width, Height, new AssetStore()) { Sprites = [], Sectors = sectors };
-        var player = new PortalPlayerSnapshot { Sector = 0, Sin = 0f, Cos = 1f, X = 64f, Y = 128f, Z = 41f };
+        var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = 64f, Y = 128f, Z = 41f };
 
         uint[] expected = new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray();
 

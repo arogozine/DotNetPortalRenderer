@@ -1,4 +1,6 @@
-﻿namespace SoftwareRendererModels;
+﻿using SoftwareRendererModels.FixedState;
+
+namespace SoftwareRendererModels.RenderState;
 
 public sealed class RenderableWallSprite : RenderableSprite, IWallLike
 {

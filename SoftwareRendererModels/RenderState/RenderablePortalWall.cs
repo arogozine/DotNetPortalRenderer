@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 
-namespace SoftwareRendererModels;
+namespace SoftwareRendererModels.RenderState;
 
 [DebuggerDisplay("Id = {Id}, XLeft = {XLeft}, XRight = {XRight}")]
 public sealed class RenderablePortalWall

@@ -1,9 +1,9 @@
 ﻿using System.Diagnostics;
 
-namespace SoftwareRendererModels;
+namespace SoftwareRendererModels.FixedState;
 
 [DebuggerDisplay("Id = {Id}, SectorTo = {SectorTo}")]
-public sealed class Line
+public sealed class LineDefinition
 {
     public required int Id { get; init; }
     public required LineVector PointA { get; init; }

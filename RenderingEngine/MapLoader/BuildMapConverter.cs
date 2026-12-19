@@ -1,6 +1,7 @@
 ﻿using BuildAssetLoader.Map;
 using RenderingEngine.Engine;
 using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 using System.Numerics;
 
 namespace RenderingEngine.MapLoader;
@@ -89,7 +90,7 @@ internal static class BuildMapConverter
         return options;
     }
 
-    internal static Map ExtractBuildMap(MapFile mapFile, Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames, AssetStore assets)
+    internal static MapDefinition ExtractBuildMap(MapFile mapFile, Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames, AssetStore assets)
     {
         StartingPosition startingPosition = mapFile.StartingPosition;
         Span<SectorType> grpSectors = mapFile.Sectors;
@@ -98,13 +99,13 @@ internal static class BuildMapConverter
 
         int ij = 0;
 
-        var sectors = new List<MapSector>(grpSectors.Length);
+        var sectors = new List<SectorDefinition>(grpSectors.Length);
 
         for (int i = 0; i < grpSectors.Length; i++)
         {
             ref SectorType sector = ref grpSectors[i];
 
-            MapSector mapSector = ParseSectorType(i, in sector, assets);
+            SectorDefinition mapSector = ParseSectorType(i, in sector, assets);
 
             int wallStart = sector.WallPtr;
             int wallEnd = wallStart + sector.WallNum;
@@ -122,7 +123,7 @@ internal static class BuildMapConverter
                     nextWall = ref walls[wall.NextWall];
                 }
 
-                var line = new Line
+                var line = new LineDefinition
                 {
                     Id = ij,
                     PointA = new LineVector(j, GetPoint(in wall)),
@@ -149,9 +150,9 @@ internal static class BuildMapConverter
         BuildSkyPass.DetermineSkyboxWalls(sectors, assets);
         BuildSkyPass.GenerateSpecialSkyboxTextures(sectors, assets);
 
-        return new Map
+        return new MapDefinition
         {
-            Player = new PlayerStart
+            Player = new PlayerStartDefinition
             {
                 ViewAngle = DetermineAngleInRadians(startingPosition.Angle),
                 Where = (DetermineXLocation(startingPosition.PosX), DetermineYLocation(startingPosition.PosY), DetermineZLocation(startingPosition.PosZ)),
@@ -171,7 +172,7 @@ internal static class BuildMapConverter
         return new Vector2(x, y);
     }
 
-    internal static MapSector ParseSectorType(int index, in SectorType sector, AssetStore assets)
+    internal static SectorDefinition ParseSectorType(int index, in SectorType sector, AssetStore assets)
     {
         int ceiling = DetermineZLocation(sector.CeilingZ);
         int floor = DetermineZLocation(sector.FloorZ);
@@ -204,7 +205,7 @@ internal static class BuildMapConverter
             settings |= MapSectorSettings.RotateFloor;
         }
 
-        return new MapSector()
+        return new SectorDefinition()
         {
             Id = index,
             Settings = settings,

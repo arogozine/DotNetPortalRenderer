@@ -1,6 +1,6 @@
 ﻿using System.Numerics;
 
-namespace SoftwareRendererModels;
+namespace SoftwareRendererModels.RenderState;
 
 public interface IWallLike
 {

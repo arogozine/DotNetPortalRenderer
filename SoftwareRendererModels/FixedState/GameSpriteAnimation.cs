@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
 
-namespace SoftwareRendererModels;
+namespace SoftwareRendererModels.FixedState;
 
 [DebuggerDisplay("Animations = {AnimationToAngleToTexture.Length}")]
 public sealed class GameSpriteAnimation

@@ -1,4 +1,5 @@
-using SoftwareRendererModels;
+using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.GameState;
 
 namespace RenderingEngine.Engine;
 
@@ -13,7 +14,7 @@ internal static class PlayerController
     /// <summary>
     /// Applies one tick of input. <paramref name="scale"/> is the length of the tick in 1/60 of a second.
     /// </summary>
-    public static void Apply(in PlayerInput input, PlayerLocation player, RenderableMap map, float scale)
+    public static void Apply(in PlayerInput input, PlayerState player, RenderableMap map, float scale)
     {
         float step = scale * (input.Run ? RunMultiplier : 1f);
 
@@ -38,14 +39,14 @@ internal static class PlayerController
         }
     }
 
-    private static void Turn(PlayerLocation player, RenderableMap map, float angle)
+    private static void Turn(PlayerState player, RenderableMap map, float angle)
     {
         player.Angle = MathFormulas.ClampAngle(player.Angle + angle);
 
         PlayerMovement.MovePlayer(player, map, 0, 0);
     }
 
-    private static void Move(PlayerLocation player, RenderableMap map, float acceleration)
+    private static void Move(PlayerState player, RenderableMap map, float acceleration)
     {
         (float sin, float cos) = MathF.SinCos(player.Angle);
 

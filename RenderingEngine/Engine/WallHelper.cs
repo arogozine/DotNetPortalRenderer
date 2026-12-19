@@ -1,5 +1,6 @@
 ﻿using RenderingEngine.Memory;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using System.Runtime.Intrinsics;
 using static RenderingEngine.Engine.SharedHelpers;
@@ -39,7 +40,7 @@ internal sealed class WallHelper
         this._visibility = new bool[width];
     }
 
-    public Span<RenderableWall> DetermineWallsToRender(RenderableSector sector, ReadOnlySpan<RenderableWall> portalWallsToOcclude, NeighborsToRender sectorInfo, PortalPlayerSnapshot player, int frame)
+    public Span<RenderableWall> DetermineWallsToRender(RenderableSector sector, ReadOnlySpan<RenderableWall> portalWallsToOcclude, NeighborsToRender sectorInfo, PlayerFrame player, int frame)
     {
         Span<RenderableWall> rotatedWalls = CalculateRotatedWallsRelativeToPlayer(sector, player, frame);
 
@@ -51,7 +52,7 @@ internal sealed class WallHelper
         {
             RenderableWall parent = portalWallsToOcclude[i];
 
-            if (parent.Sector.MapSector.MirrorViewId == sector.MapSector.MirrorViewId || (i == portalWallsToOcclude.Length - 1 && parent.IsMirror))
+            if (parent.Sector.Definition.MirrorViewId == sector.Definition.MirrorViewId || (i == portalWallsToOcclude.Length - 1 && parent.IsMirror))
             {
                 rotatedWalls = FilterParentPortalWall(rotatedWalls, parent);
             }
@@ -128,7 +129,7 @@ internal sealed class WallHelper
         return orderedWalls[..j];
     }
 
-    public Span<RenderableWall> CalculateRotatedWallsRelativeToPlayer(RenderableSector sector, PortalPlayerSnapshot player, int frame)
+    public Span<RenderableWall> CalculateRotatedWallsRelativeToPlayer(RenderableSector sector, PlayerFrame player, int frame)
     {
         Span<RenderableWall> rotatedWalls = RotateSectorWallsRelativeToPlayer(sector, player, frame);
 
@@ -139,7 +140,7 @@ internal sealed class WallHelper
         return rotatedWalls;
     }
 
-    public Span<RenderableWall> RotateSectorWallsRelativeToPlayer(RenderableSector sector, PortalPlayerSnapshot player, int frame)
+    public Span<RenderableWall> RotateSectorWallsRelativeToPlayer(RenderableSector sector, PlayerFrame player, int frame)
     {
         ReadOnlySpan<RenderableWall> walls = sector.Walls;
         Span<RenderableWall> rotatedWalls = _context.RotatedWallArrayPool.Request(walls.Length);
@@ -182,7 +183,7 @@ internal sealed class WallHelper
     /// reference line in the space this sector renders in
     /// The slope math reads these copies instead of the neighbor's own rotated walls.
     /// </summary>
-    public static void CalculateNeighborSlopeReferences(PortalPlayerSnapshot player,
+    public static void CalculateNeighborSlopeReferences(PlayerFrame player,
         ReadOnlySpan<RenderableSector> sectors,
         RenderableSector sector)
     {
@@ -452,7 +453,7 @@ internal sealed class WallHelper
         return walls[..j];
     }
 
-    public void CalculateWallPlanes(scoped ReadOnlySpan<RenderableWall> walls, PortalPlayerSnapshot player, int frame)
+    public void CalculateWallPlanes(scoped ReadOnlySpan<RenderableWall> walls, PlayerFrame player, int frame)
     {
         float pz = player.Z;
         float yaw = player.Yaw;

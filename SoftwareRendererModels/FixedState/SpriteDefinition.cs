@@ -1,10 +1,10 @@
 ﻿using System.Diagnostics;
 using System.Numerics;
 
-namespace SoftwareRendererModels;
+namespace SoftwareRendererModels.FixedState;
 
 [DebuggerDisplay("Id = {Id}, Texture = {Texture.Name}")]
-public class Sprite
+public class SpriteDefinition
 {
     public required int Id { get; init; }
     public int SectorId { get; set; }

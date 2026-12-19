@@ -1,6 +1,7 @@
 ﻿using RenderingEngine.Memory;
 using Tooling;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using System.Runtime.Intrinsics;
 
@@ -17,7 +18,7 @@ internal partial class PortalRenderer
     private Vector<float> _pCosV;
 
     [SkipLocalsInit]
-    private void InitializeSharedVectors(PortalPlayerSnapshot player)
+    private void InitializeSharedVectors(PlayerFrame player)
     {
         float px = player.X;
         float py = player.Y;
@@ -46,7 +47,7 @@ internal partial class PortalRenderer
 
     [SkipLocalsInit]
     private unsafe void RenderCeilingVector(
-        PortalPlayerSnapshot player,
+        PlayerFrame player,
         RenderableSector sector,
         int sectorFromX, int sectorToX,
         bool temp1)
@@ -84,7 +85,7 @@ internal partial class PortalRenderer
             rSinV = Vector.Create(rSin);
             rCosV = Vector.Create(rCos);
 
-            (float aX, float aY) = sector.MapSector.FlatAlignPoint ?? sector.Walls[0].PointA; // AI Assisted: mirrored copies align to the real sector's point
+            (float aX, float aY) = sector.Definition.FlatAlignPoint ?? sector.Walls[0].PointA; // AI Assisted: mirrored copies align to the real sector's point
 
             alignXV = Vector.Create(aX);
             alignYV = Vector.Create(aY);
@@ -148,7 +149,7 @@ internal partial class PortalRenderer
 
     [SkipLocalsInit]
     public unsafe void RenderFloorVector(
-        PortalPlayerSnapshot player,
+        PlayerFrame player,
         RenderableSector sector,
         int sectorFromX, int sectorToX,
         bool temp1)
@@ -173,7 +174,7 @@ internal partial class PortalRenderer
         int textureHeightMask = floorTexture.Height - 1;
         int textureWidthMask = floorTexture.Width - 1;
 
-        (float x1, float y1) = sector.MapSector.FlatAlignPoint ?? sector.Walls[0].PointA; // AI Assisted: mirrored copies align to the real sector's point
+        (float x1, float y1) = sector.Definition.FlatAlignPoint ?? sector.Walls[0].PointA; // AI Assisted: mirrored copies align to the real sector's point
 
         (float xOffset, float yOffset, XyOpts xyOpts) = DetermineOffsets(floorTexture);
 
@@ -294,7 +295,7 @@ internal partial class PortalRenderer
         Vector<float> pzV = this._pzV;
 
         // AI Assisted: textures are sampled in real map coordinates, so a mirrored view maps its coordinates back
-        MirrorInfo? mirror = sector.MapSector.Mirror;
+        MirrorInfo? mirror = sector.Definition.Mirror;
         bool mirrored = mirror is not null;
         Matrix3x2 back = mirror?.InverseTransform ?? Matrix3x2.Identity;
         Vector<float> backM11V = Vector.Create(back.M11);

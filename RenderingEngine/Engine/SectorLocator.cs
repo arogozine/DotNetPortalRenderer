@@ -1,4 +1,5 @@
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using Tooling;
 
@@ -16,7 +17,7 @@ internal static class SectorLocator
     /// <summary>
     /// The first sector, in map order, that contains <paramref name="point"/>
     /// </summary>
-    public static int? FindFirst(ReadOnlySpan<MapSector> sectors, Vector2 point)
+    public static int? FindFirst(ReadOnlySpan<SectorDefinition> sectors, Vector2 point)
     {
         for (int i = 0; i < sectors.Length; i++)
         {

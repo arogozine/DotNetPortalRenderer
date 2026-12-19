@@ -1,6 +1,7 @@
-﻿using System.Numerics;
+﻿using SoftwareRendererModels.FixedState;
+using System.Numerics;
 
-namespace SoftwareRendererModels;
+namespace SoftwareRendererModels.RenderState;
 
 public sealed class RenderableFloorSprite : RenderableSprite
 {

@@ -1,9 +1,9 @@
 ﻿using System.Diagnostics;
 
-namespace SoftwareRendererModels;
+namespace SoftwareRendererModels.FixedState;
 
 [DebuggerDisplay("Sector = {Sector}")]
-public sealed class PlayerStart
+public sealed class PlayerStartDefinition
 {
     public required XyzTuple Where { get; init; }
     public required float ViewAngle { get; init; }

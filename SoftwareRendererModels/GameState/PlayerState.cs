@@ -1,9 +1,9 @@
 ﻿using System.Diagnostics;
 
-namespace SoftwareRendererModels;
+namespace SoftwareRendererModels.GameState;
 
 [DebuggerDisplay("Sector = {Sector}")]
-public class PlayerLocation
+public class PlayerState
 {
     public XyzTuple Where { get; set; }
     public XyzTuple Velocity { get; set; }

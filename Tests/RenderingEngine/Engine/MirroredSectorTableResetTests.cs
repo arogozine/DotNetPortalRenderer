@@ -1,6 +1,7 @@
 ﻿using RenderingEngine.Engine;
 using RenderingEngine.MapLoader;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 
 namespace Tests.RenderingEngine.Engine;
 
@@ -9,7 +10,7 @@ public class MirroredSectorTableResetTests
 {
     private static MirroredSectorTable CreateTable(int capacity)
     {
-        (MapSector room, MapSector next) = MirrorTestFactory.CreateRoomPair();
+        (SectorDefinition room, SectorDefinition next) = MirrorTestFactory.CreateRoomPair();
 
         return new MirroredSectorTable(
             [GameRenderStateLoader.ParseMapSector(room), GameRenderStateLoader.ParseMapSector(next)],
@@ -43,7 +44,7 @@ public class MirroredSectorTableResetTests
 
         Assert.Single(table.FrameViews);
         Assert.NotSame(before, table.FrameViews[0]);
-        Assert.Equal(before.Id, copy.MapSector.Mirror!.ViewId);
+        Assert.Equal(before.Id, copy.Definition.Mirror!.ViewId);
     }
 
     [Fact]
@@ -59,7 +60,7 @@ public class MirroredSectorTableResetTests
         // the doorway of the rebuilt copy leads to the rebuilt copy of the next room
         int neighborSlot = copy.Walls[2].Neighbor!.Value;
         Assert.Same(table.Table[neighborSlot], table.EnterNeighbor(copy.Walls[2]));
-        Assert.Equal(1, table.Table[neighborSlot]!.MapSector.Mirror!.SourceSectorId);
+        Assert.Equal(1, table.Table[neighborSlot]!.Definition.Mirror!.SourceSectorId);
     }
 
     [Fact]

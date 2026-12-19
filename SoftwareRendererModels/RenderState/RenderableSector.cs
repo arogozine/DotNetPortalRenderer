@@ -1,23 +1,24 @@
-﻿using System.Diagnostics;
+﻿using SoftwareRendererModels.FixedState;
+using System.Diagnostics;
 
-namespace SoftwareRendererModels;
+namespace SoftwareRendererModels.RenderState;
 
 [DebuggerDisplay("Id = {Id}")]
 public sealed class RenderableSector
 {
-    public required MapSector MapSector { get; init; }
+    public required SectorDefinition Definition { get; init; }
     public required RenderableWall[] Walls { get; init; }
 
-    public int Id => MapSector.Id;
-    public GameTextureInfo FloorTexture => MapSector.FloorTexture;
-    public GameTextureInfo CeilingTexture => MapSector.CeilingTexture;
-    public MapSectorSettings Settings => MapSector.Settings;
-    public int Floor => MapSector.Floor;
-    public int Ceiling => MapSector.Ceiling;
-    public short FloorShade => MapSector.FloorShade;
-    public short CeilingShade => MapSector.CeilingShade;
-    public float? RotationFloor => MapSector.RotationFloor;
-    public float? RotationCeiling => MapSector.RotationCeiling;
-    public float? CeilingSlope => MapSector.CeilingSlope;
-    public float? FloorSlope => MapSector.FloorSlope;
+    public int Id => Definition.Id;
+    public GameTextureInfo FloorTexture => Definition.FloorTexture;
+    public GameTextureInfo CeilingTexture => Definition.CeilingTexture;
+    public MapSectorSettings Settings => Definition.Settings;
+    public int Floor => Definition.Floor;
+    public int Ceiling => Definition.Ceiling;
+    public short FloorShade => Definition.FloorShade;
+    public short CeilingShade => Definition.CeilingShade;
+    public float? RotationFloor => Definition.RotationFloor;
+    public float? RotationCeiling => Definition.RotationCeiling;
+    public float? CeilingSlope => Definition.CeilingSlope;
+    public float? FloorSlope => Definition.FloorSlope;
 }

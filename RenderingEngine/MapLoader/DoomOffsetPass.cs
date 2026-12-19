@@ -1,5 +1,6 @@
 ﻿using RenderingEngine.Engine;
 using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 
 namespace RenderingEngine.MapLoader;
 
@@ -9,13 +10,13 @@ internal static class DoomOffsetPass
     // these can be positive, negative, and crazy big too
     // we want to normalize them to [0, texture size - 1]
 
-    internal static void RecalculateOffsets(List<MapSector> sectorList, AssetStore assets)
+    internal static void RecalculateOffsets(List<SectorDefinition> sectorList, AssetStore assets)
     {
-        Span<MapSector> sectors = CollectionsMarshal.AsSpan(sectorList);
+        Span<SectorDefinition> sectors = CollectionsMarshal.AsSpan(sectorList);
 
-        foreach (MapSector sector in sectors)
+        foreach (SectorDefinition sector in sectors)
         {
-            foreach (Line line in sector.Walls)
+            foreach (LineDefinition line in sector.Walls)
             {
                 GameTextureInfo? middleTextureInfo = line.MiddleTexture;
 
@@ -23,7 +24,7 @@ internal static class DoomOffsetPass
                 {
                     int sectorHeight = sector.Ceiling - sector.Floor;
 
-                    MapSector neighborSector = sectors[sectorTo];
+                    SectorDefinition neighborSector = sectors[sectorTo];
                     int floorOffset = neighborSector.Floor - sector.Floor;
                     int ceilOffset = neighborSector.Ceiling - sector.Ceiling;
 
@@ -121,7 +122,7 @@ internal static class DoomOffsetPass
     }
 
     private static int DetermineTextureYOffset(
-        MapSector sector,
+        SectorDefinition sector,
         GameTextureInfo textureInfo,
         GameTexture wallTexture)
     {

@@ -1,17 +1,17 @@
 ﻿using RenderingEngine.Engine;
 using SkiaSharp;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 using System.Numerics;
 
 namespace RenderingEngine.MapLoader;
 
 internal static class Precalculations
 {
-    public static void PrecalculateWallSprites(scoped ReadOnlySpan<Sprite> sprites)
+    public static void PrecalculateWallSprites(scoped ReadOnlySpan<SpriteDefinition> sprites)
     {
         for (int i = 0; i < sprites.Length; i++)
         {
-            Sprite sprite = sprites[i];
+            SpriteDefinition sprite = sprites[i];
             GameTextureInfo texture = sprite.Texture;
 
             (float width, float height) = texture.GetScaledDimensions();

@@ -2,6 +2,7 @@
 using DoomAssetLoader.Wad;
 using RenderingEngine.Engine;
 using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 
 namespace RenderingEngine.MapLoader;
 
@@ -25,7 +26,7 @@ internal static class WadReader
         return loader.LoadWad();
     }
 
-    public static Map LoadDoomMap(WadFile wad, string mapName, AssetStore assets)
+    public static MapDefinition LoadDoomMap(WadFile wad, string mapName, AssetStore assets)
     {
         if (wad.GetMapLump(mapName, LumpType.TextMap) is { } textMap)
         {

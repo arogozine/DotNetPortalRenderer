@@ -1,7 +1,9 @@
 using RenderingEngine;
 using RenderingEngine.Engine;
 using RenderingEngine.MapLoader;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.GameState;
 using System.Numerics;
 
 namespace Tests.RenderingEngine.Engine;
@@ -23,7 +25,7 @@ public class PlayerControllerTests
             Palette = 0,
             RenderingOptions = TextureRenderingOptions.None
         };
-        var sector = new MapSector
+        var sector = new SectorDefinition
         {
             Id = 0,
             Settings = MapSectorSettings.None,
@@ -37,7 +39,7 @@ public class PlayerControllerTests
 
         for (int i = 0; i < corners.Length; i++)
         {
-            sector.Walls.Add(new Line
+            sector.Walls.Add(new LineDefinition
             {
                 Id = i,
                 PointA = new LineVector(i, corners[i]),
@@ -54,9 +56,9 @@ public class PlayerControllerTests
         return new RenderableMap([GameRenderStateLoader.ParseMapSector(sector)], []);
     }
 
-    private static PlayerLocation Apply(PlayerInput input, float x = 500f)
+    private static PlayerState Apply(PlayerInput input, float x = 500f)
     {
-        var player = new PlayerLocation { Where = (x, 500f, 41f), Angle = 0f, Sector = 0 };
+        var player = new PlayerState { Where = (x, 500f, 41f), Angle = 0f, Sector = 0 };
 
         PlayerController.Apply(input, player, CreateSquareRoom(), 1f);
 
@@ -70,7 +72,7 @@ public class PlayerControllerTests
     [InlineData(false, false, false, 500f)]
     public void Apply_Movement_MovesAlongTheViewAngle(bool forward, bool backward, bool run, float expectedX)
     {
-        PlayerLocation player = Apply(new PlayerInput { Forward = forward, Backward = backward, Run = run });
+        PlayerState player = Apply(new PlayerInput { Forward = forward, Backward = backward, Run = run });
 
         Assert.Equal(expectedX, player.Where.X, 0.001f);
         Assert.Equal(500f, player.Where.Y, 0.001f);
@@ -89,7 +91,7 @@ public class PlayerControllerTests
     [Fact]
     public void Apply_MovingIntoAWall_StaysPut()
     {
-        PlayerLocation player = Apply(new PlayerInput { Forward = true }, x: 999f);
+        PlayerState player = Apply(new PlayerInput { Forward = true }, x: 999f);
 
         Assert.Equal(999f, player.Where.X);
     }

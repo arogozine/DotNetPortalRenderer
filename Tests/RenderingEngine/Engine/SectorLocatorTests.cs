@@ -1,6 +1,7 @@
 using RenderingEngine.Engine;
 using RenderingEngine.MapLoader;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
 namespace Tests.RenderingEngine.Engine;
@@ -8,7 +9,7 @@ namespace Tests.RenderingEngine.Engine;
 // AI Assisted
 public class SectorLocatorTests
 {
-    private static MapSector Square(int id, float left, float size, int? eastNeighbor = null)
+    private static SectorDefinition Square(int id, float left, float size, int? eastNeighbor = null)
     {
         var texture = new GameTextureInfo
         {
@@ -21,7 +22,7 @@ public class SectorLocatorTests
             Palette = 0,
             RenderingOptions = TextureRenderingOptions.None
         };
-        var sector = new MapSector
+        var sector = new SectorDefinition
         {
             Id = id,
             Settings = MapSectorSettings.None,
@@ -36,7 +37,7 @@ public class SectorLocatorTests
 
         for (int i = 0; i < corners.Length; i++)
         {
-            sector.Walls.Add(new Line
+            sector.Walls.Add(new LineDefinition
             {
                 Id = i,
                 PointA = new LineVector(i, corners[i]),
@@ -53,7 +54,7 @@ public class SectorLocatorTests
         return sector;
     }
 
-    private static RenderableSector[] Renderable(params MapSector[] sectors) =>
+    private static RenderableSector[] Renderable(params SectorDefinition[] sectors) =>
         [.. sectors.Select(GameRenderStateLoader.ParseMapSector)];
 
     [Theory]
@@ -62,7 +63,7 @@ public class SectorLocatorTests
     [InlineData(900f, null)]
     public void FindFirst_Point_ReturnsTheContainingSector(float x, int? expected)
     {
-        MapSector[] sectors = [Square(0, 100, 100), Square(1, 200, 100)];
+        SectorDefinition[] sectors = [Square(0, 100, 100), Square(1, 200, 100)];
 
         Assert.Equal(expected, SectorLocator.FindFirst(sectors, new Vector2(x, 150f)));
     }

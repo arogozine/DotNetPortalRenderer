@@ -1,12 +1,13 @@
 ﻿using RenderingEngine.Engine;
 using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 
 namespace RenderingEngine.MapLoader;
 
 [SkipLocalsInit]
 internal static class DoomSkyPass
 {
-    internal static void DetermineSkybox(List<MapSector> sectors, string mapName, AssetStore assets)
+    internal static void DetermineSkybox(List<SectorDefinition> sectors, string mapName, AssetStore assets)
     {
         var defaultTexture = new GameTextureInfo
         {
@@ -27,7 +28,7 @@ internal static class DoomSkyPass
 
         const string placeholderSkyTextureName = "F_SKY";
 
-        foreach (MapSector sector in sectors)
+        foreach (SectorDefinition sector in sectors)
         {
             bool hasSkyBox = sector.CeilingTexture.Name.StartsWith(placeholderSkyTextureName, StringComparison.OrdinalIgnoreCase);
             bool hasFloorBox = sector.FloorTexture.Name.StartsWith(placeholderSkyTextureName, StringComparison.OrdinalIgnoreCase);
@@ -45,7 +46,7 @@ internal static class DoomSkyPass
             }
         }
 
-        foreach (MapSector sector in sectors)
+        foreach (SectorDefinition sector in sectors)
         {
             bool hasSkyBox = sector.CeilingTexture.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox);
 
@@ -56,11 +57,11 @@ internal static class DoomSkyPass
 
             sector.CeilingShade = byte.MaxValue;
 
-            foreach (Line wall in sector.Walls)
+            foreach (LineDefinition wall in sector.Walls)
             {
                 if (wall.SectorTo is { } sectorId)
                 {
-                    MapSector neightbor = sectors[sectorId];
+                    SectorDefinition neightbor = sectors[sectorId];
 
                     if (neightbor.CeilingTexture.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox))
                     {
@@ -112,9 +113,9 @@ internal static class DoomSkyPass
         }
 
 
-        foreach (MapSector sector in sectors)
+        foreach (SectorDefinition sector in sectors)
         {
-            foreach (Line wall in sector.Walls)
+            foreach (LineDefinition wall in sector.Walls)
             {
                 wall.UpperTexture ??= defaultTexture;
                 if (wall.SectorTo is null)

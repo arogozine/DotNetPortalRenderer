@@ -1,7 +1,8 @@
 using RenderingEngine.Engine;
 using RenderingEngine.Memory;
 using RenderingEngine.MapLoader;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
 namespace Tests.RenderingEngine.Engine;
@@ -48,7 +49,7 @@ public class SpriteAngleSelectionTests
 
     private static RenderableBasicSprite AnimatedSprite(Vector2 location, float facing, params TextureAngle[][] frames) => new()
     {
-        Sprite = new Sprite
+        Sprite = new SpriteDefinition
         {
             Id = 1,
             Location = location,
@@ -60,17 +61,17 @@ public class SpriteAngleSelectionTests
         }
     };
 
-    private static PortalPlayerSnapshot PlayerAt(float x, float y, float animationSeconds = 0f) =>
+    private static PlayerFrame PlayerAt(float x, float y, float animationSeconds = 0f) =>
         new() { Sin = 0f, Cos = 1f, X = x, Y = y, Z = 0f, AnimationSeconds = animationSeconds };
 
-    private static void Rotate(RenderableSprite sprite, PortalPlayerSnapshot player)
+    private static void Rotate(RenderableSprite sprite, PlayerFrame player)
     {
         var helper = new SpriteHelper(WallTestFactory.Width, WallTestFactory.Height, new AssetStore(), new RenderContext());
         _ = helper.RotateSprites([sprite], player);
     }
 
     // the player stands 10 units from the sprite, at the given counter-clockwise angle from the +X axis
-    private static PortalPlayerSnapshot PlayerAround(Vector2 sprite, float degrees, float animationSeconds = 0f)
+    private static PlayerFrame PlayerAround(Vector2 sprite, float degrees, float animationSeconds = 0f)
     {
         (float sin, float cos) = MathF.SinCos(degrees * MathF.PI / 180f);
         return PlayerAt(sprite.X + 10 * cos, sprite.Y + 10 * sin, animationSeconds);

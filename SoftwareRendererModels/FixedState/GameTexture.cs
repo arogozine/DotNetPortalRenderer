@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
 
-namespace SoftwareRendererModels;
+namespace SoftwareRendererModels.FixedState;
 
 [DebuggerDisplay("Name = {Name}, {Width}x{Height}")]
 public abstract class GameTexture : IUniqueName

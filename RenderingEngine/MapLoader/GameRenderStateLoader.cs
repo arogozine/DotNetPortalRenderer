@@ -1,5 +1,7 @@
 ﻿using RenderingEngine.Engine;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.GameState;
 
 namespace RenderingEngine.MapLoader;
 
@@ -7,7 +9,7 @@ public static class GameRenderStateLoader
 {
     public static RenderableMap GenerateRenderableMap(FixedGameState fixedGameState)
     {
-        Map map = fixedGameState.Map;
+        MapDefinition map = fixedGameState.Map;
 
         RenderableSprite[] sprites = ParseSprites(map.Sprites);
         RenderableSector[] sectors = ParseMapSectors(map.Sectors);
@@ -24,14 +26,14 @@ public static class GameRenderStateLoader
         return new(sectors, sprites);
     }
 
-    public static PlayerLocation GeneratePlayerLocation(FixedGameState fixedGameState)
+    public static PlayerState GeneratePlayerLocation(FixedGameState fixedGameState)
     {
         return ParsePlayerStart(fixedGameState.Map.Player);
     }
 
-    internal static PlayerLocation ParsePlayerStart(PlayerStart playerLocation)
+    internal static PlayerState ParsePlayerStart(PlayerStartDefinition playerLocation)
     {
-        return new PlayerLocation
+        return new PlayerState
         {
             Angle = playerLocation.ViewAngle,
             Sector = playerLocation.Sector,
@@ -39,7 +41,7 @@ public static class GameRenderStateLoader
         };
     }
 
-    internal static RenderableSprite[] ParseSprites(ReadOnlySpan<Sprite> sprites)
+    internal static RenderableSprite[] ParseSprites(ReadOnlySpan<SpriteDefinition> sprites)
     {
         RenderableSprite[] renderableSprites = new RenderableSprite[sprites.Length];
 
@@ -51,7 +53,7 @@ public static class GameRenderStateLoader
         return renderableSprites;
     }
 
-    internal static RenderableSprite ParseSprite(Sprite sprite)
+    internal static RenderableSprite ParseSprite(SpriteDefinition sprite)
     {
         return sprite switch
         {
@@ -64,7 +66,7 @@ public static class GameRenderStateLoader
         };
     }
 
-    internal static RenderableSector[] ParseMapSectors(List<MapSector> mapSectors)
+    internal static RenderableSector[] ParseMapSectors(List<SectorDefinition> mapSectors)
     {
         RenderableSector[] renderableMapSectors = new RenderableSector[mapSectors.Count];
 
@@ -76,19 +78,19 @@ public static class GameRenderStateLoader
         return renderableMapSectors;
     }
 
-    internal static RenderableSector ParseMapSector(MapSector x)
+    internal static RenderableSector ParseMapSector(SectorDefinition x)
     {
         RenderableWall[] renderableWalls = new RenderableWall[x.Walls.Count];
 
         var sector = new RenderableSector
         {
-            MapSector = x,
+            Definition = x,
             Walls = renderableWalls
         };
 
         for (int i = 0; i < x.Walls.Count; i++)
         {
-            Line v = x.Walls[i];
+            LineDefinition v = x.Walls[i];
 
             renderableWalls[i] = new RenderableWall
             {

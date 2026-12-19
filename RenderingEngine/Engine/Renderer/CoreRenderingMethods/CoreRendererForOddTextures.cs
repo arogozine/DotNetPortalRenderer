@@ -1,4 +1,4 @@
-﻿using SoftwareRendererModels;
+﻿using SoftwareRendererModels.FixedState;
 using System.Numerics;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
@@ -15,7 +15,7 @@ namespace RenderingEngine.Engine.Renderer.CoreRenderingMethods;
 internal static unsafe class CoreRendererForOddTextures<T>
     where T : IDrawPixel
 {
-    public static void RenderSkybox(PortalPlayerSnapshot player,
+    public static void RenderSkybox(PlayerFrame player,
         int repeatCount,
         ushort* repeatedCount,
         float* angleCachePtr,

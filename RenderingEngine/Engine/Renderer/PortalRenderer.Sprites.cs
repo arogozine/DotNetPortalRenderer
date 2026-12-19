@@ -1,7 +1,8 @@
 ﻿using RenderingEngine.Engine.Renderer.CoreRenderingMethods;
 using RenderingEngine.Memory;
 using Tooling;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
 namespace RenderingEngine.Engine.Renderer;
@@ -109,7 +110,7 @@ internal partial class PortalRenderer
     }
 
     private void DrawSprite(
-        PortalPlayerSnapshot player,
+        PlayerFrame player,
         ReadOnlySpan<RenderableSector> sectors,
         RenderableSprite sprite,
         RenderWindowSpriteSnapshot renderableWall)
@@ -431,7 +432,7 @@ internal partial class PortalRenderer
     }
 
     private unsafe void DrawFloorSprite(
-        PortalPlayerSnapshot player,
+        PlayerFrame player,
         ReadOnlySpan<RenderableSector> sectors,
         RenderableFloorSprite sprite,
         RenderWindowSpriteSnapshot renderableWall)

@@ -1,4 +1,4 @@
-﻿namespace SoftwareRendererModels;
+﻿namespace SoftwareRendererModels.FixedState;
 
 /// <summary>
 /// AI Assisted: the textures and palettes of one loaded game. Filled while loading, read while rendering.

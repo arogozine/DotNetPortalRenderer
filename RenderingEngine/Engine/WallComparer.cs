@@ -1,4 +1,4 @@
-﻿using SoftwareRendererModels;
+﻿using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
 namespace RenderingEngine.Engine;

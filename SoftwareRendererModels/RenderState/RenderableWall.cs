@@ -1,12 +1,13 @@
-﻿using System.Diagnostics;
+﻿using SoftwareRendererModels.FixedState;
+using System.Diagnostics;
 using System.Numerics;
 
-namespace SoftwareRendererModels;
+namespace SoftwareRendererModels.RenderState;
 
 [DebuggerDisplay("Id = {Id}")]
 public sealed class RenderableWall : IWallLike
 {
-    public required Line Line { get; init; }
+    public required LineDefinition Line { get; init; }
     public required RenderableSector Sector { get; init; }
     public int? Neighbor => Line.SectorTo;
 

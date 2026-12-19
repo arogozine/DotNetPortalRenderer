@@ -1,16 +1,17 @@
-﻿using System.Diagnostics;
+﻿using SoftwareRendererModels.FixedState;
+using System.Diagnostics;
 using System.Numerics;
 
-namespace SoftwareRendererModels;
+namespace SoftwareRendererModels.RenderState;
 
 [DebuggerDisplay("Id = {Id}, Texture = {Texture.Name}")]
 public abstract class RenderableSprite
 {
-    private Sprite? _sprite;
+    private SpriteDefinition? _sprite;
     private GameTextureInfo? _animationTexture;
 
     // AI Assisted: the sprite is shared with mirrored copies and is never changed while rendering. The view below is this copy's own.
-    public required Sprite Sprite
+    public required SpriteDefinition Sprite
     {
         get => _sprite!;
         set

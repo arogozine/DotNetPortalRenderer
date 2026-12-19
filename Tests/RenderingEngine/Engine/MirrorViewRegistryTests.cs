@@ -1,5 +1,5 @@
 ﻿using RenderingEngine.Engine;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 using System.Numerics;
 
 namespace Tests.RenderingEngine.Engine;
@@ -7,7 +7,7 @@ namespace Tests.RenderingEngine.Engine;
 // AI Assisted
 public class MirrorViewRegistryTests
 {
-    private static Line Mirror(int id, float x) => MirrorTestFactory.CreateLine(id, new Vector2(x, 0), new Vector2(x, 5), mirror: true);
+    private static LineDefinition Mirror(int id, float x) => MirrorTestFactory.CreateLine(id, new Vector2(x, 0), new Vector2(x, 5), mirror: true);
 
     [Fact]
     public void GetView_SameParentAndMirror_ReturnsTheSameView()

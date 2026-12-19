@@ -1,4 +1,4 @@
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 
 namespace RenderingEngine.Engine.Renderer;
 
@@ -7,5 +7,5 @@ internal unsafe interface IFrameRenderer : IDisposable
 {
     void* Buffer { get; }
 
-    void* DrawFrame(PortalPlayerSnapshot playerStateSnapshot);
+    void* DrawFrame(PlayerFrame playerStateSnapshot);
 }

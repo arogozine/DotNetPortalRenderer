@@ -1,4 +1,4 @@
-﻿namespace SoftwareRendererModels;
+﻿namespace SoftwareRendererModels.FixedState;
 
 /// <summary>
 /// AI Assisted: palettes by id and shade, filled while the assets load and read while rendering

@@ -1,6 +1,8 @@
 ﻿using RenderingEngine.Memory;
 using Tooling;
 using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Runtime.Intrinsics.X86;
 
 namespace RenderingEngine.Engine.Renderer;
@@ -8,7 +10,7 @@ namespace RenderingEngine.Engine.Renderer;
 internal unsafe partial class PortalRenderer
 {
     private void RenderSkyboxVector(
-        PortalPlayerSnapshot player,
+        PlayerFrame player,
         RenderableSector sector,
         int sectorFromX, int sectorToX,
         bool temp2)
@@ -37,7 +39,7 @@ internal unsafe partial class PortalRenderer
 
     // AI Assisted: repeatedCountBucket lets floor rendering use Temp4 instead of Temp2 so it
     // can run concurrently with ceiling rendering without racing on the same buffer
-    protected abstract void RenderSkyboxShared(PortalPlayerSnapshot player,
+    protected abstract void RenderSkyboxShared(PlayerFrame player,
         RenderColumnStatus renderColumnStatus,
         uint* screenPtr,
         uint* texturePtr,
@@ -50,7 +52,7 @@ internal unsafe partial class PortalRenderer
         MemoryPoolBucket repeatedCountBucket);
 
     private void RenderSkyboxFloorVector(
-        PortalPlayerSnapshot player,
+        PlayerFrame player,
         RenderableSector sector,
         int sectorFromX, int sectorToX,
         bool temp2)
@@ -80,7 +82,7 @@ internal unsafe partial class PortalRenderer
     }
 
     private bool DrawBasicSkyboxWall(
-        PortalPlayerSnapshot player,
+        PlayerFrame player,
         RenderablePortalWall renderableWall,
         bool usePrimaryTempBuckets)
     {
@@ -101,7 +103,7 @@ internal unsafe partial class PortalRenderer
     }
 
     private void DrawBasicSkyboxWall(
-        PortalPlayerSnapshot player,
+        PlayerFrame player,
         RenderablePortalWall renderableWall,
         int* wallStartPtr, int* wallEndPtr,
         GameTextureInfo wallTexture,

@@ -3,7 +3,7 @@ using DoomAssetLoader.Texture;
 using DoomAssetLoader.Wad;
 using RenderingEngine.Engine;
 using SkiaSharp;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 
 namespace RenderingEngine.MapLoader;
 

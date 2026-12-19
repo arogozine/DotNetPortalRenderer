@@ -3,7 +3,7 @@ using OpenTK.Windowing.Common;
 using OpenTK.Windowing.Desktop;
 using OpenTK.Windowing.GraphicsLibraryFramework;
 using RenderingEngine;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 using Tooling;
 
 namespace SoftwareRenderer;

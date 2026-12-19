@@ -1,5 +1,5 @@
 ﻿using BenchmarkDotNet.Attributes;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 

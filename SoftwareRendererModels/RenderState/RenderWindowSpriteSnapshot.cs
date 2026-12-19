@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
 
-namespace SoftwareRendererModels;
+namespace SoftwareRendererModels.RenderState;
 
 /// <summary>
 /// Render Window Snapshot for a certain depth. For sprite rendering.

@@ -1,5 +1,5 @@
 ﻿using BuildAssetLoader.Texture;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 
 namespace RenderingEngine.MapLoader;
 

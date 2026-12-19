@@ -2,6 +2,8 @@
 using RenderingEngine.Engine;
 using Tooling;
 using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
 namespace Tests.RenderingEngine.Engine;
@@ -10,7 +12,7 @@ namespace Tests.RenderingEngine.Engine;
 public class MirroredSpriteTests
 {
     // sin 0, cos 1: a map point (x, y) is seen at screen x = -y with depth x
-    private static readonly PortalPlayerSnapshot Player = WallTestFactory.CreatePlayer();
+    private static readonly PlayerFrame Player = WallTestFactory.CreatePlayer();
 
     private static SpriteHelper Helper() => new(WallTestFactory.Width, WallTestFactory.Height, new AssetStore(), new RenderContext());
 
@@ -33,7 +35,7 @@ public class MirroredSpriteTests
     // AI Assisted: a thing sprite with two views, facing east and west. Starts showing the west tile.
     private static RenderableBasicSprite AnimatedBasicSprite(GameTexture eastTile, GameTexture westTile) => new()
     {
-        Sprite = new Sprite
+        Sprite = new SpriteDefinition
         {
             Id = 2,
             Location = new Vector2(0, 0),
@@ -93,7 +95,7 @@ public class MirroredSpriteTests
 
     private static RenderableBasicSprite BasicSprite(int id, int sectorId, Vector2 location) => new()
     {
-        Sprite = new Sprite
+        Sprite = new SpriteDefinition
         {
             Id = id,
             SectorId = sectorId,
@@ -168,7 +170,7 @@ public class MirroredSpriteTests
         var eastTile = new TestTexture();
         var westTile = new TestTexture();
         RenderableBasicSprite sprite = AnimatedBasicSprite(eastTile, westTile);
-        PortalPlayerSnapshot eastOfSprite = new() { Sin = 0f, Cos = 1f, X = 10f, Y = 0f, Z = 0f };
+        PlayerFrame eastOfSprite = new() { Sin = 0f, Cos = 1f, X = 10f, Y = 0f, Z = 0f };
 
         RenderableSprite copy = Helper().CreateMirroredCopy(sprite, eastOfSprite, Reflect(20));
 

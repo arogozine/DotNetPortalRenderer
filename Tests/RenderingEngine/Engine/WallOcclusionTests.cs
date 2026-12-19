@@ -1,5 +1,7 @@
 ﻿using RenderingEngine.Engine;
 using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
 namespace Tests.RenderingEngine.Engine;
@@ -10,7 +12,7 @@ public class WallOcclusionTests
     private const int ParentWallId = 1;
 
     // faces +Y, so world and rotated coordinates are identical
-    private static readonly PortalPlayerSnapshot Player = new() { Sin = 1f, Cos = 0f, X = 0f, Y = 0f, Z = 0f };
+    private static readonly PlayerFrame Player = new() { Sin = 1f, Cos = 0f, X = 0f, Y = 0f, Z = 0f };
 
     private static int[] Visible(int sectorViewId, params RenderableWall[] parents)
     {

@@ -1,6 +1,7 @@
 ﻿using RenderingEngine.Engine.Renderer;
 using Tooling;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 
 namespace RenderingEngine;
 
@@ -28,8 +29,8 @@ public sealed unsafe class GameRenderingThread : IDisposable
     private readonly WaitHandle[] _completedOrExited;
 
     private readonly Lock _snapshotLock = new();
-    private readonly PortalPlayerSnapshot _pendingSnapshot = new();
-    private readonly PortalPlayerSnapshot _activeSnapshot = new();
+    private readonly PlayerFrame _pendingSnapshot = new();
+    private readonly PlayerFrame _activeSnapshot = new();
 
     // keeps the frame buffer alive for as long as this instance
     private IFrameRenderer? _renderer;
@@ -61,7 +62,7 @@ public sealed unsafe class GameRenderingThread : IDisposable
     /// <summary>
     /// Creates the renderer, starts the thread and requests the first frame
     /// </summary>
-    public void StartTheGameLoop(int width, int height, PortalPlayerSnapshot player)
+    public void StartTheGameLoop(int width, int height, PlayerFrame player)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
@@ -85,7 +86,7 @@ public sealed unsafe class GameRenderingThread : IDisposable
     /// <summary>
     /// Copies <paramref name="player"/>, so the caller is free to change it afterwards
     /// </summary>
-    public void RequestNextFrame(PortalPlayerSnapshot player)
+    public void RequestNextFrame(PlayerFrame player)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 

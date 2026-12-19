@@ -1,7 +1,8 @@
 ﻿using BuildAssetLoader.Map;
 using RenderingEngine.Engine;
 using RenderingEngine.MapLoader;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using static RenderingEngine.Engine.SlopeMath;
 
@@ -297,7 +298,7 @@ public class SlopeCalculationTests
         );
 
 
-        MapSector slopedSector = BuildMapConverter.ParseSectorType(10, in sector308, new AssetStore());
+        SectorDefinition slopedSector = BuildMapConverter.ParseSectorType(10, in sector308, new AssetStore());
         slopedSector.Walls.Add(ParseWallType(2025, 2025, in wall2025, in wall2026, in wall2026));
         slopedSector.Walls.Add(ParseWallType(2026, 2026, in wall2026, in wall2027, in wall2027));
         slopedSector.Walls.Add(ParseWallType(2027, 2027, in wall2027, in wall2028, in wall2028));
@@ -479,8 +480,8 @@ public class SlopeCalculationTests
             yRepeat: 8
         );
 
-        MapSector upperSector = BuildMapConverter.ParseSectorType(10, in sector10, new AssetStore());
-        MapSector slopedSector = BuildMapConverter.ParseSectorType(12, in sector12, new AssetStore());
+        SectorDefinition upperSector = BuildMapConverter.ParseSectorType(10, in sector10, new AssetStore());
+        SectorDefinition slopedSector = BuildMapConverter.ParseSectorType(12, in sector12, new AssetStore());
 
         slopedSector.Walls.Add(ParseWallType(51, 51, in wall51, in wall52, in wall52));
         slopedSector.Walls.Add(ParseWallType(52, 52, in wall52, in wall53, in wall53));
@@ -492,9 +493,9 @@ public class SlopeCalculationTests
         return (GameRenderStateLoader.ParseMapSector(slopedSector), GameRenderStateLoader.ParseMapSector(upperSector));
     }
 
-    internal static Line ParseWallType(int index, int j, in WallType wall, in WallType nextWall, in WallType point2Wall)
+    internal static LineDefinition ParseWallType(int index, int j, in WallType wall, in WallType nextWall, in WallType point2Wall)
     {
-        return new Line
+        return new LineDefinition
         {
             Id = index,
             PointA = new LineVector(j, BuildMapConverter.GetPoint(in wall)),

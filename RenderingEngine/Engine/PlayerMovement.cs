@@ -1,11 +1,12 @@
-﻿using SoftwareRendererModels;
+﻿using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.GameState;
 using System.Numerics;
 
 namespace RenderingEngine.Engine;
 
 internal static class PlayerMovement
 {
-    public static void MovePlayer(PlayerLocation player, RenderableMap renderableMap, float dx, float dy)
+    public static void MovePlayer(PlayerState player, RenderableMap renderableMap, float dx, float dy)
     {
         var sectors = renderableMap.Sectors;
 
@@ -91,7 +92,7 @@ internal static class PlayerMovement
         return z;
     }
 
-    public static int? GetNewSector(PlayerLocation player, ReadOnlySpan<RenderableSector> sectors, float dx, float dy)
+    public static int? GetNewSector(PlayerState player, ReadOnlySpan<RenderableSector> sectors, float dx, float dy)
     {
         Vector2 oldLocation = new(player.Where.X, player.Where.Y);
         Vector2 newLocation = new(player.Where.X + dx, player.Where.Y + dy);

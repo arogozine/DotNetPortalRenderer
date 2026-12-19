@@ -1,5 +1,6 @@
 using RenderingEngine.Engine;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
 namespace Tests.RenderingEngine.Engine;
@@ -9,7 +10,7 @@ public class SpriteComparerTests
 {
     private static RenderableBasicSprite Sprite(float x, float depth, float sortHeight = 0f) => new()
     {
-        Sprite = new Sprite { Id = 1, Location = default, Angle = 0f, Height = 0f, Texture = null! },
+        Sprite = new SpriteDefinition { Id = 1, Location = default, Angle = 0f, Height = 0f, Texture = null! },
         Rotated = new Vector2(x, depth),
         SortHeight = sortHeight
     };

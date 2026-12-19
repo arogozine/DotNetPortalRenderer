@@ -1,6 +1,8 @@
 ﻿using RenderingEngine.Memory;
 using Tooling;
 using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 
 namespace RenderingEngine.Engine.Renderer;
 

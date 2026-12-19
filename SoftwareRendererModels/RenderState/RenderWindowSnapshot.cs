@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
 
-namespace SoftwareRendererModels;
+namespace SoftwareRendererModels.RenderState;
 
 [DebuggerDisplay("XLeft = {XLeft}, XRight = {XRight}, Depth = {Depth}")]
 public abstract class RenderWindowSnapshot

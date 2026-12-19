@@ -1,6 +1,6 @@
 ﻿using System.Numerics;
 
-namespace SoftwareRendererModels;
+namespace SoftwareRendererModels.FixedState;
 
 /// <summary>
 /// AI Assisted: what a mirrored copy of a sector remembers about the real sector it was copied from

@@ -1,7 +1,8 @@
 ﻿using RenderingEngine.Memory;
 using RenderingEngine.MapLoader;
 using Tooling;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Runtime.ExceptionServices;
 
 namespace RenderingEngine.Engine.Renderer;
@@ -34,7 +35,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
     private readonly RenderThreadState _threadStateB;
 
     // Doesn't change per frame
-    private PortalPlayerSnapshot? _playerStateSnapshot;
+    private PlayerFrame? _playerStateSnapshot;
 
     protected readonly AlignedMemoryPool MemoryPool;
 
@@ -112,7 +113,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
     private readonly List<global::Tooling.ArraySegment<RenderableSprite>> _mirroredSprites = []; // AI Assisted
 
     // AI Assisted: a frame that fails must not leave anything behind for the next one
-    private void DrawScreen(PortalPlayerSnapshot player)
+    private void DrawScreen(PlayerFrame player)
     {
         bool completed = false;
 
@@ -135,7 +136,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
         }
     }
 
-    private void DrawSectors(PortalPlayerSnapshot player)
+    private void DrawSectors(PlayerFrame player)
     {
         FillDepthZero();
 
@@ -212,7 +213,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
                 pool.AsSpan()[^1] = renderableWall.Wall;
 
                 // sprites of real sectors are only drawn for the real view. Mirrored copies get their own sprites.
-                if (neighborSector.MapSector.Mirror is null)
+                if (neighborSector.Definition.Mirror is null)
                 {
                     _ = _renderedSectors.Add(neighborSector.Id);
                 }
@@ -263,7 +264,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
     /// and a sector only writes the cached state of its own walls.
     /// </summary>
     private void ProcessSectorEntry(
-        NeighborsToRender sectorInfo, PortalPlayerSnapshot player,
+        NeighborsToRender sectorInfo, PlayerFrame player,
         ReadOnlySpan<RenderableSector> sectors, RenderThreadState state)
     {
         RenderableSector sector = sectorInfo.Sector;
@@ -308,7 +309,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
     /// </summary>
     /// <param name="player">Player information</param>
     /// <returns>Set of portal walls to render next</returns>
-    private List<RenderablePortalWall> DrawScreenStep(PortalPlayerSnapshot player)
+    private List<RenderablePortalWall> DrawScreenStep(PlayerFrame player)
     {
         ReadOnlySpan<RenderableSector> sectors = _mirrors.Table;
 
@@ -379,7 +380,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
         SectorQueuePartitioner.Partition(queue, _threadStateA.SectorQueue, _threadStateB.SectorQueue);
     }
 
-    private void RenderSpritesAndTransparentWalls(PortalPlayerSnapshot player)
+    private void RenderSpritesAndTransparentWalls(PlayerFrame player)
     {
         ReadOnlySpan<RenderableSector> sectors = _mirrors.Table;
 
@@ -489,7 +490,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
     private bool _disposed;
 
     private Span<RenderablePortalWall> RenderSector(
-        PortalPlayerSnapshot player,
+        PlayerFrame player,
         RenderableSector sector,
         int sectorFromX, int sectorToX,
         List<RenderablePortalWall> renderableWalls,
@@ -806,7 +807,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
     }
 
     [MemberNotNull(nameof(_playerStateSnapshot))]
-    public void* DrawFrame(PortalPlayerSnapshot playerStateSnapshot)
+    public void* DrawFrame(PlayerFrame playerStateSnapshot)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 

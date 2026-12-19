@@ -1,6 +1,7 @@
 ﻿using RenderingEngine.Engine;
 using RenderingEngine.Memory;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
 namespace Tests.RenderingEngine.Engine;
@@ -13,7 +14,7 @@ internal static class WallTestFactory
 
     public static RenderableSector CreateSector(int id = 0, int floor = 0, int ceiling = 128, int wallCount = 0, int mirrorViewId = 0)
     {
-        var mapSector = new MapSector
+        var mapSector = new SectorDefinition
         {
             Id = id,
             Settings = MapSectorSettings.None,
@@ -26,7 +27,7 @@ internal static class WallTestFactory
             Mirror = mirrorViewId == 0 ? null : new MirrorInfo { SourceSectorId = id, ViewId = mirrorViewId, InverseTransform = Matrix3x2.Identity }
         };
 
-        return new RenderableSector { MapSector = mapSector, Walls = new RenderableWall[wallCount] };
+        return new RenderableSector { Definition = mapSector, Walls = new RenderableWall[wallCount] };
     }
 
     public static RenderableWall AddWall(RenderableSector sector, int index, Vector2 pointA, Vector2 pointB, int? sectorTo = null)
@@ -36,11 +37,11 @@ internal static class WallTestFactory
         return wall;
     }
 
-    public static PortalPlayerSnapshot CreatePlayer() => new() { Sin = 0f, Cos = 1f, X = 0f, Y = 0f, Z = 0f };
+    public static PlayerFrame CreatePlayer() => new() { Sin = 0f, Cos = 1f, X = 0f, Y = 0f, Z = 0f };
 
     public static RenderableWall CreateWall(RenderableSector sector, int id, Vector2 pointA, Vector2 pointB, int? sectorTo = null, bool mirror = false)
     {
-        var line = new Line
+        var line = new LineDefinition
         {
             Id = id,
             PointA = new LineVector(id * 2, pointA),

@@ -1,5 +1,5 @@
 using BuildAssetLoader;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 using RenderingEngine.MapLoader;
 
 namespace Tests.RenderingEngine.MapLoader;

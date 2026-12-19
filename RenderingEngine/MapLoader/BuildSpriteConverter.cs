@@ -1,17 +1,18 @@
 ﻿using BuildAssetLoader.Map;
 using RenderingEngine.Engine;
 using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 using System.Numerics;
 
 namespace RenderingEngine.MapLoader;
 
 internal static class BuildSpriteConverter
 {
-    internal static Sprite[] ExtractSprites(Span<SpriteType> spritesTypes, Span<SectorType> grpSectors,
+    internal static SpriteDefinition[] ExtractSprites(Span<SpriteType> spritesTypes, Span<SectorType> grpSectors,
         Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames, AssetStore assets)
     {
         var lookup = ParseGameSpriteAnimation();
-        Sprite[] sprites = new Sprite[spritesTypes.Length];
+        SpriteDefinition[] sprites = new SpriteDefinition[spritesTypes.Length];
 
         for (int i = 0; i < spritesTypes.Length; i++)
         {
@@ -104,7 +105,7 @@ internal static class BuildSpriteConverter
             {
                 _ = lookup.TryGetValue(sprite.PicNum, out GameSpriteAnimation? animationAngle);
 
-                sprites[i] = new Sprite
+                sprites[i] = new SpriteDefinition
                 {
                     Id = i,
                     Angle = angle,

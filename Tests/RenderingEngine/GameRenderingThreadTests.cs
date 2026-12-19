@@ -1,6 +1,6 @@
 using RenderingEngine;
 using RenderingEngine.Engine.Renderer;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 
 namespace Tests.RenderingEngine;
 
@@ -12,11 +12,11 @@ public unsafe class GameRenderingThreadTests
 
     private sealed class FakeRenderer : IFrameRenderer
     {
-        public Func<PortalPlayerSnapshot, bool> OnDraw { get; init; } = static _ => true;
+        public Func<PlayerFrame, bool> OnDraw { get; init; } = static _ => true;
         public ManualResetEventSlim Disposed { get; } = new();
         public void* Buffer => (void*)1;
 
-        public void* DrawFrame(PortalPlayerSnapshot playerStateSnapshot)
+        public void* DrawFrame(PlayerFrame playerStateSnapshot)
         {
             _ = OnDraw(playerStateSnapshot);
             return Buffer;
@@ -25,11 +25,11 @@ public unsafe class GameRenderingThreadTests
         public void Dispose() => Disposed.Set();
     }
 
-    private static GameRenderingThread Start(FakeRenderer renderer, PortalPlayerSnapshot? player = null,
+    private static GameRenderingThread Start(FakeRenderer renderer, PlayerFrame? player = null,
         TimeSpan? frameTimeout = null, TimeSpan? stopTimeout = null)
     {
         var thread = new GameRenderingThread((_, _) => renderer, frameTimeout ?? Long, stopTimeout ?? Long);
-        thread.StartTheGameLoop(1, 1, player ?? new PortalPlayerSnapshot());
+        thread.StartTheGameLoop(1, 1, player ?? new PlayerFrame());
         return thread;
     }
 
@@ -47,7 +47,7 @@ public unsafe class GameRenderingThreadTests
                 return true;
             }
         };
-        var player = new PortalPlayerSnapshot { X = 1f };
+        var player = new PlayerFrame { X = 1f };
 
         using GameRenderingThread thread = Start(renderer, player);
         player.X = 2f;
@@ -66,7 +66,7 @@ public unsafe class GameRenderingThreadTests
 
         Assert.NotEqual(nint.Zero, thread.WaitForRenderedFrame());
 
-        thread.RequestNextFrame(new PortalPlayerSnapshot());
+        thread.RequestNextFrame(new PlayerFrame());
 
         Assert.NotEqual(nint.Zero, thread.WaitForRenderedFrame());
         Assert.Equal(2, draws);
@@ -81,7 +81,7 @@ public unsafe class GameRenderingThreadTests
         for (int i = 1; i < GameRenderingThread.MaxConsecutiveFailures; i++)
         {
             _ = thread.WaitForRenderedFrame();
-            thread.RequestNextFrame(new PortalPlayerSnapshot());
+            thread.RequestNextFrame(new PlayerFrame());
         }
 
         Assert.Equal(nint.Zero, thread.WaitForRenderedFrame());
@@ -134,16 +134,16 @@ public unsafe class GameRenderingThreadTests
     [Fact]
     public void CopyTo_EveryProperty_IsCopied()
     {
-        var source = new PortalPlayerSnapshot
+        var source = new PlayerFrame
         {
             Sector = 1, Angle = 2f, Sin = 3f, Cos = 4f, X = 5f, Y = 6f, Z = 7f,
             Velocity = (8f, 9f, 10f), Yaw = 11f, AnimationSeconds = 12f
         };
-        var target = new PortalPlayerSnapshot();
+        var target = new PlayerFrame();
 
         source.CopyTo(target);
 
-        Assert.All(typeof(PortalPlayerSnapshot).GetProperties(),
+        Assert.All(typeof(PlayerFrame).GetProperties(),
             property => Assert.Equal(property.GetValue(source), property.GetValue(target)));
     }
 }

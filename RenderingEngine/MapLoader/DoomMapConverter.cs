@@ -3,7 +3,7 @@ using DoomAssetLoader.Map;
 using DoomAssetLoader.Udmf;
 using DoomAssetLoader.Wad;
 using RenderingEngine.Engine;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 using System.Numerics;
 using Sector = DoomAssetLoader.Map.Sector;
 
@@ -12,14 +12,14 @@ namespace RenderingEngine.MapLoader;
 [SkipLocalsInit]
 internal static class DoomMapConverter
 {
-    internal static Map ExtractDoomMap(WadFile wad, string mapName, AssetStore assets)
+    internal static MapDefinition ExtractDoomMap(WadFile wad, string mapName, AssetStore assets)
     {
         Span<Vertex> verticies = WadLumpParser.ReadVertexes(wad.GetMapLump(mapName, LumpType.Vertexes));
         Span<Sidedef> sideDefs = WadLumpParser.ReadSideDefs(wad.GetMapLump(mapName, LumpType.SideDefs));
         Span<Linedef> lineDefs = WadLumpParser.ReadLineDefs(wad.GetMapLump(mapName, LumpType.LineDefs));
         Span<Sector> sectorDefs = WadLumpParser.ReadSectors(wad.GetMapLump(mapName, LumpType.Sectors));
         Span<Thing> things = WadLumpParser.ReadThings(wad.GetMapLump(mapName, LumpType.Things));
-        List<Sprite> sprites = DoomSpriteConverter.ExtractSprites(things, assets);
+        List<SpriteDefinition> sprites = DoomSpriteConverter.ExtractSprites(things, assets);
 
         Thing? player1Start = null;
         for (int i = 0; i < things.Length; i++)
@@ -40,7 +40,7 @@ internal static class DoomMapConverter
 
         var sectorToLinedefs = GetSectorToLineDefs(lineDefs, sideDefs, sectorDefs.Length);
 
-        var sectors = new List<MapSector>(sectorDefs.Length);
+        var sectors = new List<SectorDefinition>(sectorDefs.Length);
 
         for (int i = 0; i < sectorDefs.Length; i++)
         {
@@ -54,7 +54,7 @@ internal static class DoomMapConverter
             short ceiling = sector.CeilingHeight;
             short floor = sector.FloorHeight;
 
-            MapSector mapSector = new()
+            SectorDefinition mapSector = new()
             {
                 Id = i,
                 Settings = default,
@@ -92,7 +92,7 @@ internal static class DoomMapConverter
                 Vertex vertex1 = verticies[linedef.Vertex1];
                 Vertex vertex2 = verticies[linedef.Vertex2];
 
-                var line = new Line
+                var line = new LineDefinition
                 {
                     Id = lineInfo.LineDefId,
                     TwoSided = false,
@@ -121,9 +121,9 @@ internal static class DoomMapConverter
 
         (int sectorId, int z) = LocatePlayerStart(CollectionsMarshal.AsSpan(sectors), player1Start.Value.X, player1Start.Value.Y);
 
-        return new Map
+        return new MapDefinition
         {
-            Player = new PlayerStart
+            Player = new PlayerStartDefinition
             {
                 ViewAngle = radians,
                 Where = (player1Start.Value.X, player1Start.Value.Y, z),
@@ -135,7 +135,7 @@ internal static class DoomMapConverter
     }
 
     // AI Assisted: a start outside every sector falls back to sector 0 at height 0
-    internal static (int Sector, int Height) LocatePlayerStart(ReadOnlySpan<MapSector> sectors, float x, float y)
+    internal static (int Sector, int Height) LocatePlayerStart(ReadOnlySpan<SectorDefinition> sectors, float x, float y)
     {
         return SectorLocator.FindFirst(sectors, new Vector2(x, y)) is { } sector
             ? (sector, sectors[sector].Floor + EngineConstants.PlayerHeight)

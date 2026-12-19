@@ -1,4 +1,5 @@
-﻿using SoftwareRendererModels;
+﻿using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
 namespace RenderingEngine.Engine;
@@ -6,7 +7,7 @@ namespace RenderingEngine.Engine;
 /// <summary>
 /// AI Assisted: the sectors of the map plus the mirrored copies of them. A mirror shows the sectors behind the viewer, so
 /// looking through one leads into a copy of a real sector whose geometry is moved into the mirrored view: its walls are
-/// real <see cref="Line"/>s (reflected, with their winding and wall textures reversed) and the sector remembers how its
+/// real <see cref="LineDefinition"/>s (reflected, with their winding and wall textures reversed) and the sector remembers how its
 /// floor and ceiling textures map back to the real sector. The renderer then treats copies like any other sector.
 /// Looking into a mirror from inside a mirrored view creates the next view, so mirrors can be nested.
 ///
@@ -21,12 +22,12 @@ internal sealed class MirroredSectorTable
     private readonly RenderableSector[] _table;
     private readonly (MirrorView View, int SectorId)[] _slots;
     private readonly Dictionary<(int ViewId, int SectorId), int> _slotOf = [];
-    private readonly Func<MapSector, RenderableSector> _createSector;
+    private readonly Func<SectorDefinition, RenderableSector> _createSector;
     private readonly MirrorViewRegistry _views = new();
     private readonly MirroredViewSprites _sprites = new();
     private int _used;
 
-    public MirroredSectorTable(RenderableSector[] realSectors, Func<MapSector, RenderableSector> createSector,
+    public MirroredSectorTable(RenderableSector[] realSectors, Func<SectorDefinition, RenderableSector> createSector,
         int capacity = EngineConstants.MaxMirroredSectors)
     {
         _real = realSectors;
@@ -99,7 +100,7 @@ internal sealed class MirroredSectorTable
 
         int id = portalWall.Neighbor.Value;
 
-        if (portalWall.Sector.MapSector.Mirror is null && portalWall.IsMirror)
+        if (portalWall.Sector.Definition.Mirror is null && portalWall.IsMirror)
         {
             // a mirror of the real map shows the sector it is in, as seen in the first view
             return Reserve(_views.GetView(null, portalWall.Line), id);
@@ -113,7 +114,7 @@ internal sealed class MirroredSectorTable
         RenderableSector sector = _table[slot] ?? Build(slot);
 
         // the walls of the sector read their neighbors while rendering
-        foreach (Line line in sector.MapSector.Walls)
+        foreach (LineDefinition line in sector.Definition.Walls)
         {
             if (line.SectorTo is { } neighbor && neighbor >= _realCount && _table[neighbor] is null)
             {
@@ -156,10 +157,10 @@ internal sealed class MirroredSectorTable
     {
         (MirrorView view, int sectorId) = _slots[slot - _realCount];
 
-        MapSector source = _real[sectorId].MapSector;
+        SectorDefinition source = _real[sectorId].Definition;
         bool flipped = view.Flipped;
 
-        var copy = new MapSector
+        var copy = new SectorDefinition
         {
             Id = slot,
             Settings = source.Settings,
@@ -177,7 +178,7 @@ internal sealed class MirroredSectorTable
             FlatAlignPoint = source.FlatAlignPoint ?? source.Walls[0].PointA.Point
         };
 
-        foreach (Line line in source.Walls)
+        foreach (LineDefinition line in source.Walls)
         {
             copy.Walls.Add(MirrorLine(line, view, flipped, sectorId));
         }
@@ -192,7 +193,7 @@ internal sealed class MirroredSectorTable
     /// Reflects a line into <paramref name="view"/>. A reflection reverses the winding, so the endpoints are swapped to keep the
     /// clockwise winding the wall culling expects, and the textures then measure from the other end of the wall.
     /// </summary>
-    private Line MirrorLine(Line line, MirrorView view, bool flipped, int sectorId)
+    private LineDefinition MirrorLine(LineDefinition line, MirrorView view, bool flipped, int sectorId)
     {
         Matrix3x2 transform = view.Transform;
 
@@ -204,7 +205,7 @@ internal sealed class MirroredSectorTable
             (a, b) = (b, a);
         }
 
-        var copy = new Line
+        var copy = new LineDefinition
         {
             Id = line.Id,
             PointA = a,

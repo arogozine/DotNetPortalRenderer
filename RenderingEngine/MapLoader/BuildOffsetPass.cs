@@ -1,18 +1,18 @@
 ﻿using RenderingEngine.Engine;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 
 namespace RenderingEngine.MapLoader;
 
 internal static class BuildOffsetPass
 {
-    internal static void RecalculateOffsets(List<MapSector> sectorList, AssetStore assets)
+    internal static void RecalculateOffsets(List<SectorDefinition> sectorList, AssetStore assets)
     {
-        Span<MapSector> sectors = CollectionsMarshal.AsSpan(sectorList);
+        Span<SectorDefinition> sectors = CollectionsMarshal.AsSpan(sectorList);
 
         for (int s = 0; s < sectors.Length; s++)
         {
-            MapSector sector = sectors[s];
-            Line firstWall = sector.Walls[0];
+            SectorDefinition sector = sectors[s];
+            LineDefinition firstWall = sector.Walls[0];
 
             if (sector.Settings.HasFlag(MapSectorSettings.SlopeFloor) || sector.Settings.HasFlag(MapSectorSettings.RotateFloor))
             {
@@ -24,13 +24,13 @@ internal static class BuildOffsetPass
                 sector.RotationCeiling = CalculateAngle(firstWall);
             }
 
-            foreach (Line line in sector.Walls)
+            foreach (LineDefinition line in sector.Walls)
             {
                 if (line.SectorTo is { } sectorTo && sectorTo != -1)
                 {
                     int sectorHeight = sector.Ceiling - sector.Floor;
 
-                    MapSector neighborSector = sectors[sectorTo];
+                    SectorDefinition neighborSector = sectors[sectorTo];
                     int floorOffset = neighborSector.Floor - sector.Floor;
                     int ceilOffset = neighborSector.Ceiling - sector.Ceiling;
 
@@ -142,7 +142,7 @@ internal static class BuildOffsetPass
 
         return;
 
-        static float CalculateAngle(Line firstWall) // AI Assisted: exact angle instead of quadrant fix-ups
+        static float CalculateAngle(LineDefinition firstWall) // AI Assisted: exact angle instead of quadrant fix-ups
         {
             (float x1, float y1) = firstWall.PointA.Point;
             (float x2, float y2) = firstWall.PointB.Point;

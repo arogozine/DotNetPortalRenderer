@@ -5,13 +5,14 @@ using DoomAssetLoader.Udmf;
 using DoomAssetLoader.Wad;
 using RenderingEngine.Engine;
 using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 
 namespace RenderingEngine.MapLoader;
 
 [SkipLocalsInit]
 internal static class UdmfMapConverter
 {
-    internal static Map ExtractDoomMap(WadFile wad, WadLump textLump, string mapName, AssetStore assets)
+    internal static MapDefinition ExtractDoomMap(WadFile wad, WadLump textLump, string mapName, AssetStore assets)
     {
         var map = WadLumpParser.ReadTextMap(textLump);
 
@@ -22,7 +23,7 @@ internal static class UdmfMapConverter
         List<DecorateActor>? decorateActors = wad[LumpType.Decorate] is { } decorateLump
             ? WadLumpParser.ReadDecorate(decorateLump)
             : null;
-        List<Sprite> sprites = DoomSpriteConverter.ExtractSprites(things, decorateActors, assets);
+        List<SpriteDefinition> sprites = DoomSpriteConverter.ExtractSprites(things, decorateActors, assets);
 
         UdmfThing? player1Start = null;
         for (int i = 0; i < things.Length; i++)
@@ -43,7 +44,7 @@ internal static class UdmfMapConverter
 
         Dictionary<int, List<DoomMapConverter.LineInfo>> sectorToLinedefs = DoomMapConverter.GetSectorToLineDefs(map, sectorDefs.Length);
 
-        var sectors = new List<MapSector>();
+        var sectors = new List<SectorDefinition>();
 
         for (int i = 0; i < sectorDefs.Length; i++)
         {
@@ -57,7 +58,7 @@ internal static class UdmfMapConverter
             int ceiling = sector.HeightCeiling;
             int floor = sector.HeightFloor;
 
-            MapSector mapSector = new()
+            SectorDefinition mapSector = new()
             {
                 Id = i,
                 Settings = default,
@@ -85,7 +86,7 @@ internal static class UdmfMapConverter
 
                 bool twoSided = linedef.TwoSided ?? false;
 
-                var line = new Line
+                var line = new LineDefinition
                 {
                     Id = lineInfo.LineDefId,
                     PointA = lineInfo.Left ? DoomMapConverter.ToVector(vertex2, linedef.V2) : DoomMapConverter.ToVector(vertex1, linedef.V1),
@@ -112,9 +113,9 @@ internal static class UdmfMapConverter
         float viewAngle = MathF.PI * (player1Start.Angle / 180f);
         (int sectorId, int z) = DoomMapConverter.LocatePlayerStart(CollectionsMarshal.AsSpan(sectors), player1Start.X, player1Start.Y);
 
-        return new Map
+        return new MapDefinition
         {
-            Player = new PlayerStart
+            Player = new PlayerStartDefinition
             {
                 ViewAngle = viewAngle,
                 Where = (player1Start.X, player1Start.Y, z),

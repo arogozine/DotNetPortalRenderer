@@ -1,6 +1,7 @@
 using RenderingEngine.Engine.Renderer.CoreRenderingMethods;
 using RenderingEngine.Memory;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 
 namespace RenderingEngine.Engine.Renderer;
 
@@ -71,7 +72,7 @@ internal unsafe partial class PortalRenderer
     }
 
     private bool DrawBasicWall(
-        PortalPlayerSnapshot player,
+        PlayerFrame player,
         RenderablePortalWall renderableWall,
         bool usePrimaryTempBuckets)
     {
@@ -138,7 +139,7 @@ internal unsafe partial class PortalRenderer
     }
 
     private bool DrawPortalWall(
-        PortalPlayerSnapshot player,
+        PlayerFrame player,
         ReadOnlySpan<RenderableSector> sectors,
         RenderablePortalWall renderableWall,
         bool usePrimaryTempBuckets)
@@ -208,7 +209,7 @@ internal unsafe partial class PortalRenderer
     }
 
     private void DrawUpperSkyboxPortalWall(
-        PortalPlayerSnapshot player,
+        PlayerFrame player,
         RenderablePortalWall renderableWall,
         bool usePrimaryTempBuckets)
     {
@@ -221,7 +222,7 @@ internal unsafe partial class PortalRenderer
     }
 
     private void DrawLowerSkyboxPortalWall(
-            PortalPlayerSnapshot player,
+            PlayerFrame player,
             RenderablePortalWall renderableWall,
             bool usePrimaryTempBuckets)
     {

@@ -3,6 +3,7 @@ using DoomAssetLoader.Map;
 using DoomAssetLoader.Udmf;
 using RenderingEngine.Engine;
 using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 using System.ComponentModel;
 using System.Numerics;
 using System.Reflection;
@@ -12,14 +13,14 @@ namespace RenderingEngine.MapLoader;
 [SkipLocalsInit]
 internal static class DoomSpriteConverter
 {
-    internal static List<Sprite> ExtractSprites(ReadOnlySpan<UdmfThing> things, List<DecorateActor>? decorateActors, AssetStore assets)
+    internal static List<SpriteDefinition> ExtractSprites(ReadOnlySpan<UdmfThing> things, List<DecorateActor>? decorateActors, AssetStore assets)
     {
         var spriteLookup = GetMultiAngleSprites(assets);
         Dictionary<int, GameSpriteAnimation> decorateSpriteLookup = decorateActors is { Count: > 0 }
             ? GetDecorateSprites(decorateActors, assets)
             : [];
 
-        List<Sprite> sprites = new(things.Length);
+        List<SpriteDefinition> sprites = new(things.Length);
 
         for (int i = 0; i < things.Length; i++)
         {
@@ -43,7 +44,7 @@ internal static class DoomSpriteConverter
 
             var firstTexture = spriteAnimationAngle.AnimationToAngleToTexture.First().First().Texture;
 
-            sprites.Add(new Sprite
+            sprites.Add(new SpriteDefinition
             {
                 Id = i,
                 Angle = DetermineAngleInRadians(thing.Angle),
@@ -254,11 +255,11 @@ internal static class DoomSpriteConverter
         return DetermineAngleInRadians(angle);
     }
 
-    internal static List<Sprite> ExtractSprites(Span<Thing> things, AssetStore assets)
+    internal static List<SpriteDefinition> ExtractSprites(Span<Thing> things, AssetStore assets)
     {
         var spriteLookup = GetMultiAngleSprites(assets);
 
-        List<Sprite> sprites = new(things.Length);
+        List<SpriteDefinition> sprites = new(things.Length);
 
         for (int i = 0; i < things.Length; i++)
         {
@@ -278,7 +279,7 @@ internal static class DoomSpriteConverter
                 .First()
                 .Texture;
 
-            sprites.Add(new Sprite
+            sprites.Add(new SpriteDefinition
             {
                 Id = i,
                 Angle = DetermineAngleInRadians(thing.Angle),

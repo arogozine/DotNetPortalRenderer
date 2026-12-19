@@ -1,4 +1,4 @@
-using SoftwareRendererModels;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using static RenderingEngine.Engine.SlopeMath;
 

@@ -1,14 +1,14 @@
 ﻿using System.Diagnostics;
 using System.Numerics;
 
-namespace SoftwareRendererModels;
+namespace SoftwareRendererModels.FixedState;
 
 [DebuggerDisplay("Id = {Id}")]
-public sealed class MapSector
+public sealed class SectorDefinition
 {
     public required int Id { get; init; }
     public required MapSectorSettings Settings { get; init; }
-    public List<Line> Walls { get; } = [];
+    public List<LineDefinition> Walls { get; } = [];
     public required int Floor { get; init; }
     public required int Ceiling { get; init; }
     public required GameTextureInfo FloorTexture { get; init; }

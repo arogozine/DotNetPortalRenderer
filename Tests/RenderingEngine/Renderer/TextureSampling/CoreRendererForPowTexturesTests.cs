@@ -3,7 +3,7 @@ using RenderingEngine.Memory;
 // AI Assisted
 using RenderingEngine.Engine;
 using Tooling;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
 using System.Numerics;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
@@ -588,7 +588,7 @@ public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRende
         for (int row = 0; row < textureRows; row++)
             texture[row * TextureWidth] = (uint)(row + 1);
 
-        PortalPlayerSnapshot player = new() { Angle = 0f };
+        PlayerFrame player = new() { Angle = 0f };
 
         fixed (uint* screenPtr = screen)
         fixed (uint* texturePtr = texture)

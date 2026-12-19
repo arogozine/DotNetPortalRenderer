@@ -1,9 +1,9 @@
 ﻿using System.Diagnostics;
 
-namespace SoftwareRendererModels;
+namespace SoftwareRendererModels.FixedState;
 
 [DebuggerDisplay("Sector = {Sector}, X = {X}, Y = {Y}")]
-public sealed class PortalPlayerSnapshot
+public sealed class PlayerFrame
 {
     public int Sector { get; set; }
     public float Angle { get; set; }
@@ -19,7 +19,7 @@ public sealed class PortalPlayerSnapshot
     public float AnimationSeconds { get; set; }
 
     // AI Assisted
-    public void CopyTo(PortalPlayerSnapshot target)
+    public void CopyTo(PlayerFrame target)
     {
         target.Sector = Sector;
         target.Angle = Angle;

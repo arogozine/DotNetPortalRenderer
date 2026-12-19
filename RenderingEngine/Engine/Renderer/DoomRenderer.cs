@@ -1,6 +1,7 @@
 ﻿using RenderingEngine.Engine.Renderer.CoreRenderingMethods;
 using RenderingEngine.Memory;
-using SoftwareRendererModels;
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
 
 namespace RenderingEngine.Engine.Renderer;
 
@@ -181,7 +182,7 @@ internal unsafe sealed class DoomRenderer : PortalRenderer
         return repeatedCountPtr;
     }
 
-    protected override void RenderSkyboxShared(PortalPlayerSnapshot player,
+    protected override void RenderSkyboxShared(PlayerFrame player,
         RenderColumnStatus renderColumnStatus,
         uint* screenPtr,
         uint* texturePtr,
