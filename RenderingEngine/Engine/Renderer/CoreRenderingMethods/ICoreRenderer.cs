@@ -227,7 +227,7 @@ internal unsafe interface ICoreRenderer<T>
             Vector<float> yMapPos = cameraPositionV * incrementVector;
             Vector<float> xMapPos = yMapPos * xMapPosMultiplierV;
 
-            (xMapPos, yMapPos) = SharedHelpers.RotateVertexBack(xMapPos, yMapPos, pSinV, pCosV, pxV, pyV);
+            (xMapPos, yMapPos) = Geometry2D.RotateVertexBack(xMapPos, yMapPos, pSinV, pCosV, pxV, pyV);
 
             if (rotated)
             {
@@ -383,8 +383,8 @@ internal unsafe interface ICoreRenderer<T>
             Vector256<int> fromV = from.AsVector256();
             Vector256<int> toV = to.AsVector256();
 
-            (int min_t, int max_t) = MathFormulas.GetMinMaxValue(fromV);
-            (int min_b, int max_b) = MathFormulas.GetMinMaxValue(toV);
+            (int min_t, int max_t) = MinMax.GetMinMaxValue(fromV);
+            (int min_b, int max_b) = MinMax.GetMinMaxValue(toV);
 
             return (min_t, max_t, min_b, max_b);
         }
@@ -393,8 +393,8 @@ internal unsafe interface ICoreRenderer<T>
             Vector128<int> fromV = from.AsVector128();
             Vector128<int> toV = to.AsVector128();
 
-            (int min_t, int max_t) = MathFormulas.GetMinMaxValue(fromV);
-            (int min_b, int max_b) = MathFormulas.GetMinMaxValue(toV);
+            (int min_t, int max_t) = MinMax.GetMinMaxValue(fromV);
+            (int min_b, int max_b) = MinMax.GetMinMaxValue(toV);
 
             return (min_t, max_t, min_b, max_b);
         }
@@ -407,12 +407,12 @@ internal unsafe interface ICoreRenderer<T>
             for (int i = 0; i < Vector<int>.Count; i++)
             {
                 int top = from[i];
-                min_t = MathFormulas.Min(min_t, top);
-                max_t = MathFormulas.Max(max_t, top);
+                min_t = MinMax.Min(min_t, top);
+                max_t = MinMax.Max(max_t, top);
 
                 int bottom = to[i];
-                min_b = MathFormulas.Min(min_b, bottom);
-                max_b = MathFormulas.Max(max_b, bottom);
+                min_b = MinMax.Min(min_b, bottom);
+                max_b = MinMax.Max(max_b, bottom);
             }
 
             return (min_t, max_t, min_b, max_b);

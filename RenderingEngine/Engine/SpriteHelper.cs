@@ -2,6 +2,7 @@
 using Tooling;
 using SoftwareRendererModels;
 using System.Numerics;
+using static RenderingEngine.Engine.WallProjection;
 
 namespace RenderingEngine.Engine;
 
@@ -443,7 +444,7 @@ internal sealed class SpriteHelper
         {
             // into the mirrored view, then to face 'up' from the player at (0, 0)
             Vector2 moved = Vector2.Transform(p, transform);
-            return SharedHelpers.RotateVertex(moved.X, moved.Y, pSin, pCos, px, py);
+            return Geometry2D.RotateVertex(moved.X, moved.Y, pSin, pCos, px, py);
         }
     }
 
@@ -484,10 +485,10 @@ internal sealed class SpriteHelper
 
             if (s is RenderableFloorSprite floorSprite)
             {
-                Vector2 r1 = SharedHelpers.RotateVertex(floorSprite.PointA, pSin, pCos, px, py);
-                Vector2 r2 = SharedHelpers.RotateVertex(floorSprite.PointB, pSin, pCos, px, py);
-                Vector2 r3 = SharedHelpers.RotateVertex(floorSprite.PointC, pSin, pCos, px, py);
-                Vector2 r4 = SharedHelpers.RotateVertex(floorSprite.PointD, pSin, pCos, px, py);
+                Vector2 r1 = Geometry2D.RotateVertex(floorSprite.PointA, pSin, pCos, px, py);
+                Vector2 r2 = Geometry2D.RotateVertex(floorSprite.PointB, pSin, pCos, px, py);
+                Vector2 r3 = Geometry2D.RotateVertex(floorSprite.PointC, pSin, pCos, px, py);
+                Vector2 r4 = Geometry2D.RotateVertex(floorSprite.PointD, pSin, pCos, px, py);
 
                 floorSprite.Rotated = rotated;
                 floorSprite.R1 = r1;
@@ -528,7 +529,7 @@ internal sealed class SpriteHelper
         {
             // offset by player coordinates for easier calculations
             // rotate vertex points to face 'up' from player at (0, 0)
-            return SharedHelpers.RotateVertex(p.X, p.Y, pSin, pCos, px, py);
+            return Geometry2D.RotateVertex(p.X, p.Y, pSin, pCos, px, py);
         }
     }
 
@@ -647,10 +648,10 @@ internal sealed class SpriteHelper
             float d2x = rx2 - rx1;
             float d2y = ry2 - ry1;
 
-            bool intersectsL = MathFormulas.TryGetSegmentIntersectionZero2(-EngineConstants.CameraPlaneX, rx1, ry1, d2x, d2y,
+            bool intersectsL = SlopeMath.TryGetSegmentIntersectionZero2(-EngineConstants.CameraPlaneX, rx1, ry1, d2x, d2y,
                 out float xDistanceL, out float yDistanceL);
 
-            bool intersectsR = MathFormulas.TryGetSegmentIntersectionZero2(EngineConstants.CameraPlaneX, rx2, ry2, -d2x, -d2y,
+            bool intersectsR = SlopeMath.TryGetSegmentIntersectionZero2(EngineConstants.CameraPlaneX, rx2, ry2, -d2x, -d2y,
                 out float xDistanceR, out float yDistanceR);
 
             if (intersectsL && intersectsR)
@@ -718,7 +719,7 @@ internal sealed class SpriteHelper
             sprite.Flipped = !sprite.Flipped;
         }
 
-        sprite.IntersectsView |= MathFormulas.CalculatePlaneIntersectionsForWall(_width, xLeft, xRight, ref rx1, ref ry1, ref rx2, ref ry2);
+        sprite.IntersectsView |= WallProjection.CalculatePlaneIntersectionsForWall(_width, xLeft, xRight, ref rx1, ref ry1, ref rx2, ref ry2);
 
         if (sprite.IntersectsView)
         {
@@ -785,10 +786,10 @@ internal sealed class SpriteHelper
             float d2x = rx2 - rx1;
             float d2y = ry2 - ry1;
 
-            bool intersectsL = MathFormulas.TryGetSegmentIntersectionZero2(-EngineConstants.CameraPlaneX, rx1, ry1, d2x, d2y,
+            bool intersectsL = SlopeMath.TryGetSegmentIntersectionZero2(-EngineConstants.CameraPlaneX, rx1, ry1, d2x, d2y,
                 out float xDistanceL, out float yDistanceL);
 
-            bool intersectsR = MathFormulas.TryGetSegmentIntersectionZero2(EngineConstants.CameraPlaneX, rx2, ry2, -d2x, -d2y,
+            bool intersectsR = SlopeMath.TryGetSegmentIntersectionZero2(EngineConstants.CameraPlaneX, rx2, ry2, -d2x, -d2y,
                 out float xDistanceR, out float yDistanceR);
 
             if (intersectsL && intersectsR)
@@ -860,7 +861,7 @@ internal sealed class SpriteHelper
             //sprite.Flipped = !sprite.Flipped;
         }
 
-        sprite.IntersectsView |= MathFormulas.CalculatePlaneIntersectionsForWall(_width, xLeft, xRight, ref rx1, ref ry1, ref rx2, ref ry2);
+        sprite.IntersectsView |= WallProjection.CalculatePlaneIntersectionsForWall(_width, xLeft, xRight, ref rx1, ref ry1, ref rx2, ref ry2);
 
         if (sprite.IntersectsView)
         {

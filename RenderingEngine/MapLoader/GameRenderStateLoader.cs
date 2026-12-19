@@ -145,7 +145,7 @@ public static class GameRenderStateLoader
                     continue;
                 }
 
-                (_, float ceilingOffset, float floorOffset) = MathFormulas.CalculatePortalOffsets(sector.Floor, sector.Ceiling, neighborSector!.Floor, neighborSector.Ceiling); // AI Assisted
+                (_, float ceilingOffset, float floorOffset) = SlopeMath.CalculatePortalOffsets(sector.Floor, sector.Ceiling, neighborSector!.Floor, neighborSector.Ceiling); // AI Assisted
 
                 if (wall.UpperTexture is { } upperTexture && (upperTexture.YOffset == 0 || upperTexture.YOffset == ceilingOffset))
                 {

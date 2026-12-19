@@ -66,12 +66,12 @@ public class LoopBenchmark
         for (int i = 0; i < count; i++)
         {
             ref uint top = ref Unsafe.Add(ref startY, i);
-            min_t = MathFormulas.Min(min_t, top);
-            max_t = MathFormulas.Max(max_t, top);
+            min_t = MinMax.Min(min_t, top);
+            max_t = MinMax.Max(max_t, top);
 
             ref uint bottom = ref Unsafe.Add(ref endY, i);
-            min_b = MathFormulas.Min(min_b, bottom);
-            max_b = MathFormulas.Max(max_b, bottom);
+            min_b = MinMax.Min(min_b, bottom);
+            max_b = MinMax.Max(max_b, bottom);
         }
 
         return (min_t, max_t, min_b, max_b);

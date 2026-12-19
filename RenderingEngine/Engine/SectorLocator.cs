@@ -20,7 +20,7 @@ internal static class SectorLocator
     {
         for (int i = 0; i < sectors.Length; i++)
         {
-            if (SharedHelpers.IsPointInPolygon(CollectionsMarshal.AsSpan(sectors[i].Walls), point))
+            if (Geometry2D.IsPointInPolygon(CollectionsMarshal.AsSpan(sectors[i].Walls), point))
             {
                 return i;
             }
@@ -45,7 +45,7 @@ internal static class SectorLocator
         {
             RenderableSector sector = sectors[i];
 
-            if (SharedHelpers.IsPointInPolygon(sector.Walls, point))
+            if (Geometry2D.IsPointInPolygon(sector.Walls, point))
             {
                 return i;
             }
@@ -71,7 +71,7 @@ internal static class SectorLocator
 
         for (int i = sectors.Length - 1; i >= 0; i--)
         {
-            if (SharedHelpers.IsPointInPolygon(sectors[i].Walls, point))
+            if (Geometry2D.IsPointInPolygon(sectors[i].Walls, point))
             {
                 candidates.Add(sectors[i]);
             }

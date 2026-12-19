@@ -1,5 +1,4 @@
-﻿using Tooling;
-using SoftwareRendererModels;
+﻿using SoftwareRendererModels;
 using System.Numerics;
 
 namespace RenderingEngine.Engine;
@@ -47,7 +46,7 @@ internal static class PlayerMovement
             player.Sector = sectorId.Value;
             RenderableSector newSector = sectors[sectorId.Value];
 
-            (z, _) = MathFormulas.CalculateZAtPoint(newSector, new Vector2(x, y), true);
+            (z, _) = SlopeMath.CalculateZAtPoint(newSector, new Vector2(x, y), true);
             z += EngineConstants.PlayerHeight;
         }
 
@@ -70,7 +69,7 @@ internal static class PlayerMovement
             {
                 float spriteZ = sectors[sprite.SectorId].Floor + sprite.Height;
 
-                if (z >= spriteZ && SharedHelpers.IsPointInPolygon(floorSprite, location))
+                if (z >= spriteZ && Geometry2D.IsPointInPolygon(floorSprite, location))
                 {
                     return floorSprite;
                 }
@@ -82,7 +81,7 @@ internal static class PlayerMovement
 
     private static float SnapPlayerZ(float x, float y, float z, RenderableSector sector)
     {
-        (float sectorFloor, _) = MathFormulas.CalculateZAtPoint(sector, new Vector2(x, y), true);
+        (float sectorFloor, _) = SlopeMath.CalculateZAtPoint(sector, new Vector2(x, y), true);
 
         if (z < sectorFloor || sector.Settings.Sloped)
         {
@@ -109,7 +108,7 @@ internal static class PlayerMovement
                     continue;
                 }
 
-                if (SharedHelpers.DoSegmentsIntersect(oldLocation, newLocation, w.PointA, w.PointB))
+                if (Geometry2D.DoSegmentsIntersect(oldLocation, newLocation, w.PointA, w.PointB))
                 {
                     return null;
                 }

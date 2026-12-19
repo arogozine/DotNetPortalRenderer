@@ -1,6 +1,5 @@
 using RenderingEngine.Engine.Renderer.CoreRenderingMethods;
 using RenderingEngine.Memory;
-using Tooling;
 using SoftwareRendererModels;
 
 namespace RenderingEngine.Engine.Renderer;
@@ -43,7 +42,7 @@ internal unsafe partial class PortalRenderer
         ref uint wallTextureRef = ref textureInfo.Texture.GetBinaryRef<uint>(textureInfo.Palette, shade ?? default, transform);
         int textureWidth = textureInfo.Height;
 
-        _ = SharedHelpers.PopulateRepeatedValuesInPlace(repeatedCount);
+        _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCount);
 
         bool isPowerOfTwo = SharedHelpers.IsPowerOfTwo(textureInfo.Height);
 
@@ -131,7 +130,7 @@ internal unsafe partial class PortalRenderer
 
         ushort* repeatedCount = CalculateTransparentWall(sectors, renderableWall);
 
-        _ = SharedHelpers.PopulateRepeatedValuesInPlace(repeatedCount, wallToX - wallFromX + 1);
+        _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCount, wallToX - wallFromX + 1);
 
         RenderableSector sector = wall.Sector;
 

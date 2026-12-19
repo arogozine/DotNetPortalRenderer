@@ -635,7 +635,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
         
         int offset = wallFromX > wall.XLeft ? wallFromX - wall.XLeft : 0;
 
-        RenderablePlaneInfo yPlaneInfo = MathFormulas.CalculateLeftWallYPlaneInfo2(sectors, wall, offset);
+        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo2(sectors, wall, offset);
         float wallStartY = yPlaneInfo.WallStartY;
         float ceilDistIncr = yPlaneInfo.CeilDistIncr;
         float wallEndY = yPlaneInfo.WallEndY;

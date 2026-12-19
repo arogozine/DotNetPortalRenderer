@@ -392,15 +392,15 @@ internal static unsafe class CoreRendererForUntiledTextures<T>
 
             if (aligned)
             {
-                (uint min_t, uint max_t) = MathFormulas.GetMinMaxValue<AlignedMemory>(clampedFromY, count);
-                (uint min_b, uint max_b) = MathFormulas.GetMinMaxValue<AlignedMemory>(clampedToY, count);
+                (uint min_t, uint max_t) = MinMax.GetMinMaxValue<AlignedMemory>(clampedFromY, count);
+                (uint min_b, uint max_b) = MinMax.GetMinMaxValue<AlignedMemory>(clampedToY, count);
 
                 ICoreRenderer<T>.RenderMultipleHorizontalLines<AlignedMemory>(count, width, (uint)x, clampedFromY, clampedToY, min_t, max_t, min_b, max_b, textureYPos, textureYIncr, screenPtr, textureXPos, texturePtr);
             }
             else
             {
-                (uint min_t, uint max_t) = MathFormulas.GetMinMaxValue<UnalignedMemory>(clampedFromY, count);
-                (uint min_b, uint max_b) = MathFormulas.GetMinMaxValue<UnalignedMemory>(clampedToY, count);
+                (uint min_t, uint max_t) = MinMax.GetMinMaxValue<UnalignedMemory>(clampedFromY, count);
+                (uint min_b, uint max_b) = MinMax.GetMinMaxValue<UnalignedMemory>(clampedToY, count);
 
                 ICoreRenderer<T>.RenderMultipleHorizontalLines<UnalignedMemory>(count, width, (uint)x, clampedFromY, clampedToY, min_t, max_t, min_b, max_b, textureYPos, textureYIncr, screenPtr, textureXPos, texturePtr);
             }
@@ -427,8 +427,8 @@ internal static unsafe class CoreRendererForUntiledTextures<T>
         Vector256<uint> endYV = I.Load256(endY);
         Vector256<uint> textureYIncr_uV = I.Load256(textureYIncr_u);
 
-        (uint min_t, uint max_t) = MathFormulas.GetMinMaxValue(startYV);
-        (uint min_b, uint max_b) = MathFormulas.GetMinMaxValue(endYV);
+        (uint min_t, uint max_t) = MinMax.GetMinMaxValue(startYV);
+        (uint min_b, uint max_b) = MinMax.GetMinMaxValue(endYV);
 
         Vector256<uint> textureHeightV = Vector256.Create((uint)textureHeight);
 
@@ -561,8 +561,8 @@ internal static unsafe class CoreRendererForUntiledTextures<T>
         Vector128<uint> endYV = I.Load128(endY);
         Vector128<uint> textureYIncr_uV = I.Load128(textureYIncr_u);
 
-        (uint min_t, uint max_t) = MathFormulas.GetMinMaxValue(startYV);
-        (uint min_b, uint max_b) = MathFormulas.GetMinMaxValue(endYV);
+        (uint min_t, uint max_t) = MinMax.GetMinMaxValue(startYV);
+        (uint min_b, uint max_b) = MinMax.GetMinMaxValue(endYV);
 
         uint* screenIndexPtr = screenPtr + min_t * width + x;
 

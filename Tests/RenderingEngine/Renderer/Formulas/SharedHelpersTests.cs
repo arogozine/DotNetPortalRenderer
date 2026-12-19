@@ -10,7 +10,7 @@ public class SharedHelpersTests
         int[] valuesA = [0, 0, 0, 0];
         int[] valuesB = [0, 0, 0, 0];
 
-        bool repeated = SharedHelpers.RefineRepeatedValues(valuesA, valuesB);
+        bool repeated = RepeatedValues.RefineRepeatedValues(valuesA, valuesB);
 
         Assert.False(repeated);
         Assert.Equal(valuesA, valuesB);
@@ -22,7 +22,7 @@ public class SharedHelpersTests
         int[] valuesA = [1, 1, 1, 1];
         int[] valuesB = [1, 1, 1, 1];
 
-        bool repeated = SharedHelpers.RefineRepeatedValues(valuesA, valuesB);
+        bool repeated = RepeatedValues.RefineRepeatedValues(valuesA, valuesB);
 
         Assert.False(repeated);
         Assert.Equal(valuesA, valuesB);
@@ -34,7 +34,7 @@ public class SharedHelpersTests
         int[] valuesA = [3, 2, 1, 1];
         int[] valuesB = [2, 1, 1, 1];
 
-        bool repeated = SharedHelpers.RefineRepeatedValues(valuesA, valuesB);
+        bool repeated = RepeatedValues.RefineRepeatedValues(valuesA, valuesB);
 
         Assert.True(repeated);
         Assert.Equal(valuesA, valuesB);
@@ -46,7 +46,7 @@ public class SharedHelpersTests
         int[] valuesA = [3, 2, 1, 1];
         int[] valuesB = [3, 2, 1, 1];
 
-        bool repeated = SharedHelpers.RefineRepeatedValues(valuesA, valuesB);
+        bool repeated = RepeatedValues.RefineRepeatedValues(valuesA, valuesB);
 
         Assert.True(repeated);
         Assert.Equal(valuesA, valuesB);
@@ -56,7 +56,7 @@ public class SharedHelpersTests
     public void PopulateRepeatedValuesInPlace_Works()
     {
         int[] values = [3, 3, 3, 4];
-        bool repeated = SharedHelpers.PopulateRepeatedValuesInPlace(values);
+        bool repeated = RepeatedValues.PopulateRepeatedValuesInPlace(values);
 
         Assert.True(repeated);
         Assert.Equal(values, new int[] { 3, 2, 1, 1 });
@@ -67,7 +67,7 @@ public class SharedHelpersTests
     public void PopulateRepeatedValuesInPlace_NoRepeats()
     {
         int[] values = [1, 2, 3, 4];
-        bool repeated = SharedHelpers.PopulateRepeatedValuesInPlace(values);
+        bool repeated = RepeatedValues.PopulateRepeatedValuesInPlace(values);
 
         Assert.False(repeated);
         Assert.Equal(values, new int[] { 1, 1, 1, 1 });
@@ -78,7 +78,7 @@ public class SharedHelpersTests
     {
         ushort[] repeatedValues = new ushort[4];
         int[] values = [3, 3, 3, 4];
-        bool repeated = SharedHelpers.PopulateRepeatedValues(repeatedValues, values);
+        bool repeated = RepeatedValues.PopulateRepeatedValues(repeatedValues, values);
 
         Assert.True(repeated);
 
@@ -90,7 +90,7 @@ public class SharedHelpersTests
     {
         ushort[] repeatedValues = new ushort[4];
         int[] values = [1, 2, 3, 4];
-        bool repeated = SharedHelpers.PopulateRepeatedValues(repeatedValues, values);
+        bool repeated = RepeatedValues.PopulateRepeatedValues(repeatedValues, values);
 
         Assert.False(repeated);
 
@@ -102,7 +102,7 @@ public class SharedHelpersTests
     {
         ushort[] repeatedValues = new ushort[1];
         int[] values = [7];
-        bool repeated = SharedHelpers.PopulateRepeatedValues(repeatedValues, values);
+        bool repeated = RepeatedValues.PopulateRepeatedValues(repeatedValues, values);
 
         Assert.False(repeated);
 
@@ -114,7 +114,7 @@ public class SharedHelpersTests
     {
         ushort[] repeatedValues = [];
         int[] values = [];
-        bool repeated = SharedHelpers.PopulateRepeatedValues(repeatedValues, values);
+        bool repeated = RepeatedValues.PopulateRepeatedValues(repeatedValues, values);
 
         Assert.False(repeated);
     }

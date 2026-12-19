@@ -1,6 +1,4 @@
-﻿using Tooling;
-using SoftwareRendererModels;
-using System.Numerics;
+﻿using SoftwareRendererModels;
 
 namespace RenderingEngine.Engine;
 
@@ -32,12 +30,12 @@ internal sealed class SectorInSectorComparer : IComparer<RenderableSector>
         {
             RenderableWall wall = a.Walls[i];
 
-            if (!SharedHelpers.IsPointInPolygon(b.Walls, wall.R1))
+            if (!Geometry2D.IsPointInPolygon(b.Walls, wall.R1))
             {
                 return false;
             }
 
-            if (!SharedHelpers.IsPointInPolygon(b.Walls, wall.R2))
+            if (!Geometry2D.IsPointInPolygon(b.Walls, wall.R2))
             {
                 return false;
             }

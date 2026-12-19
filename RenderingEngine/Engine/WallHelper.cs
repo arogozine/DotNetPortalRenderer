@@ -1,5 +1,4 @@
 ﻿using RenderingEngine.Memory;
-using Tooling;
 using SoftwareRendererModels;
 using System.Numerics;
 using System.Runtime.Intrinsics;
@@ -208,8 +207,8 @@ internal sealed class WallHelper
             }
 
             RenderableWall reference = n.Walls[0];
-            wall.NeighborSlopeRef1 = SharedHelpers.RotateVertex(reference.PointA, pSin, pCos, px, py);
-            wall.NeighborSlopeRef2 = SharedHelpers.RotateVertex(reference.PointB, pSin, pCos, px, py);
+            wall.NeighborSlopeRef1 = Geometry2D.RotateVertex(reference.PointA, pSin, pCos, px, py);
+            wall.NeighborSlopeRef2 = Geometry2D.RotateVertex(reference.PointB, pSin, pCos, px, py);
         }
     }
 
@@ -515,10 +514,10 @@ internal sealed class WallHelper
             float d2x = rx2 - rx1;
             float d2y = ry2 - ry1;
 
-            bool intersectsL = MathFormulas.TryGetSegmentIntersectionZero2(-EngineConstants.CameraPlaneX, rx1, ry1, d2x, d2y,
+            bool intersectsL = SlopeMath.TryGetSegmentIntersectionZero2(-EngineConstants.CameraPlaneX, rx1, ry1, d2x, d2y,
                 out float xDistanceL, out float yDistanceL);
 
-            bool intersectsR = MathFormulas.TryGetSegmentIntersectionZero2(EngineConstants.CameraPlaneX, rx2, ry2, -d2x, -d2y,
+            bool intersectsR = SlopeMath.TryGetSegmentIntersectionZero2(EngineConstants.CameraPlaneX, rx2, ry2, -d2x, -d2y,
                 out float xDistanceR, out float yDistanceR);
 
             if (intersectsL && intersectsR)
@@ -585,7 +584,7 @@ internal sealed class WallHelper
         }
 
         wall.IntersectsView = true;
-        MathFormulas.ProjectEndpointsToColumns(_width, xLeftInt, xRightInt, ref rx1, ref ry1, ref rx2, ref ry2);
+        WallProjection.ProjectEndpointsToColumns(_width, xLeftInt, xRightInt, ref rx1, ref ry1, ref rx2, ref ry2);
 
         wall.C1 = new(rx1, ry1);
         wall.C2 = new(rx2, ry2);
@@ -618,7 +617,7 @@ internal sealed class WallHelper
 
         if (sectorSloped)
         {
-            (float yFloorA, float yCeilA, float yFloorB, float yCeilB) = MathFormulas.CalculateSlopedFloorCeiling(wall.Sector, wall);
+            (float yFloorA, float yCeilA, float yFloorB, float yCeilB) = SlopeMath.CalculateSlopedFloorCeiling(wall.Sector, wall);
 
             Vector4 slopedNumeratorV = new(yCeilA - pz, yFloorA - pz, yCeilB - pz, yFloorB - pz);
             Vector4 slopedPlaneV = halfHeightV - (slopedNumeratorV / denomV - yawV) * heightV; // AI Assisted
@@ -657,8 +656,8 @@ internal sealed class WallHelper
         wall.Length = Vector2.Distance(p1, p2);
 
         // rotate vertex points to face 'up' from player at (0, 0)
-        wall.R1 = SharedHelpers.RotateVertex(p1, psin, pcos, px, py);
-        wall.R2 = SharedHelpers.RotateVertex(p2, psin, pcos, px, py);
+        wall.R1 = Geometry2D.RotateVertex(p1, psin, pcos, px, py);
+        wall.R2 = Geometry2D.RotateVertex(p2, psin, pcos, px, py);
 
         return wall;
     }

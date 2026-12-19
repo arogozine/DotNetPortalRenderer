@@ -1,7 +1,5 @@
-﻿using Newtonsoft.Json.Linq;
-using RenderingEngine.Engine;
+﻿using RenderingEngine.Engine;
 using System.Diagnostics;
-using System.Numerics;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 
@@ -18,7 +16,7 @@ public class MathFormulaUnitTests
     public void CalculatePortalOffsets_NeighborHeights_ClampsOffsetsToTheSector(
         float floorA, float ceilA, float floorB, float ceilB, float sectorHeight, float ceilingOffset, float floorOffset)
     {
-        var offsets = MathFormulas.CalculatePortalOffsets(floorA, ceilA, floorB, ceilB);
+        var offsets = SlopeMath.CalculatePortalOffsets(floorA, ceilA, floorB, ceilB);
 
         Assert.Equal((sectorHeight, ceilingOffset, floorOffset), offsets);
     }

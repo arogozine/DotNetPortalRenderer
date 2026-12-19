@@ -215,7 +215,7 @@ internal partial class PortalRenderer
             repeatedCountPtr[x - spriteFromX] = (ushort)length;
         }
 
-        _ = SharedHelpers.PopulateRepeatedValuesInPlace(repeatedCountPtr, length + 1);
+        _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCountPtr, length + 1);
 
         DrawSpriteShared(sector, sprite, repeatedCountPtr, spriteFromX, spriteToX, true, texture);
     }
@@ -249,7 +249,7 @@ internal partial class PortalRenderer
         int spriteFromX = xLeft;
         int spriteToX = xRight;
 
-        RenderablePlaneInfo yPlaneInfo = MathFormulas.CalculateLeftWallYPlaneInfo(sprite, 0);
+        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(sprite, 0);
         float spriteStartY = yPlaneInfo.WallStartY;
         float ceilDistIncr = yPlaneInfo.CeilDistIncr;
         float spriteEndY = yPlaneInfo.WallEndY;
@@ -261,7 +261,7 @@ internal partial class PortalRenderer
 
         float xScale = texture.Width / sprite.Length;
 
-        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = MathFormulas.CalculateCameraRay(sprite, width, spriteFromX);
+        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(sprite, width, spriteFromX);
 
         int length = spriteToX - spriteFromX;
 
@@ -287,7 +287,7 @@ internal partial class PortalRenderer
                 continue;
             }
 
-            (float textureXLocation, float fromToYdist) = MathFormulas.CalculateDistance(sprite, cameraRay, t1, d2y, d2x);
+            (float textureXLocation, float fromToYdist) = WallProjection.CalculateDistance(sprite, cameraRay, t1, d2y, d2x);
 
             if ((int)distance[x] < (int)fromToYdist)
             {
@@ -318,7 +318,7 @@ internal partial class PortalRenderer
             repeatedCountPtr[x - spriteFromX] = (ushort)length;
         }
 
-        _ = SharedHelpers.PopulateRepeatedValuesInPlace(repeatedCountPtr, length + 1);
+        _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCountPtr, length + 1);
 
         DrawSpriteShared(sector, sprite, repeatedCountPtr, spriteFromX, spriteToX, false, texture);
     }
@@ -538,7 +538,7 @@ internal partial class PortalRenderer
             Debug.Assert(clampedFromY >= 0);
         }
 
-        _ = SharedHelpers.PopulateRepeatedValuesInPlace(repeatedCountPtr, length);
+        _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCountPtr, length);
 
         fixed (uint* texturePtr = &floorTexturePtr)
         {

@@ -1,6 +1,5 @@
 ﻿using RenderingEngine.Engine.Renderer.CoreRenderingMethods;
 using RenderingEngine.Memory;
-using Tooling;
 using SoftwareRendererModels;
 
 namespace RenderingEngine.Engine.Renderer;
@@ -47,10 +46,10 @@ internal unsafe sealed class BuildRenderer : PortalRenderer
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
 
-        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = MathFormulas.CalculateCameraRay(wall, width, wallFromX);
+        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wall, width, wallFromX);
 
 
-        RenderablePlaneInfo yPlaneInfo = MathFormulas.CalculateLeftWallYPlaneInfo(wall, wallFromXOffset);
+        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(wall, wallFromXOffset);
         float wallStartY = yPlaneInfo.WallStartY;
         float ceilDistIncr = yPlaneInfo.CeilDistIncr;
         float wallEndY = yPlaneInfo.WallEndY;
@@ -104,7 +103,7 @@ internal unsafe sealed class BuildRenderer : PortalRenderer
             int floorEndY = wallEnd[x];
             int ceilingStartY = wallStart[x];
 
-            (float distanceY, float fromToYdist) = MathFormulas.CalculateDistance(wall, cameraRay, t1, d2y, d2x);
+            (float distanceY, float fromToYdist) = WallProjection.CalculateDistance(wall, cameraRay, t1, d2y, d2x);
 
             if (fromToYdist > distance)
             {
@@ -174,7 +173,7 @@ internal unsafe sealed class BuildRenderer : PortalRenderer
         float* angleCachePtr = MemoryPool.GetBucketPtr<float>(MemoryPoolBucket.AngleCache);
 
         Span<ushort> repeatedCount = CalculateRepeatedCount();
-        _ = SharedHelpers.PopulateRepeatedValuesInPlace(repeatedCount);
+        _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCount);
 
         bool isPowerOfTwo = SharedHelpers.IsPowerOfTwo(textureHeight);
 

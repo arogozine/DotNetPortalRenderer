@@ -135,7 +135,7 @@ internal partial class PortalRenderer
             wallStartClampedPtr[x - sectorFromX] = SharedHelpers.Clamp(wallStartSloped[x], ceilingStartY, floorEndY);
         }
 
-        _ = SharedHelpers.PopulateRepeatedValuesInPlace(repeatedCount);
+        _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCount);
 
         fixed (uint* texturePtr = &ceilingTexturePtr)
         {
@@ -237,7 +237,7 @@ internal partial class PortalRenderer
             wallEndClampedPtr[x - sectorFromX] = SharedHelpers.Clamp(wallEnd[x], ceilingStartY, floorEndY);
         }
 
-        _ = SharedHelpers.PopulateRepeatedValuesInPlace(repeatedCount);
+        _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCount);
 
         fixed (uint* texturePtr = &floorTexturePtr)
         {
@@ -502,12 +502,12 @@ internal partial class PortalRenderer
                 Vector<float> dir_y = -yMapPos;
 
                 // Vectorized intersection for the whole vector lane
-                MathFormulas.FindIntersectionVectorZero(nX, nY, nZ, pX, pY, pZ, pzV,
+                SlopeMath.FindIntersectionVectorZero(nX, nY, nZ, pX, pY, pZ, pzV,
                     dir_x, dir_y, dir_z,
                     out xMapPos, out yMapPos);
             }
 
-            (xMapPos, yMapPos) = SharedHelpers.RotateVertexBack(xMapPos, yMapPos, pSinV, pCosV, pxV, pyV);
+            (xMapPos, yMapPos) = Geometry2D.RotateVertexBack(xMapPos, yMapPos, pSinV, pCosV, pxV, pyV);
 
             if (mirrored)
             {
@@ -550,8 +550,8 @@ internal partial class PortalRenderer
         {
             if (slopeFloor is { } slopeFloorBoolean)
             {
-                (var planePoint, var planeNormal) = slopeFloorBoolean ? MathFormulas.CalculatePlaneNormalFloor(sector)
-                    : MathFormulas.CalculatePlaneNormalCeil(sector);
+                (var planePoint, var planeNormal) = slopeFloorBoolean ? SlopeMath.CalculatePlaneNormalFloor(sector)
+                    : SlopeMath.CalculatePlaneNormalCeil(sector);
 
                 // Convert scalar plane data into vectors
                 nX = Vector.Create(planeNormal.X);
@@ -596,8 +596,8 @@ internal partial class PortalRenderer
             Vector256<int> fromV = Vector256.Load(from);
             Vector256<int> toV = Vector256.Load(to);
 
-            (int min_t, int max_t) = MathFormulas.GetMinMaxValue(fromV);
-            (int min_b, int max_b) = MathFormulas.GetMinMaxValue(toV);
+            (int min_t, int max_t) = MinMax.GetMinMaxValue(fromV);
+            (int min_b, int max_b) = MinMax.GetMinMaxValue(toV);
 
             fromVec = fromV.AsVector();
             toVec = toV.AsVector();
@@ -609,8 +609,8 @@ internal partial class PortalRenderer
             Vector128<int> fromV = Vector128.Load(from);
             Vector128<int> toV = Vector128.Load(to);
 
-            (int min_t, int max_t) = MathFormulas.GetMinMaxValue(fromV);
-            (int min_b, int max_b) = MathFormulas.GetMinMaxValue(toV);
+            (int min_t, int max_t) = MinMax.GetMinMaxValue(fromV);
+            (int min_b, int max_b) = MinMax.GetMinMaxValue(toV);
 
             fromVec = fromV.AsVector();
             toVec = toV.AsVector();
@@ -626,12 +626,12 @@ internal partial class PortalRenderer
             for (int i = 0; i < Vector<int>.Count; i++)
             {
                 int top = from[i];
-                min_t = MathFormulas.Min(min_t, top);
-                max_t = MathFormulas.Max(max_t, top);
+                min_t = MinMax.Min(min_t, top);
+                max_t = MinMax.Max(max_t, top);
 
                 int bottom = to[i];
-                min_b = MathFormulas.Min(min_b, bottom);
-                max_b = MathFormulas.Max(max_b, bottom);
+                min_b = MinMax.Min(min_b, bottom);
+                max_b = MinMax.Max(max_b, bottom);
             }
 
             fromVec = Vector.Load(from);

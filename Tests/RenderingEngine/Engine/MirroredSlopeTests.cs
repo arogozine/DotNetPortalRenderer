@@ -20,7 +20,7 @@ public class MirroredSlopeTests
     }
 
     private static float FloorAt(RenderableSector sector, Vector2 point) =>
-        MathFormulas.CalculateZAtPoint(sector, point, sector.Walls[0].PointA, sector.Walls[0].PointB).FloorZ;
+        SlopeMath.CalculateZAtPoint(sector, point, sector.Walls[0].PointA, sector.Walls[0].PointB).FloorZ;
 
     [Fact]
     public void CalculateZAtPoint_MirroredCopy_HasTheSameHeightAtTheReflectedPoint()
@@ -60,8 +60,8 @@ public class MirroredSlopeTests
         WallHelper.CalculateNeighborSlopeReferences(player, sectors, sector);
 
         RenderableWall doorway = sector.Walls[2];
-        Assert.Equal(SharedHelpers.RotateVertex(sloped.Walls[0].PointA, player.Sin, player.Cos, player.X, player.Y), doorway.NeighborSlopeRef1);
-        Assert.Equal(SharedHelpers.RotateVertex(sloped.Walls[0].PointB, player.Sin, player.Cos, player.X, player.Y), doorway.NeighborSlopeRef2);
+        Assert.Equal(Geometry2D.RotateVertex(sloped.Walls[0].PointA, player.Sin, player.Cos, player.X, player.Y), doorway.NeighborSlopeRef1);
+        Assert.Equal(Geometry2D.RotateVertex(sloped.Walls[0].PointB, player.Sin, player.Cos, player.X, player.Y), doorway.NeighborSlopeRef2);
     }
 
     [Fact]

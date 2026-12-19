@@ -28,8 +28,8 @@ internal static class Precalculations
             {
                 (float sin, float cos) = MathF.SinCos(wallSprite.Angle);
 
-                (rx1, ry1) = SharedHelpers.RotateVertex(rx1, ry1, sin, cos, x, y);
-                (rx2, ry2) = SharedHelpers.RotateVertex(rx2, ry2, sin, cos, x, y);
+                (rx1, ry1) = Geometry2D.RotateVertex(rx1, ry1, sin, cos, x, y);
+                (rx2, ry2) = Geometry2D.RotateVertex(rx2, ry2, sin, cos, x, y);
 
                 rx1 += x;
                 ry1 += y;
@@ -45,10 +45,10 @@ internal static class Precalculations
                 float yTo = y - height * 0.5f;
                 float yFrom = y + height * 0.5f;
 
-                floorSprite.PointA = SharedHelpers.RotateVertexAroundPoint(xFrom, yFrom, sin, cos, x, y);
-                floorSprite.PointB = SharedHelpers.RotateVertexAroundPoint(xTo, yFrom, sin, cos, x, y);
-                floorSprite.PointC = SharedHelpers.RotateVertexAroundPoint(xFrom, yTo, sin, cos, x, y);
-                floorSprite.PointD = SharedHelpers.RotateVertexAroundPoint(xTo, yTo, sin, cos, x, y);
+                floorSprite.PointA = Geometry2D.RotateVertexAroundPoint(xFrom, yFrom, sin, cos, x, y);
+                floorSprite.PointB = Geometry2D.RotateVertexAroundPoint(xTo, yFrom, sin, cos, x, y);
+                floorSprite.PointC = Geometry2D.RotateVertexAroundPoint(xFrom, yTo, sin, cos, x, y);
+                floorSprite.PointD = Geometry2D.RotateVertexAroundPoint(xTo, yTo, sin, cos, x, y);
 
                 continue;
             }
