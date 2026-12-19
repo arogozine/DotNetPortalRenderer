@@ -4,7 +4,7 @@ using System.Numerics;
 namespace SoftwareRendererModels;
 
 [DebuggerDisplay("Id = {Id}")]
-public sealed class MapSector : IFixedState
+public sealed class MapSector
 {
     public required int Id { get; init; }
     public required MapSectorSettings Settings { get; init; }

@@ -3,7 +3,7 @@
 namespace SoftwareRendererModels;
 
 [DebuggerDisplay("Sector = {Sector}")]
-public sealed class PlayerStart : IFixedState
+public sealed class PlayerStart
 {
     public required XyzTuple Where { get; init; }
     public required float ViewAngle { get; init; }

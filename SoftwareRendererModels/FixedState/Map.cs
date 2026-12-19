@@ -3,7 +3,7 @@
 namespace SoftwareRendererModels;
 
 [DebuggerDisplay("Sectors = {Sectors.Count}, Sprites = {Sprites.Length}")]
-public sealed class Map : IFixedState
+public sealed class Map
 {
     public required PlayerStart Player { get; init; }
     public required List<MapSector> Sectors { get; init; }

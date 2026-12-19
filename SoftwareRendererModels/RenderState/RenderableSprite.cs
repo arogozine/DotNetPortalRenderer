@@ -4,7 +4,7 @@ using System.Numerics;
 namespace SoftwareRendererModels;
 
 [DebuggerDisplay("Id = {Id}, Texture = {Texture.Name}")]
-public abstract class RenderableSprite : IRenderState
+public abstract class RenderableSprite
 {
     private Sprite? _sprite;
     private GameTextureInfo? _animationTexture;

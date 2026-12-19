@@ -3,7 +3,7 @@
 namespace SoftwareRendererModels;
 
 [DebuggerDisplay("Sector = {Sector}")]
-public class PlayerLocation : IGameState
+public class PlayerLocation
 {
     public XyzTuple Where { get; set; }
     public XyzTuple Velocity { get; set; }

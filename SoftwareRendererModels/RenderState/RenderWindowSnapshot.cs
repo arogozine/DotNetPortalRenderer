@@ -3,7 +3,7 @@
 namespace SoftwareRendererModels;
 
 [DebuggerDisplay("XLeft = {XLeft}, XRight = {XRight}, Depth = {Depth}")]
-public abstract class RenderWindowSnapshot : IRenderState
+public abstract class RenderWindowSnapshot
 {
     public int XLeft { get; set; }
     public int XRight { get; set; }

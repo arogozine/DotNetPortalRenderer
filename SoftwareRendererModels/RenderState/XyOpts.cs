@@ -1,6 +1,6 @@
 ﻿namespace SoftwareRendererModels;
 
-[Flags, RenderState]
+[Flags]
 public enum XyOpts : byte
 {
     None = 0,

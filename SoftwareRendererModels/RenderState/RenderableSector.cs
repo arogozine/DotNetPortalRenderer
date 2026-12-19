@@ -3,7 +3,7 @@
 namespace SoftwareRendererModels;
 
 [DebuggerDisplay("Id = {Id}")]
-public sealed class RenderableSector : IRenderState
+public sealed class RenderableSector
 {
     public required MapSector MapSector { get; init; }
     public required RenderableWall[] Walls { get; init; }

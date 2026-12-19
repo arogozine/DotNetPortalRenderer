@@ -3,7 +3,7 @@
 namespace SoftwareRendererModels;
 
 [DebuggerDisplay("Name = {Name}, Palette = {Palette}")]
-public sealed class GameTextureInfo : IFixedState
+public sealed class GameTextureInfo
 {
     public required GameTexture Texture { get; set; }
     public string Name => Texture.Name;

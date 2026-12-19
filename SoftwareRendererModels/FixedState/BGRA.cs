@@ -7,7 +7,7 @@ namespace SoftwareRendererModels;
 [SkipLocalsInit]
 [StructLayout(LayoutKind.Explicit)]
 [DebuggerDisplay("R = {R}, G = {G}, B = {B}, A = {A}")]
-public readonly struct BGRA : IFixedState
+public readonly struct BGRA
 {
     public static readonly BGRA Blue = new(byte.MaxValue, 0, 0);
 

@@ -3,7 +3,7 @@
 namespace SoftwareRendererModels;
 
 [DebuggerDisplay("Animations = {AnimationToAngleToTexture.Length}")]
-public sealed class GameSpriteAnimation : IFixedState
+public sealed class GameSpriteAnimation
 {
     public required TextureAngle[][] AnimationToAngleToTexture { get; init; }
 

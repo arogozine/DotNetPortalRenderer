@@ -4,7 +4,7 @@ using System.Numerics;
 namespace SoftwareRendererModels;
 
 [DebuggerDisplay("Id = {Id}")]
-public sealed class RenderableWall : IRenderState, IWallLike
+public sealed class RenderableWall : IWallLike
 {
     public required Line Line { get; init; }
     public required RenderableSector Sector { get; init; }

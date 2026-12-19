@@ -4,7 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace SoftwareRendererModels;
 
 [DebuggerDisplay("SectorId = {Sector.Id}")]
-public sealed class NeighborsToRender : IRenderState
+public sealed class NeighborsToRender
 {
 
     /// <summary>

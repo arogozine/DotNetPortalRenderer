@@ -3,7 +3,7 @@
 namespace SoftwareRendererModels;
 
 [DebuggerDisplay("Id = {Id}, SectorTo = {SectorTo}")]
-public sealed class Line : IFixedState
+public sealed class Line
 {
     public required int Id { get; init; }
     public required LineVector PointA { get; init; }

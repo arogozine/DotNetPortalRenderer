@@ -3,7 +3,7 @@
 namespace SoftwareRendererModels;
 
 [DebuggerDisplay("Sector = {Sector}, X = {X}, Y = {Y}")]
-public sealed class PortalPlayerSnapshot : IFixedState
+public sealed class PortalPlayerSnapshot
 {
     public int Sector { get; set; }
     public float Angle { get; set; }

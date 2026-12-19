@@ -3,7 +3,7 @@
 namespace SoftwareRendererModels;
 
 [DebuggerDisplay("Name = {Name}, {Width}x{Height}")]
-public abstract class GameTexture : IFixedState, IUniqueName
+public abstract class GameTexture : IUniqueName
 {
     public Dictionary<int, Dictionary<int, BGRA[]>[]> PaletteToTransformToImage { get; }
 

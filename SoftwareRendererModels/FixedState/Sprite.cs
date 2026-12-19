@@ -4,7 +4,7 @@ using System.Numerics;
 namespace SoftwareRendererModels;
 
 [DebuggerDisplay("Id = {Id}, Texture = {Texture.Name}")]
-public class Sprite : IFixedState
+public class Sprite
 {
     public required int Id { get; init; }
     public int SectorId { get; set; }

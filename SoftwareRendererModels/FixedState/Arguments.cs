@@ -3,7 +3,7 @@
 namespace SoftwareRendererModels;
 
 [DebuggerDisplay("Map = {Map}")]
-public sealed class Arguments : IFixedState
+public sealed class Arguments
 {
     public required string? IWad { get; init; }
     public required string? PWad { get; init; }

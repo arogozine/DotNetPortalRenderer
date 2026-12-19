@@ -1,6 +1,6 @@
 ﻿namespace SoftwareRendererModels;
 
-[Flags, FixedState]
+[Flags]
 public enum TextureRenderingOptions
 {
     None = 0,
