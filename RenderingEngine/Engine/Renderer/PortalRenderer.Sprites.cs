@@ -426,7 +426,7 @@ internal partial class PortalRenderer
                 transform ^= TextureTransform.FlippedX;
             }
 
-            return ref texture.Texture.GetBinaryRef<uint>(texture.Palette, sprite.Shade ?? sector.FloorShade,
+            return ref Textures.GetBinaryRef<uint>(texture.Texture, texture.Palette, sprite.Shade ?? sector.FloorShade,
                 transform);
         }
     }
@@ -468,7 +468,7 @@ internal partial class PortalRenderer
 
         int textureWidth = texture.Width;
 
-        ref uint floorTexturePtr = ref texture.Texture.GetBinaryRef<uint>(texture.Palette, sprite.Shade ?? sector.FloorShade,
+        ref uint floorTexturePtr = ref Textures.GetBinaryRef<uint>(texture.Texture, texture.Palette, sprite.Shade ?? sector.FloorShade,
             TextureTransform.Normal | TextureTransform.FlippedX);
         uint* screenPtr = (uint*)Buffer;
 

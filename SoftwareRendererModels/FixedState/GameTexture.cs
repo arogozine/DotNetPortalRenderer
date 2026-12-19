@@ -5,8 +5,6 @@ namespace SoftwareRendererModels.FixedState;
 [DebuggerDisplay("Name = {Name}, {Width}x{Height}")]
 public abstract class GameTexture : IUniqueName
 {
-    public Dictionary<int, Dictionary<int, BGRA[]>[]> PaletteToTransformToImage { get; }
-
     public string Name { get; }
     public int Width { get; }
     public int Height { get; }
@@ -18,13 +16,5 @@ public abstract class GameTexture : IUniqueName
         Name = name;
         Width = width;
         Height = height;
-
-        PaletteToTransformToImage = [];
-        PaletteToTransformToImage[0] = new Dictionary<int, BGRA[]>[1 + (int)TextureTransform.All];
-
-        for (int i = 0; i < PaletteToTransformToImage[0].Length; i++)
-        {
-            PaletteToTransformToImage[0][i] = [];
-        }
     }
 }

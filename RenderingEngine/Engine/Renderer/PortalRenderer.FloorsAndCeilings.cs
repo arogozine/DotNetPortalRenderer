@@ -114,7 +114,7 @@ internal partial class PortalRenderer
             (textureHeightMask, textureWidthMask) = (textureWidthMask, textureHeightMask);
         }
 
-        ref uint ceilingTexturePtr = ref ceilingTexture.Texture.GetBinaryRef<uint>(sector.CeilingTexture.Palette, sector.CeilingShade, transform);
+        ref uint ceilingTexturePtr = ref Textures.GetBinaryRef<uint>(ceilingTexture.Texture, sector.CeilingTexture.Palette, sector.CeilingShade, transform);
         uint* screenPtr = (uint*)Buffer;
 
         Span<ushort> repeatedCount = MemoryPool.GetBucket<ushort>(temp1 ? MemoryPoolBucket.Temp2 : MemoryPoolBucket.Temp4)[sectorFromX..(sectorToX + 1)];
@@ -201,7 +201,7 @@ internal partial class PortalRenderer
             (textureHeightMask, textureWidthMask) = (textureWidthMask, textureHeightMask);
         }
 
-        ref uint floorTexturePtr = ref floorTexture.Texture.GetBinaryRef<uint>(sector.FloorTexture.Palette, sector.FloorShade, transform);
+        ref uint floorTexturePtr = ref Textures.GetBinaryRef<uint>(floorTexture.Texture, sector.FloorTexture.Palette, sector.FloorShade, transform);
         uint* screenPtr = (uint*)Buffer;
 
         Unsafe.SkipInit(out Vector<float> rSinV);

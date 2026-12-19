@@ -18,7 +18,7 @@ internal unsafe partial class PortalRenderer
         GameTextureInfo textureInfo = sector.CeilingTexture;
         GameTexture texture = textureInfo.Texture;
 
-        ref uint ceilingTexturePtr = ref texture.GetBinaryRef<uint>(textureInfo.Palette, sector.CeilingShade, TextureTransform.Normal);
+        ref uint ceilingTexturePtr = ref Textures.GetBinaryRef<uint>(texture, textureInfo.Palette, sector.CeilingShade, TextureTransform.Normal);
 
         uint* screenPtr = (uint*)Buffer;
         
@@ -60,7 +60,7 @@ internal unsafe partial class PortalRenderer
         GameTextureInfo textureInfo = sector.FloorTexture;
         GameTexture texture = textureInfo.Texture;
 
-        ref uint ceilingTexturePtr = ref texture.GetBinaryRef<uint>(textureInfo.Palette, sector.CeilingShade, TextureTransform.Normal);
+        ref uint ceilingTexturePtr = ref Textures.GetBinaryRef<uint>(texture, textureInfo.Palette, sector.CeilingShade, TextureTransform.Normal);
 
         uint* screenPtr = (uint*)Buffer;
         
@@ -112,7 +112,7 @@ internal unsafe partial class PortalRenderer
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
 
-        ref uint wallTextureUintPtr = ref wallTexture.Texture.GetBinaryRef<uint>(wallTexture.Palette, renderableWall.Wall.Shade ?? byte.MaxValue, TextureTransform.Normal);
+        ref uint wallTextureUintPtr = ref Textures.GetBinaryRef<uint>(wallTexture.Texture, wallTexture.Palette, renderableWall.Wall.Shade ?? byte.MaxValue, TextureTransform.Normal);
 
         uint* screenPtr = (uint*)Buffer;
 

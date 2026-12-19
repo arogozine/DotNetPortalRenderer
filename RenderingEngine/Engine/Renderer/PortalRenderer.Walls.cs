@@ -40,7 +40,7 @@ internal unsafe partial class PortalRenderer
         uint* textureXLocation = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureXLocation);
         uint* textureYIncrementPtr = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureYIncrement);
 
-        ref uint wallTextureRef = ref textureInfo.Texture.GetBinaryRef<uint>(textureInfo.Palette, shade ?? default, transform);
+        ref uint wallTextureRef = ref Textures.GetBinaryRef<uint>(textureInfo.Texture, textureInfo.Palette, shade ?? default, transform);
         int textureWidth = textureInfo.Height;
 
         _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCount);

@@ -44,6 +44,9 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
     // AI Assisted
     protected readonly RenderContext Context = new();
 
+    // AI Assisted
+    protected readonly TextureStore Textures = new();
+
     protected PortalRenderer(int width, int height, AssetStore assets)
     {
         PixelWidth = width;
