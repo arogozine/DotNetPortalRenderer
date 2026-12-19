@@ -14,9 +14,9 @@ public sealed class SectorDefinition
     public required GameTextureInfo FloorTexture { get; init; }
     public required GameTextureInfo CeilingTexture { get; init; }
     public required short FloorShade { get; init; }
-    public required short CeilingShade { get; set; }
-    public float? RotationCeiling { get; set; }
-    public float? RotationFloor { get; set; }
+    public required short CeilingShade { get; init; }
+    public float? RotationCeiling { get; init; }
+    public float? RotationFloor { get; init; }
     public float? CeilingSlope { get; init; }
     public float? FloorSlope { get; init; }
 

@@ -13,14 +13,14 @@ namespace RenderingEngine.MapLoader;
 [SkipLocalsInit]
 internal static class DoomSpriteConverter
 {
-    internal static List<SpriteDefinition> ExtractSprites(ReadOnlySpan<UdmfThing> things, List<DecorateActor>? decorateActors, AssetStore assets)
+    internal static List<SpriteBuilder> ExtractSprites(ReadOnlySpan<UdmfThing> things, List<DecorateActor>? decorateActors, AssetStore assets)
     {
         var spriteLookup = GetMultiAngleSprites(assets);
         Dictionary<int, GameSpriteAnimation> decorateSpriteLookup = decorateActors is { Count: > 0 }
             ? GetDecorateSprites(decorateActors, assets)
             : [];
 
-        List<SpriteDefinition> sprites = new(things.Length);
+        List<SpriteBuilder> sprites = new(things.Length);
 
         for (int i = 0; i < things.Length; i++)
         {
@@ -44,14 +44,14 @@ internal static class DoomSpriteConverter
 
             var firstTexture = spriteAnimationAngle.AnimationToAngleToTexture.First().First().Texture;
 
-            sprites.Add(new SpriteDefinition
+            sprites.Add(new SpriteBuilder
             {
                 Id = i,
                 Angle = DetermineAngleInRadians(thing.Angle),
                 Facing = DetermineAngleInRadians(thing.Angle), // AI Assisted
                 Location = new Vector2(thing.X, thing.Y),
                 Height = thing.Height ?? 0f,
-                Texture = new GameTextureInfo
+                Texture = new TextureInfoBuilder
                 {
                     Texture = firstTexture,
                     RenderingOptions = TextureRenderingOptions.None,
@@ -66,7 +66,6 @@ internal static class DoomSpriteConverter
             });
         }
 
-        Precalculations.PrecalculateWallSprites(CollectionsMarshal.AsSpan(sprites));
 
         return sprites;
     }
@@ -255,11 +254,11 @@ internal static class DoomSpriteConverter
         return DetermineAngleInRadians(angle);
     }
 
-    internal static List<SpriteDefinition> ExtractSprites(Span<Thing> things, AssetStore assets)
+    internal static List<SpriteBuilder> ExtractSprites(Span<Thing> things, AssetStore assets)
     {
         var spriteLookup = GetMultiAngleSprites(assets);
 
-        List<SpriteDefinition> sprites = new(things.Length);
+        List<SpriteBuilder> sprites = new(things.Length);
 
         for (int i = 0; i < things.Length; i++)
         {
@@ -279,14 +278,14 @@ internal static class DoomSpriteConverter
                 .First()
                 .Texture;
 
-            sprites.Add(new SpriteDefinition
+            sprites.Add(new SpriteBuilder
             {
                 Id = i,
                 Angle = DetermineAngleInRadians(thing.Angle),
                 Facing = DetermineAngleInRadians(thing.Angle), // AI Assisted
                 Location = new Vector2(thing.X, thing.Y),
                 Height = 0f,
-                Texture = new GameTextureInfo
+                Texture = new TextureInfoBuilder
                 {
                     Texture = firstTexture,
                     RenderingOptions = TextureRenderingOptions.None,
@@ -301,7 +300,6 @@ internal static class DoomSpriteConverter
             });
         }
 
-        Precalculations.PrecalculateWallSprites(CollectionsMarshal.AsSpan(sprites));
 
         return sprites;
     }

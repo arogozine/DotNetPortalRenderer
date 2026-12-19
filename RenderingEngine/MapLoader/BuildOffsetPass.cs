@@ -5,14 +5,14 @@ namespace RenderingEngine.MapLoader;
 
 internal static class BuildOffsetPass
 {
-    internal static void RecalculateOffsets(List<SectorDefinition> sectorList, AssetStore assets)
+    internal static void RecalculateOffsets(List<SectorBuilder> sectorList, AssetStore assets)
     {
-        Span<SectorDefinition> sectors = CollectionsMarshal.AsSpan(sectorList);
+        Span<SectorBuilder> sectors = CollectionsMarshal.AsSpan(sectorList);
 
         for (int s = 0; s < sectors.Length; s++)
         {
-            SectorDefinition sector = sectors[s];
-            LineDefinition firstWall = sector.Walls[0];
+            SectorBuilder sector = sectors[s];
+            LineBuilder firstWall = sector.Walls[0];
 
             if (sector.Settings.HasFlag(MapSectorSettings.SlopeFloor) || sector.Settings.HasFlag(MapSectorSettings.RotateFloor))
             {
@@ -24,13 +24,13 @@ internal static class BuildOffsetPass
                 sector.RotationCeiling = CalculateAngle(firstWall);
             }
 
-            foreach (LineDefinition line in sector.Walls)
+            foreach (LineBuilder line in sector.Walls)
             {
                 if (line.SectorTo is { } sectorTo && sectorTo != -1)
                 {
                     int sectorHeight = sector.Ceiling - sector.Floor;
 
-                    SectorDefinition neighborSector = sectors[sectorTo];
+                    SectorBuilder neighborSector = sectors[sectorTo];
                     int floorOffset = neighborSector.Floor - sector.Floor;
                     int ceilOffset = neighborSector.Ceiling - sector.Ceiling;
 
@@ -55,11 +55,11 @@ internal static class BuildOffsetPass
                         floorOffset = sectorHeight;
                     }
 
-                    GameTextureInfo lowerTextureInfo = line.LowerTexture!;
-                    GameTextureInfo upperTextureInfo = line.UpperTexture!;
+                    TextureInfoBuilder lowerTextureInfo = line.LowerTexture!;
+                    TextureInfoBuilder upperTextureInfo = line.UpperTexture!;
 
-                    GameTexture lowerTexture = assets.GetTexture(lowerTextureInfo);
-                    GameTexture upperTexture = assets.GetTexture(upperTextureInfo);
+                    GameTexture lowerTexture = assets.GetTexture(lowerTextureInfo.Name);
+                    GameTexture upperTexture = assets.GetTexture(upperTextureInfo.Name);
 
                     (float upperXScale, float upperYScale) = DetermineScale(upperTextureInfo, upperTexture);
                     (float lowerXScale, float lowerYScale) = DetermineScale(lowerTextureInfo, lowerTexture);
@@ -105,7 +105,7 @@ internal static class BuildOffsetPass
                 }
                 else
                 {
-                    GameTextureInfo middleTexture = line.MiddleTexture!;
+                    TextureInfoBuilder middleTexture = line.MiddleTexture!;
                     int sectorHeight = sector.Ceiling - sector.Floor;
 
                     if (sectorHeight == 0)
@@ -142,7 +142,7 @@ internal static class BuildOffsetPass
 
         return;
 
-        static float CalculateAngle(LineDefinition firstWall) // AI Assisted: exact angle instead of quadrant fix-ups
+        static float CalculateAngle(LineBuilder firstWall) // AI Assisted: exact angle instead of quadrant fix-ups
         {
             (float x1, float y1) = firstWall.PointA.Point;
             (float x2, float y2) = firstWall.PointB.Point;
@@ -152,7 +152,7 @@ internal static class BuildOffsetPass
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static (float XScale, float YScale) DetermineScale(GameTextureInfo textureInfo)
+    private static (float XScale, float YScale) DetermineScale(TextureInfoBuilder textureInfo)
     {
         int xScale = (int)textureInfo.XScale!;
         int yScale = (int)textureInfo.YScale!;
@@ -164,7 +164,7 @@ internal static class BuildOffsetPass
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static (float XScale, float YScale) DetermineScale(GameTextureInfo textureInfo, GameTexture wallTexture)
+    private static (float XScale, float YScale) DetermineScale(TextureInfoBuilder textureInfo, GameTexture wallTexture)
     {
         int xScale = (int)textureInfo.XScale!;
         int yScale = (int)textureInfo.YScale!;

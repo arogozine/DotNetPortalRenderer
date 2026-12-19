@@ -18,6 +18,7 @@ public abstract class RenderableSprite
         {
             _sprite = value;
             _animationTexture = null;
+            SectorId = value?.SectorId ?? 0;
             Texture = value?.Texture!;
             Length = value?.Length ?? 0f;
             PointA = value?.PointA ?? default;
@@ -26,7 +27,8 @@ public abstract class RenderableSprite
     }
 
     public int Id => Sprite.Id;
-    public int SectorId => Sprite.SectorId;
+    /// <summary>AI Assisted: the sector the sprite is in, found when the map is loaded</summary>
+    public int SectorId { get; set; }
     public Vector2 Location => Sprite.Location;
     public float Angle => Sprite.Angle;
     public float Height => Sprite.Height;
@@ -64,9 +66,9 @@ public abstract class RenderableSprite
     // AI Assisted: shows another tile in this view only
     public void ShowTile(GameTexture tile)
     {
-        _animationTexture ??= Sprite.Texture.Copy();
-        _animationTexture.Texture = tile;
-        Texture = _animationTexture;
+        if (_animationTexture?.Texture != tile)
+            _animationTexture = Sprite.Texture.Copy(tile);
+        Texture = _animationTexture!;
     }
 
     // AI Assisted
@@ -80,6 +82,7 @@ public abstract class RenderableSprite
     // AI Assisted: takes the view of the copy this sprite was made from, for a mirrored view
     public void CopyViewFrom(RenderableSprite source)
     {
+        SectorId = source.SectorId;
         Texture = source.Texture;
         Length = source.Length;
         PointA = source.PointA;

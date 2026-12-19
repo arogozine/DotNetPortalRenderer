@@ -298,13 +298,13 @@ public class SlopeCalculationTests
         );
 
 
-        SectorDefinition slopedSector = BuildMapConverter.ParseSectorType(10, in sector308, new AssetStore());
+        SectorBuilder slopedSector = BuildMapConverter.ParseSectorType(10, in sector308, new AssetStore());
         slopedSector.Walls.Add(ParseWallType(2025, 2025, in wall2025, in wall2026, in wall2026));
         slopedSector.Walls.Add(ParseWallType(2026, 2026, in wall2026, in wall2027, in wall2027));
         slopedSector.Walls.Add(ParseWallType(2027, 2027, in wall2027, in wall2028, in wall2028));
         slopedSector.Walls.Add(ParseWallType(2028, 2028, in wall2028, in wall2025, in wall2025));
 
-        return GameRenderStateLoader.ParseMapSector(slopedSector);
+        return GameRenderStateLoader.ParseMapSector(slopedSector.Build());
     }
 
     internal static (RenderableSector slopedSector, RenderableSector upperSector) Setup()
@@ -480,8 +480,8 @@ public class SlopeCalculationTests
             yRepeat: 8
         );
 
-        SectorDefinition upperSector = BuildMapConverter.ParseSectorType(10, in sector10, new AssetStore());
-        SectorDefinition slopedSector = BuildMapConverter.ParseSectorType(12, in sector12, new AssetStore());
+        SectorBuilder upperSector = BuildMapConverter.ParseSectorType(10, in sector10, new AssetStore());
+        SectorBuilder slopedSector = BuildMapConverter.ParseSectorType(12, in sector12, new AssetStore());
 
         slopedSector.Walls.Add(ParseWallType(51, 51, in wall51, in wall52, in wall52));
         slopedSector.Walls.Add(ParseWallType(52, 52, in wall52, in wall53, in wall53));
@@ -490,12 +490,12 @@ public class SlopeCalculationTests
         slopedSector.Walls.Add(ParseWallType(55, 55, in wall55, in wall56, in wall56));
         slopedSector.Walls.Add(ParseWallType(56, 51, in wall56, in wall51, in wall51));
 
-        return (GameRenderStateLoader.ParseMapSector(slopedSector), GameRenderStateLoader.ParseMapSector(upperSector));
+        return (GameRenderStateLoader.ParseMapSector(slopedSector.Build()), GameRenderStateLoader.ParseMapSector(upperSector.Build()));
     }
 
-    internal static LineDefinition ParseWallType(int index, int j, in WallType wall, in WallType nextWall, in WallType point2Wall)
+    internal static LineBuilder ParseWallType(int index, int j, in WallType wall, in WallType nextWall, in WallType point2Wall)
     {
-        return new LineDefinition
+        return new LineBuilder
         {
             Id = index,
             PointA = new LineVector(j, BuildMapConverter.GetPoint(in wall)),

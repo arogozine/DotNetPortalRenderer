@@ -99,13 +99,13 @@ internal static class BuildMapConverter
 
         int ij = 0;
 
-        var sectors = new List<SectorDefinition>(grpSectors.Length);
+        var sectors = new List<SectorBuilder>(grpSectors.Length);
 
         for (int i = 0; i < grpSectors.Length; i++)
         {
             ref SectorType sector = ref grpSectors[i];
 
-            SectorDefinition mapSector = ParseSectorType(i, in sector, assets);
+            SectorBuilder mapSector = ParseSectorType(i, in sector, assets);
 
             int wallStart = sector.WallPtr;
             int wallEnd = wallStart + sector.WallNum;
@@ -123,7 +123,7 @@ internal static class BuildMapConverter
                     nextWall = ref walls[wall.NextWall];
                 }
 
-                var line = new LineDefinition
+                var line = new LineBuilder
                 {
                     Id = ij,
                     PointA = new LineVector(j, GetPoint(in wall)),
@@ -149,6 +149,9 @@ internal static class BuildMapConverter
         BuildOffsetPass.RecalculateOffsets(sectors, assets);
         BuildSkyPass.DetermineSkyboxWalls(sectors, assets);
         BuildSkyPass.GenerateSpecialSkyboxTextures(sectors, assets);
+        TexturePropertiesPass.DetermineUntiledTextures(sectors);
+
+        List<SectorDefinition> builtSectors = sectors.ConvertAll(sector => sector.Build());
 
         return new MapDefinition
         {
@@ -158,8 +161,8 @@ internal static class BuildMapConverter
                 Where = (DetermineXLocation(startingPosition.PosX), DetermineYLocation(startingPosition.PosY), DetermineZLocation(startingPosition.PosZ)),
                 Sector = startingPosition.SectorNumber
             },
-            Sprites = BuildSpriteConverter.ExtractSprites(sprites, grpSectors, spriteToAngleFrames, assets),
-            Sectors = sectors
+            Sprites = BuildSpriteConverter.ExtractSprites(sprites, grpSectors, spriteToAngleFrames, assets).Select(sprite => sprite.Build()).ToArray(),
+            Sectors = builtSectors
         };
 
     }
@@ -172,7 +175,7 @@ internal static class BuildMapConverter
         return new Vector2(x, y);
     }
 
-    internal static SectorDefinition ParseSectorType(int index, in SectorType sector, AssetStore assets)
+    internal static SectorBuilder ParseSectorType(int index, in SectorType sector, AssetStore assets)
     {
         int ceiling = DetermineZLocation(sector.CeilingZ);
         int floor = DetermineZLocation(sector.FloorZ);
@@ -205,13 +208,13 @@ internal static class BuildMapConverter
             settings |= MapSectorSettings.RotateFloor;
         }
 
-        return new SectorDefinition()
+        return new SectorBuilder()
         {
             Id = index,
             Settings = settings,
             Ceiling = ceiling,
             Floor = floor,
-            FloorTexture = new GameTextureInfo
+            FloorTexture = new TextureInfoBuilder
             {
                 Texture = assets.GetTexture(floorTexture),
                 XOffset = 0,
@@ -224,7 +227,7 @@ internal static class BuildMapConverter
                 Alpha = 1f,
                 Palette = sector.FloorPal
             },
-            CeilingTexture = new GameTextureInfo
+            CeilingTexture = new TextureInfoBuilder
             {
                 Texture = assets.GetTexture(ceilingTexture),
                 XOffset = 0,
@@ -245,7 +248,7 @@ internal static class BuildMapConverter
 
     }
 
-    internal static GameTextureInfo? GetTextureInfo(in WallType wall, in WallType textureWall, bool middleTexture, AssetStore assets)
+    internal static TextureInfoBuilder? GetTextureInfo(in WallType wall, in WallType textureWall, bool middleTexture, AssetStore assets)
     {
         short picNum;
 
@@ -282,7 +285,7 @@ internal static class BuildMapConverter
         int scaleX = wall.XRepeat;
         int scaleY = wall.YRepeat;
 
-        return new GameTextureInfo
+        return new TextureInfoBuilder
         {
             Texture = assets.GetTexture(textureName),
             XOffset = xOffset,

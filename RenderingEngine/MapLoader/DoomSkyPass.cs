@@ -7,9 +7,9 @@ namespace RenderingEngine.MapLoader;
 [SkipLocalsInit]
 internal static class DoomSkyPass
 {
-    internal static void DetermineSkybox(List<SectorDefinition> sectors, string mapName, AssetStore assets)
+    internal static void DetermineSkybox(List<SectorBuilder> sectors, string mapName, AssetStore assets)
     {
-        var defaultTexture = new GameTextureInfo
+        var defaultTexture = new TextureInfoBuilder
         {
             Texture = assets.GetTexture((string?)null),
             Alpha = 0f,
@@ -28,7 +28,7 @@ internal static class DoomSkyPass
 
         const string placeholderSkyTextureName = "F_SKY";
 
-        foreach (SectorDefinition sector in sectors)
+        foreach (SectorBuilder sector in sectors)
         {
             bool hasSkyBox = sector.CeilingTexture.Name.StartsWith(placeholderSkyTextureName, StringComparison.OrdinalIgnoreCase);
             bool hasFloorBox = sector.FloorTexture.Name.StartsWith(placeholderSkyTextureName, StringComparison.OrdinalIgnoreCase);
@@ -46,7 +46,7 @@ internal static class DoomSkyPass
             }
         }
 
-        foreach (SectorDefinition sector in sectors)
+        foreach (SectorBuilder sector in sectors)
         {
             bool hasSkyBox = sector.CeilingTexture.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox);
 
@@ -57,15 +57,15 @@ internal static class DoomSkyPass
 
             sector.CeilingShade = byte.MaxValue;
 
-            foreach (LineDefinition wall in sector.Walls)
+            foreach (LineBuilder wall in sector.Walls)
             {
                 if (wall.SectorTo is { } sectorId)
                 {
-                    SectorDefinition neightbor = sectors[sectorId];
+                    SectorBuilder neightbor = sectors[sectorId];
 
                     if (neightbor.CeilingTexture.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox))
                     {
-                        wall.UpperTexture = new GameTextureInfo
+                        wall.UpperTexture = new TextureInfoBuilder
                         {
                             Texture = assets.GetTexture(skyTexture),
                             Alpha = 0f,
@@ -80,7 +80,7 @@ internal static class DoomSkyPass
                     }
                     else
                     {
-                        wall.UpperTexture ??= new GameTextureInfo
+                        wall.UpperTexture ??= new TextureInfoBuilder
                         {
                             Texture = assets.GetTexture(skyTexture),
                             RenderingOptions = TextureRenderingOptions.Skybox,
@@ -96,7 +96,7 @@ internal static class DoomSkyPass
                 }
                 else
                 {
-                    wall.MiddleTexture ??= new GameTextureInfo
+                    wall.MiddleTexture ??= new TextureInfoBuilder
                     {
                         Texture = assets.GetTexture(skyTexture),
                         RenderingOptions = TextureRenderingOptions.Skybox,
@@ -113,9 +113,9 @@ internal static class DoomSkyPass
         }
 
 
-        foreach (SectorDefinition sector in sectors)
+        foreach (SectorBuilder sector in sectors)
         {
-            foreach (LineDefinition wall in sector.Walls)
+            foreach (LineBuilder wall in sector.Walls)
             {
                 wall.UpperTexture ??= defaultTexture;
                 if (wall.SectorTo is null)

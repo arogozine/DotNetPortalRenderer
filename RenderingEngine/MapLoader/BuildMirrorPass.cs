@@ -6,16 +6,16 @@ namespace RenderingEngine.MapLoader;
 
 internal static class BuildMirrorPass
 {
-    internal static void DetermineMirrors(List<SectorDefinition> sectorList, AssetStore assets)
+    internal static void DetermineMirrors(List<SectorBuilder> sectorList, AssetStore assets)
     {
         string placeHolderMirrorTexture = BuildTextureImporter.ToTile(560);
         string mirrorTexture = BuildTextureImporter.ToTile(503);
 
-        Span<SectorDefinition> sectors = CollectionsMarshal.AsSpan(sectorList);
+        Span<SectorBuilder> sectors = CollectionsMarshal.AsSpan(sectorList);
 
-        foreach (SectorDefinition sector in sectors)
+        foreach (SectorBuilder sector in sectors)
         {
-            foreach (LineDefinition line in sector.Walls)
+            foreach (LineBuilder line in sector.Walls)
             {
                 var middleTexture = line.MiddleTexture;
 

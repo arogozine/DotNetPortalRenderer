@@ -21,7 +21,7 @@ public unsafe class MirrorRenderTests
     private static readonly BGRA Cyan = new(255, 255, 0);
     private static readonly BGRA Orange = new(0, 128, 255);
 
-    private static GameTextureInfo Solid(BGRA color) => new()
+    private static TextureInfoBuilder Solid(BGRA color) => new()
     {
         Texture = new DoomTexture("solid", 64, 64, Enumerable.Repeat(color, 64 * 64).ToArray()),
         XOffset = 0,
@@ -34,7 +34,7 @@ public unsafe class MirrorRenderTests
     };
 
     // as wide as the wall, so it does not repeat: the left half of the texture is red and the right half is cyan
-    private static GameTextureInfo TwoTone() => new()
+    private static TextureInfoBuilder TwoTone() => new()
     {
         Texture = new DoomTexture("twotone", (int)Size, 64,
             Enumerable.Range(0, (int)Size * 64).Select(i => (i % (int)Size) < (int)Size / 2 ? BGRA.Red : Cyan).ToArray()),
@@ -47,7 +47,7 @@ public unsafe class MirrorRenderTests
         RenderingOptions = TextureRenderingOptions.None
     };
 
-    private static LineDefinition Wall(int id, Vector2 a, Vector2 b, GameTextureInfo texture, bool mirror = false) => new()
+    private static LineBuilder Wall(int id, Vector2 a, Vector2 b, TextureInfoBuilder texture, bool mirror = false) => new()
     {
         Id = id,
         PointA = new LineVector(id * 2, a),
@@ -67,7 +67,7 @@ public unsafe class MirrorRenderTests
     /// </summary>
     private static RenderableSector[] CreateRoom(bool eastIsMirror, bool westIsMirror)
     {
-        var sector = new SectorDefinition
+        var sector = new SectorBuilder
         {
             Id = 0,
             Settings = MapSectorSettings.None,
@@ -84,8 +84,8 @@ public unsafe class MirrorRenderTests
         sector.Walls.Add(Wall(2, new Vector2(0, 0), new Vector2(0, Size), westIsMirror ? Solid(BGRA.White) : TwoTone(), westIsMirror));
         sector.Walls.Add(Wall(3, new Vector2(0, Size), new Vector2(Size, Size), Solid(Orange)));
 
-        RenderableSector[] sectors = [GameRenderStateLoader.ParseMapSector(sector)];
-        GameRenderStateLoader.PrecomputeTextureProperties(sectors);
+        TexturePropertiesPass.DetermineUntiledTextures([sector]);
+        RenderableSector[] sectors = [GameRenderStateLoader.ParseMapSector(sector.Build())];
 
         return sectors;
     }

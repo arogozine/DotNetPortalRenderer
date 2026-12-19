@@ -18,7 +18,7 @@ public unsafe class ParallelRenderTests
     private static readonly BGRA Cyan = new(255, 255, 0);
     private static readonly BGRA Orange = new(0, 128, 255);
 
-    private static GameTextureInfo Solid(BGRA color) => new()
+    private static TextureInfoBuilder Solid(BGRA color) => new()
     {
         Texture = new DoomTexture("solid", 64, 64, Enumerable.Repeat(color, 64 * 64).ToArray()),
         XOffset = 0,
@@ -30,7 +30,7 @@ public unsafe class ParallelRenderTests
         RenderingOptions = TextureRenderingOptions.None
     };
 
-    private static LineDefinition Wall(int id, Vector2 a, Vector2 b, BGRA color, int? neighbor = null) => new()
+    private static LineBuilder Wall(int id, Vector2 a, Vector2 b, BGRA color, int? neighbor = null) => new()
     {
         Id = id,
         PointA = new LineVector(id * 2, a),
@@ -43,9 +43,9 @@ public unsafe class ParallelRenderTests
         LowerShade = Lit
     };
 
-    private static SectorDefinition Sector(int id, BGRA floor, params LineDefinition[] walls)
+    private static SectorBuilder Sector(int id, BGRA floor, params LineBuilder[] walls)
     {
-        var sector = new SectorDefinition
+        var sector = new SectorBuilder
         {
             Id = id,
             Settings = MapSectorSettings.None,
@@ -57,7 +57,7 @@ public unsafe class ParallelRenderTests
             CeilingShade = Lit
         };
 
-        foreach (LineDefinition wall in walls)
+        foreach (LineBuilder wall in walls)
         {
             sector.Walls.Add(wall);
         }
@@ -70,32 +70,32 @@ public unsafe class ParallelRenderTests
     /// </summary>
     private static RenderableSector[] CreateHallWithTwoRooms()
     {
-        SectorDefinition hall = Sector(0, BGRA.Green,
+        SectorBuilder hall = Sector(0, BGRA.Green,
             Wall(0, new Vector2(256, 256), new Vector2(256, 128), BGRA.White, neighbor: 2),
             Wall(1, new Vector2(256, 128), new Vector2(256, 0), BGRA.White, neighbor: 1),
             Wall(2, new Vector2(256, 0), new Vector2(0, 0), BGRA.Yellow),
             Wall(3, new Vector2(0, 0), new Vector2(0, 256), BGRA.Yellow),
             Wall(4, new Vector2(0, 256), new Vector2(256, 256), BGRA.Yellow));
 
-        SectorDefinition lowerRoom = Sector(1, BGRA.Green,
+        SectorBuilder lowerRoom = Sector(1, BGRA.Green,
             Wall(5, new Vector2(512, 128), new Vector2(512, 0), Cyan),
             Wall(6, new Vector2(512, 0), new Vector2(256, 0), BGRA.Yellow),
             Wall(7, new Vector2(256, 0), new Vector2(256, 128), BGRA.White, neighbor: 0),
             Wall(8, new Vector2(256, 128), new Vector2(512, 128), BGRA.Yellow));
 
-        SectorDefinition upperRoom = Sector(2, BGRA.Green,
+        SectorBuilder upperRoom = Sector(2, BGRA.Green,
             Wall(9, new Vector2(512, 256), new Vector2(512, 128), Orange),
             Wall(10, new Vector2(512, 128), new Vector2(256, 128), BGRA.Yellow),
             Wall(11, new Vector2(256, 128), new Vector2(256, 256), BGRA.White, neighbor: 0),
             Wall(12, new Vector2(256, 256), new Vector2(512, 256), BGRA.Yellow));
 
+        TexturePropertiesPass.DetermineUntiledTextures([hall, lowerRoom, upperRoom]);
         RenderableSector[] sectors =
         [
-            GameRenderStateLoader.ParseMapSector(hall),
-            GameRenderStateLoader.ParseMapSector(lowerRoom),
-            GameRenderStateLoader.ParseMapSector(upperRoom)
+            GameRenderStateLoader.ParseMapSector(hall.Build()),
+            GameRenderStateLoader.ParseMapSector(lowerRoom.Build()),
+            GameRenderStateLoader.ParseMapSector(upperRoom.Build())
         ];
-        GameRenderStateLoader.PrecomputeTextureProperties(sectors);
 
         return sectors;
     }

@@ -6,35 +6,35 @@ namespace RenderingEngine.MapLoader;
 
 internal static class BuildSkyPass
 {
-    internal static void DetermineSkyboxWalls(List<SectorDefinition> sectorList, AssetStore assets)
+    internal static void DetermineSkyboxWalls(List<SectorBuilder> sectorList, AssetStore assets)
     {
-        Span<SectorDefinition> sectors = CollectionsMarshal.AsSpan(sectorList);
+        Span<SectorBuilder> sectors = CollectionsMarshal.AsSpan(sectorList);
 
-        foreach (SectorDefinition sector in sectors)
+        foreach (SectorBuilder sector in sectors)
         {
             bool ceilSkybox = sector.CeilingTexture.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox);
             bool floorSkybox = sector.FloorTexture.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox);
 
             if (ceilSkybox || floorSkybox)
             {
-                foreach (LineDefinition line in sector.Walls)
+                foreach (LineBuilder line in sector.Walls)
                 {
                     if (line.SectorTo is { } sectorTo && sectorTo != -1)
                     {
-                        SectorDefinition childSector = sectors[sectorTo];
+                        SectorBuilder childSector = sectors[sectorTo];
 
                         bool ceilSkyboxChild = childSector.CeilingTexture.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox);
                         bool floorSkyboxChild = childSector.FloorTexture.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox);
 
                         if (ceilSkybox && ceilSkyboxChild)
                         {
-                            line.UpperTexture.Texture = assets.GetTexture(sector.CeilingTexture);
+                            line.UpperTexture.Texture = assets.GetTexture(sector.CeilingTexture.Name);
                             line.UpperTexture!.RenderingOptions |= TextureRenderingOptions.Skybox;
                         }
 
                         if (floorSkybox && floorSkyboxChild)
                         {
-                            line.LowerTexture.Texture = assets.GetTexture(sector.FloorTexture);
+                            line.LowerTexture.Texture = assets.GetTexture(sector.FloorTexture.Name);
                             line.LowerTexture!.RenderingOptions |= TextureRenderingOptions.Skybox;
                         }
                     }
@@ -43,7 +43,7 @@ internal static class BuildSkyPass
         }
     }
 
-    internal static void GenerateSpecialSkyboxTextures(List<SectorDefinition> sectorList, AssetStore assets)
+    internal static void GenerateSpecialSkyboxTextures(List<SectorBuilder> sectorList, AssetStore assets)
     {
         // Parallaxing Issues
         // https://infosuite.duke4.net/index.php?page=references_faq
@@ -88,7 +88,7 @@ internal static class BuildSkyPass
                 ReplaceTexture(sector.FloorTexture);
             }
 
-            foreach (LineDefinition line in sector.Walls)
+            foreach (LineBuilder line in sector.Walls)
             {
                 bool upperSkybox = line.UpperTexture?.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox) ?? false;
                 bool lowerSkybox = line.LowerTexture?.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox) ?? false;
@@ -107,7 +107,7 @@ internal static class BuildSkyPass
 
         return;
 
-        void ReplaceTexture(GameTextureInfo gameTextureInfo)
+        void ReplaceTexture(TextureInfoBuilder gameTextureInfo)
         {
             switch (gameTextureInfo.Name)
             {

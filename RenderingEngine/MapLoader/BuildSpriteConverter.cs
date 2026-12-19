@@ -8,11 +8,11 @@ namespace RenderingEngine.MapLoader;
 
 internal static class BuildSpriteConverter
 {
-    internal static SpriteDefinition[] ExtractSprites(Span<SpriteType> spritesTypes, Span<SectorType> grpSectors,
+    internal static SpriteBuilder[] ExtractSprites(Span<SpriteType> spritesTypes, Span<SectorType> grpSectors,
         Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames, AssetStore assets)
     {
         var lookup = ParseGameSpriteAnimation();
-        SpriteDefinition[] sprites = new SpriteDefinition[spritesTypes.Length];
+        SpriteBuilder[] sprites = new SpriteBuilder[spritesTypes.Length];
 
         for (int i = 0; i < spritesTypes.Length; i++)
         {
@@ -54,14 +54,14 @@ internal static class BuildSpriteConverter
 
             if (sprite.CStat.HasFlag(SpriteCStat.Wall))
             {
-                sprites[i] = new WallSprite
+                sprites[i] = new WallSpriteBuilder
                 {
                     Id = i,
                     Angle = angle,
                     Location = new Vector2(BuildMapConverter.DetermineXLocation(sprite.X), BuildMapConverter.DetermineYLocation(sprite.Y)),
                     Height = elevation,
                     TwoSided = !sprite.CStat.HasFlag(SpriteCStat.OneSided),
-                    Texture = new GameTextureInfo
+                    Texture = new TextureInfoBuilder
                     {
                         Texture = assets.GetTexture(textureName),
                         RenderingOptions = ToRenderingOptions(sprite.CStat),
@@ -78,7 +78,7 @@ internal static class BuildSpriteConverter
             }
             else if (sprite.CStat.HasFlag(SpriteCStat.Floor))
             {
-                sprites[i] = new FloorSprite
+                sprites[i] = new FloorSpriteBuilder
                 {
                     Id = i,
                     Angle = angle,
@@ -86,7 +86,7 @@ internal static class BuildSpriteConverter
                     VisibleFromBelow = sprite.CStat.HasFlag(SpriteCStat.YFlipped),
                     Location = new Vector2(BuildMapConverter.DetermineXLocation(sprite.X), BuildMapConverter.DetermineYLocation(sprite.Y)),
                     Height = elevation,
-                    Texture = new GameTextureInfo
+                    Texture = new TextureInfoBuilder
                     {
                         Texture = assets.GetTexture(textureName),
                         RenderingOptions = ToRenderingOptions(sprite.CStat),
@@ -105,13 +105,13 @@ internal static class BuildSpriteConverter
             {
                 _ = lookup.TryGetValue(sprite.PicNum, out GameSpriteAnimation? animationAngle);
 
-                sprites[i] = new SpriteDefinition
+                sprites[i] = new SpriteBuilder
                 {
                     Id = i,
                     Angle = angle,
                     Location = new Vector2(BuildMapConverter.DetermineXLocation(sprite.X), BuildMapConverter.DetermineYLocation(sprite.Y)),
                     Height = elevation,
-                    Texture = new GameTextureInfo
+                    Texture = new TextureInfoBuilder
                     {
                         Texture = assets.GetTexture(textureName),
                         RenderingOptions = ToRenderingOptions(sprite.CStat),
@@ -130,7 +130,6 @@ internal static class BuildSpriteConverter
             }
         }
 
-        Precalculations.PrecalculateWallSprites(sprites);
 
         return sprites;
 

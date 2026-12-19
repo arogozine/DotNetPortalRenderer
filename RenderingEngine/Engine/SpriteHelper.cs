@@ -309,7 +309,7 @@ internal sealed class SpriteHelper
         for (int j = 0; j < sprites.Length; j++)
         {
             RenderableSprite sprite = sprites[j];
-            sprite.Sprite.SectorId = SectorLocator.FindInnermost(sectors, sprite.Location) ?? -1;
+            sprite.SectorId = SectorLocator.FindInnermost(sectors, sprite.Location) ?? -1;
         }
     }
 

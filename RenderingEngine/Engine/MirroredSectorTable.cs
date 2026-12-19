@@ -205,49 +205,49 @@ internal sealed class MirroredSectorTable
             (a, b) = (b, a);
         }
 
-        var copy = new LineDefinition
+        GameTextureInfo? upperTexture = flipped ? line.UpperTexture?.WithMirroredX() : line.UpperTexture;
+        GameTextureInfo? middleTexture = flipped ? line.MiddleTexture?.WithMirroredX() : line.MiddleTexture;
+        GameTextureInfo? lowerTexture = flipped ? line.LowerTexture?.WithMirroredX() : line.LowerTexture;
+
+        int? sectorTo = line.SectorTo is { } neighbor ? MirrorNeighbor(line, view, sectorId, neighbor, a, b) : null;
+
+        // AI Assisted: a portal downgraded to a plain wall must still have a middle texture to draw
+        if (line.SectorTo is not null && sectorTo is null)
+        {
+            middleTexture ??= upperTexture ?? lowerTexture;
+        }
+
+        return new LineDefinition
         {
             Id = line.Id,
             PointA = a,
             PointB = b,
-            SectorTo = null,
-            UpperTexture = flipped ? line.UpperTexture?.WithMirroredX() : line.UpperTexture,
-            MiddleTexture = flipped ? line.MiddleTexture?.WithMirroredX() : line.MiddleTexture,
-            LowerTexture = flipped ? line.LowerTexture?.WithMirroredX() : line.LowerTexture,
+            SectorTo = sectorTo,
+            UpperTexture = upperTexture,
+            MiddleTexture = middleTexture,
+            LowerTexture = lowerTexture,
             TwoSided = line.TwoSided,
             IsMirror = line.IsMirror,
             Traversable = line.Traversable,
             UpperShade = line.UpperShade,
             LowerShade = line.LowerShade
         };
+    }
 
-        if (line.SectorTo is not { } sectorTo)
-        {
-            return copy;
-        }
-
+    private int? MirrorNeighbor(LineDefinition line, MirrorView view, int sectorId, int sectorTo, LineVector a, LineVector b)
+    {
         if (line.IsMirror)
         {
             // AI Assisted: a mirror shows the sector it is in, which is what the first level reads from Neighbor
             Debug.Assert(sectorTo == sectorId);
 
             // looking into this mirror from inside the view creates the next one; past the limit it is a plain wall
-            MirrorView next = _views.GetView(view, copy);
+            MirrorView next = _views.GetView(view, line.Id, a, b);
             int slot = next.ReflectionCount > EngineConstants.MaxMirrorReflections ? -1 : Reserve(next, sectorId);
-            copy.SectorTo = slot < 0 ? null : slot;
-        }
-        else
-        {
-            int slot = Reserve(view, sectorTo);
-            copy.SectorTo = slot < 0 ? null : slot;
+            return slot < 0 ? null : slot;
         }
 
-        // AI Assisted: a portal downgraded to a plain wall must still have a middle texture to draw
-        if (copy.SectorTo is null)
-        {
-            copy.MiddleTexture ??= copy.UpperTexture ?? copy.LowerTexture;
-        }
-
-        return copy;
+        int plainSlot = Reserve(view, sectorTo);
+        return plainSlot < 0 ? null : plainSlot;
     }
 }

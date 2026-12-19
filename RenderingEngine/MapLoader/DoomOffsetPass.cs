@@ -10,21 +10,21 @@ internal static class DoomOffsetPass
     // these can be positive, negative, and crazy big too
     // we want to normalize them to [0, texture size - 1]
 
-    internal static void RecalculateOffsets(List<SectorDefinition> sectorList, AssetStore assets)
+    internal static void RecalculateOffsets(List<SectorBuilder> sectorList, AssetStore assets)
     {
-        Span<SectorDefinition> sectors = CollectionsMarshal.AsSpan(sectorList);
+        Span<SectorBuilder> sectors = CollectionsMarshal.AsSpan(sectorList);
 
-        foreach (SectorDefinition sector in sectors)
+        foreach (SectorBuilder sector in sectors)
         {
-            foreach (LineDefinition line in sector.Walls)
+            foreach (LineBuilder line in sector.Walls)
             {
-                GameTextureInfo? middleTextureInfo = line.MiddleTexture;
+                TextureInfoBuilder? middleTextureInfo = line.MiddleTexture;
 
                 if (line.SectorTo is { } sectorTo)
                 {
                     int sectorHeight = sector.Ceiling - sector.Floor;
 
-                    SectorDefinition neighborSector = sectors[sectorTo];
+                    SectorBuilder neighborSector = sectors[sectorTo];
                     int floorOffset = neighborSector.Floor - sector.Floor;
                     int ceilOffset = neighborSector.Ceiling - sector.Ceiling;
 
@@ -49,12 +49,12 @@ internal static class DoomOffsetPass
                         floorOffset = sectorHeight;
                     }
 
-                    GameTextureInfo lowerTextureInfo = line.LowerTexture!;
+                    TextureInfoBuilder lowerTextureInfo = line.LowerTexture!;
 
-                    GameTextureInfo upperTextureInfo = line.UpperTexture!;
+                    TextureInfoBuilder upperTextureInfo = line.UpperTexture!;
 
-                    GameTexture lowerTexture = assets.GetTexture(lowerTextureInfo);
-                    GameTexture upperTexture = assets.GetTexture(upperTextureInfo);
+                    GameTexture lowerTexture = assets.GetTexture(lowerTextureInfo.Name);
+                    GameTexture upperTexture = assets.GetTexture(upperTextureInfo.Name);
 
                     lowerTextureInfo.XOffset = DetermineXOffset(lowerTextureInfo, lowerTexture);
                     upperTextureInfo.XOffset = DetermineXOffset(upperTextureInfo, upperTexture);
@@ -64,14 +64,14 @@ internal static class DoomOffsetPass
 
                     if (middleTextureInfo is not null)
                     {
-                        GameTexture middleTexture = assets.GetTexture(middleTextureInfo);
+                        GameTexture middleTexture = assets.GetTexture(middleTextureInfo.Name);
                         middleTextureInfo.XOffset = DetermineXOffset(middleTextureInfo, middleTexture);
                         // middleTextureInfo.YOffset = DetermineTextureYOffset(sector, middleTextureInfo, in middleTexture);
                     }
                 }
                 else if (middleTextureInfo is not null)
                 {
-                    GameTexture middleTexture = assets.GetTexture(middleTextureInfo);
+                    GameTexture middleTexture = assets.GetTexture(middleTextureInfo.Name);
                     middleTextureInfo.XOffset = DetermineXOffset(middleTextureInfo, middleTexture);
                     middleTextureInfo.YOffset = DetermineTextureYOffset(sector, middleTextureInfo, middleTexture);
                 }
@@ -81,7 +81,7 @@ internal static class DoomOffsetPass
 
     private static int DetermineLowerTextureYOffset(
         int floorOffset,
-        GameTextureInfo textureInfo,
+        TextureInfoBuilder textureInfo,
         GameTexture wallTexture)
     {
         int offset = textureInfo.YOffset;
@@ -102,7 +102,7 @@ internal static class DoomOffsetPass
 
     private static int DetermineUpperTextureYOffset(
         int ceilingOffset,
-        GameTextureInfo textureInfo,
+        TextureInfoBuilder textureInfo,
         GameTexture wallTexture)
     {
         int offset = textureInfo.YOffset;
@@ -122,8 +122,8 @@ internal static class DoomOffsetPass
     }
 
     private static int DetermineTextureYOffset(
-        SectorDefinition sector,
-        GameTextureInfo textureInfo,
+        SectorBuilder sector,
+        TextureInfoBuilder textureInfo,
         GameTexture wallTexture)
     {
         int offset = textureInfo.YOffset;
@@ -154,7 +154,7 @@ internal static class DoomOffsetPass
         }
     }
 
-    private static int DetermineXOffset(GameTextureInfo textureInfo, GameTexture wallTexture)
+    private static int DetermineXOffset(TextureInfoBuilder textureInfo, GameTexture wallTexture)
     {
         int offset = textureInfo.XOffset;
         int textureWidth = wallTexture.Width;

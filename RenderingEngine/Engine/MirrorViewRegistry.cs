@@ -18,7 +18,12 @@ internal sealed class MirrorViewRegistry
     /// <param name="mirrorLine">The mirror, in the coordinates of <paramref name="parent"/></param>
     public MirrorView GetView(MirrorView? parent, LineDefinition mirrorLine)
     {
-        var key = (parent?.Id ?? 0, mirrorLine.Id);
+        return GetView(parent, mirrorLine.Id, mirrorLine.PointA, mirrorLine.PointB);
+    }
+
+    public MirrorView GetView(MirrorView? parent, int mirrorLineId, LineVector pointA, LineVector pointB)
+    {
+        var key = (parent?.Id ?? 0, mirrorLineId);
 
         if (_views.TryGetValue(key, out MirrorView? view))
         {
@@ -26,7 +31,7 @@ internal sealed class MirrorViewRegistry
         }
 
         view = new MirrorView(_nextViewId++, parent,
-            MirrorView.CreateReflection(mirrorLine.PointA, mirrorLine.PointB, parent?.Transform ?? Matrix3x2.Identity));
+            MirrorView.CreateReflection(pointA, pointB, parent?.Transform ?? Matrix3x2.Identity));
 
         _views.Add(key, view);
 
