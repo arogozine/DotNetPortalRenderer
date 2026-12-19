@@ -180,7 +180,13 @@ internal static class GrpReader
                 }
                 else
                 {
-                    continue;
+                    // AI Assisted: actors such as OCTABRAIN only start their ai inside a nested "ifai 0" block
+                    action = FindNestedAction(actor.Body, aiCommandToAction, actions);
+
+                    if (action == null)
+                    {
+                        continue;
+                    }
                 }
             }
 
@@ -219,6 +225,32 @@ internal static class GrpReader
         }
 
         return spriteToActions;
+
+        // AI Assisted: first known action, in source order, started anywhere inside the nested code blocks
+        static string? FindNestedAction(List<Command> body, Dictionary<string, string> aiToAction,
+            Dictionary<string, ActionCommand> knownActions)
+        {
+            foreach (Command command in body)
+            {
+                string? found = command switch
+                {
+                    ActionCommand a when knownActions.ContainsKey(a.Name) => a.Name,
+                    AiInvokeCommand ai when aiToAction.TryGetValue(ai.Name, out string? name) && knownActions.ContainsKey(name) => name,
+                    ConditionalStructure c => FindNestedAction(c.Body, aiToAction, knownActions)
+                        ?? (c.ElseBody is null ? null : FindNestedAction(c.ElseBody, aiToAction, knownActions)),
+                    LoopStructure l => FindNestedAction(l.Body, aiToAction, knownActions),
+                    SwitchCommand s => s.Cases.Select(x => FindNestedAction(x.Body, aiToAction, knownActions)).FirstOrDefault(static x => x != null),
+                    _ => null
+                };
+
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+
+            return null;
+        }
 
         static bool TryGet<C>(Structure action, [NotNullWhen(true)] out C? command)
             where C : Command
@@ -1045,6 +1077,8 @@ internal static class GrpReader
                 {
                     Id = i,
                     Angle = angle,
+                    OneSided = sprite.CStat.HasFlag(SpriteCStat.OneSided),
+                    VisibleFromBelow = sprite.CStat.HasFlag(SpriteCStat.YFlipped),
                     Location = new Vector2(DetermineXLocation(sprite.X), DetermineYLocation(sprite.Y)),
                     Height = elevation,
                     Texture = new GameTextureInfo

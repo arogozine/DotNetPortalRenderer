@@ -55,6 +55,9 @@ namespace RenderingEngine.Engine
         private readonly int width;
         private readonly int height;
 
+        private const float EdgeOnEpsilon = 1e-3f;
+        private const float MinDepth = 1e-6f;
+
         public SpriteHelper(int width, int height)
         {
             this.width = width;
@@ -116,9 +119,11 @@ namespace RenderingEngine.Engine
                 float yCeil = sector.Ceil - pz + sprite.Height;
                 float yFloor = sector.Floor - pz + sprite.Height;
 
+                sprite.SortHeight = MathF.Abs(yFloor);
+
                 if (sprite is RenderableFloorSprite floorSprite)
                 {
-                    CalculateFloorPlane(floorSprite, yCeil, yFloor, yaw);
+                    CalculateFloorPlane(floorSprite, yFloor, yaw);
                 }
                 else if (sprite is RenderableWallSprite renderableWall)
                 {
@@ -312,28 +317,6 @@ namespace RenderingEngine.Engine
                         continue;
                     }
                 }
-                else if (sprite is RenderableFloorSprite floorSprite)
-                {
-                    bool canRender = false;
-
-                    ReadOnlySpan<FloorSpriteWallInfo> walls = [floorSprite.Wall1!, floorSprite.Wall2!, floorSprite.Wall3!, floorSprite.Wall4!];
-
-                    foreach (var wall in walls)
-                    {
-                        if (wall.YLeftFloor < 0 && wall.YRightFloor < 0)
-                        {
-                            continue;
-                        }
-
-                        canRender = true;
-                        break;
-                    }
-
-                    if (!canRender)
-                    {
-                        continue;
-                    }
-                }
 
                 rotatedSprites[j] = sprite;
                 j++;
@@ -434,38 +417,16 @@ namespace RenderingEngine.Engine
                 return (distanceMin, distanceMax);
             }
 
-            (float DistanceMin, float DistanceMax) CalculateDistanceForFloorSprite(RenderableFloorSprite sprite)
+            static (float DistanceMin, float DistanceMax) CalculateDistanceForFloorSprite(RenderableFloorSprite sprite)
             {
-                int len = 0;
-                Span<float> dist = stackalloc float[4];
-
-                if (sprite.Wall1!.IntersectsView)
-                {
-                    dist[len++] = CalculateDistance2(sprite.R1, sprite.R2, sprite.Wall1!.XLeft);
-                }
-
-                if (sprite.Wall2!.IntersectsView)
-                {
-                    dist[len++] = CalculateDistance2(sprite.R2, sprite.R3, sprite.Wall2!.XLeft);
-                }
-
-                if (sprite.Wall3!.IntersectsView)
-                {
-                    dist[len++] = CalculateDistance2(sprite.R3, sprite.R4, sprite.Wall3!.XLeft);
-                }
-
-                if (sprite.Wall4!.IntersectsView)
-                {
-                    dist[len++] = CalculateDistance2(sprite.R4, sprite.R1, sprite.Wall4!.XLeft);
-                }
-
                 float distanceMin = float.MaxValue;
                 float distanceMax = float.MinValue;
 
-                for (int i = 0; i < len; i++)
+                for (int i = 0; i < sprite.PointCount; i++)
                 {
-                    distanceMin = MathF.Min(distanceMin, dist[i]);
-                    distanceMax = MathF.Max(distanceMax, dist[i]);
+                    float depth = sprite.ClippedPoints[i].Y;
+                    distanceMin = MathF.Min(distanceMin, depth);
+                    distanceMax = MathF.Max(distanceMax, depth);
                 }
 
                 return (distanceMin, distanceMax);
@@ -540,6 +501,7 @@ namespace RenderingEngine.Engine
             basicCopy.IntersectsView = false;
             return basicCopy;
 
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
             Vector2 Rotate(Vector2 p)
             {
                 // into the mirrored view, then to face 'up' from the player at (0, 0)
@@ -992,180 +954,119 @@ namespace RenderingEngine.Engine
             }
         }
 
-        public void CalculateFloorPlane(RenderableFloorSprite sprite, float yCeil, float yFloor, float yaw)
+        // AI Assisted: clips the floor quad to the view frustum in camera space, then projects the clipped polygon.
+        public void CalculateFloorPlane(RenderableFloorSprite sprite, float yFloor, float yaw)
         {
-            (Vector2 topLeft, Vector2 topRight, Vector2 bottomLeft, Vector2 bottomRight) = (sprite.R1, sprite.R2, sprite.R3, sprite.R4);
+            sprite.IntersectsView = false;
+            sprite.PointCount = 0;
 
-            FloorSpriteWallInfo topWall = CalculateWallPlane(topLeft, topRight, yCeil, yFloor, yaw);
-            FloorSpriteWallInfo rightWall = CalculateWallPlane(topRight, bottomRight, yCeil, yFloor, yaw);
-            FloorSpriteWallInfo bottomWall = CalculateWallPlane(bottomRight, bottomLeft, yCeil, yFloor, yaw);
-            FloorSpriteWallInfo leftWall = CalculateWallPlane(bottomLeft, topLeft, yCeil, yFloor, yaw);
-
-            if (!topWall.IntersectsView && !rightWall.IntersectsView && !bottomWall.IntersectsView && !leftWall.IntersectsView)
+            if (MathF.Abs(yFloor) < EdgeOnEpsilon)
             {
                 return;
             }
 
-            (int xLeft, int xRight) = DetermineBounds(topWall, rightWall, bottomWall, leftWall);
+            // yFloor > 0: the sprite is above the eye, so only its underside can be seen
+            if (sprite.OneSided && (yFloor > 0f) != sprite.VisibleFromBelow)
+            {
+                return;
+            }
 
-            sprite.Wall1 = topWall;
-            sprite.Wall2 = rightWall;
-            sprite.Wall3 = bottomWall;
-            sprite.Wall4 = leftWall;
+            Span<Vector2> source = stackalloc Vector2[RenderableFloorSprite.MaxPoints];
+            Span<Vector2> target = stackalloc Vector2[RenderableFloorSprite.MaxPoints];
+
+            // ring order of the rectangle: A, B, D, C
+            source[0] = sprite.R1;
+            source[1] = sprite.R2;
+            source[2] = sprite.R4;
+            source[3] = sprite.R3;
+
+            int count = 4;
+
+            // planes are (a * x + b * depth + c >= 0): left, right, top of the screen, bottom of the screen
+            count = ClipPolygon(source, count, target, 1f, 1f, 0f);
+            count = ClipPolygon(target, count, source, -1f, 1f, 0f);
+            count = ClipPolygon(source, count, target, 0f, 0.5f + yaw, -yFloor);
+            count = ClipPolygon(target, count, source, 0f, 0.5f - yaw, yFloor);
+
+            if (count < 3)
+            {
+                return;
+            }
+
+            float scale = width * -EngineConstants.HeightToWidthRatio;
+            float halfWidth = width / 2f;
+            float halfHeight = height / 2f;
+            float maxX = width - 1f;
+            float maxY = height - 1f;
+
+            Vector2[] clippedPoints = sprite.ClippedPoints;
+            Vector2[] screenPoints = sprite.ScreenPoints;
+
+            float minScreenX = float.MaxValue;
+            float maxScreenX = float.MinValue;
+
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 p = source[i];
+                float depth = MathF.Max(p.Y, MinDepth);
+
+                float screenX = Math.Clamp(halfWidth - p.X / depth * scale, 0f, maxX);
+                float screenY = Math.Clamp(halfHeight - (yFloor / depth - yaw) * height, 0f, maxY);
+
+                clippedPoints[i] = p;
+                screenPoints[i] = new Vector2(screenX, screenY);
+
+                minScreenX = MathF.Min(minScreenX, screenX);
+                maxScreenX = MathF.Max(maxScreenX, screenX);
+            }
+
+            int xLeft = float.ConvertToIntegerNative<int>(MathF.Ceiling(minScreenX));
+            int xRight = float.ConvertToIntegerNative<int>(MathF.Floor(maxScreenX));
+
+            // narrower than a column
+            if (xLeft > xRight)
+            {
+                return;
+            }
+
+            sprite.PointCount = count;
             sprite.XLeft = xLeft;
             sprite.XRight = xRight;
             sprite.IntersectsView = true;
 
             return;
 
-            static (int from, int to) DetermineBounds(params ReadOnlySpan<FloorSpriteWallInfo> spriteBounds)
+            static int ClipPolygon(ReadOnlySpan<Vector2> from, int fromCount, Span<Vector2> to, float a, float b, float c)
             {
-                int from = int.MaxValue;
-                int to = int.MinValue;
-
-                for (int i = 0; i < spriteBounds.Length; i++)
+                if (fromCount < 3)
                 {
-                    var spriteBound = spriteBounds[i];
-
-                    if (spriteBound.IntersectsView)
-                    {
-                        from = Math.Min(from, spriteBound.XLeft);
-                        to = Math.Max(to, spriteBound.XRight);
-                    }
+                    return 0;
                 }
 
-                return (from, to);
-            }
-        }
+                int n = 0;
+                Vector2 previous = from[fromCount - 1];
+                float previousSide = a * previous.X + b * previous.Y + c;
 
-        private FloorSpriteWallInfo CalculateWallPlane(Vector2 r1, Vector2 r2, float yCeil, float yFloor, float yaw)
-        {
-            // calculate the x, y for the wall on the screen for both points
-            (float rx1, float ry1) = r1;
-            (float rx2, float ry2) = r2;
-
-            float xLeft, xRight, yLeftFloor, yRightFloor;
-            float scale = width * -EngineConstants.HeightToWidthRatio;
-            float halfWidth = width / 2f;
-            float halfHeight = height / 2f;
-
-            xLeft = halfWidth - rx1 / ry1 * scale;
-            xRight = halfWidth - rx2 / ry2 * scale;
-
-            // order left to right
-            if (xLeft > xRight)
-            {
-                (xLeft, xRight) = (xRight, xLeft);
-
-                (rx1, rx2) = (rx2, rx1);
-                (ry1, ry2) = (ry2, ry1);
-
-                // (wall.R1, wall.R2) = (wall.R2, wall.R1);
-            }
-
-            FloorSpriteWallInfo spriteWallInfo = ObjectPool.FloorSpriteWallInfo.GetOrCreate();
-
-            // part of the wall is in the back
-            if (ry1 <= 0f || ry2 <= 0f)
-            {
-                float d2x = rx2 - rx1;
-                float d2y = ry2 - ry1;
-
-                bool intersectsL = MathFormulas.TryGetSegmentIntersectionZero2(-EngineConstants.CameraPlaneX, rx1, ry1, d2x, d2y,
-                    out float xDistanceL, out float yDistanceL);
-
-                bool intersectsR = MathFormulas.TryGetSegmentIntersectionZero2(EngineConstants.CameraPlaneX, rx2, ry2, -d2x, -d2y,
-                    out float xDistanceR, out float yDistanceR);
-
-                if (intersectsL && intersectsR)
+                for (int i = 0; i < fromCount; i++)
                 {
-                    rx1 = xDistanceL;
-                    ry1 = yDistanceL;
+                    Vector2 current = from[i];
+                    float currentSide = a * current.X + b * current.Y + c;
 
-                    rx2 = xDistanceR;
-                    ry2 = yDistanceR;
-
-                    xLeft = 0;
-                    xRight = width - 1;
-
-                    // wall.IntersectsView = true;
-                    // wall.Flipped = true;
-                    spriteWallInfo.IntersectsView = true;
-                }
-                else if (intersectsL || intersectsR)
-                {
-                    float xDistance = intersectsL ? xDistanceL : xDistanceR;
-                    float yDistance = intersectsL ? yDistanceL : yDistanceR;
-
-                    if (ry1 <= 0f)
+                    if ((previousSide >= 0f) != (currentSide >= 0f))
                     {
-                        rx1 = xDistance;
-                        ry1 = yDistance;
-                        xLeft = halfWidth - rx1 / ry1 * scale;
-                    }
-                    else
-                    {
-                        rx2 = xDistance;
-                        ry2 = yDistance;
-                        xRight = halfWidth - rx2 / ry2 * scale;
+                        to[n++] = Vector2.Lerp(previous, current, previousSide / (previousSide - currentSide));
                     }
 
-                    // wall.Flipped = true;
+                    if (currentSide >= 0f)
+                    {
+                        to[n++] = current;
+                    }
+
+                    previous = current;
+                    previousSide = currentSide;
                 }
-                else
-                {
-                    // despite one the wall going behind the player's view
-                    // player's view doesn't intersect at corners
-                    // we assume wall can't be drawn
-                    // wall.IntersectsView = false;
-                    return spriteWallInfo;
-                }
-            }
 
-            if (xLeft == xRight)
-            {
-                // wall.IntersectsView = false;
-                return spriteWallInfo;
-            }
-
-            Clamp(ref xLeft, ref xRight);
-
-            // order left to right
-            if (xLeft > xRight)
-            {
-                (xLeft, xRight) = (xRight, xLeft);
-
-                (rx1, rx2) = (rx2, rx1);
-                (ry1, ry2) = (ry2, ry1);
-
-                // (wall.R1, wall.R2) = (wall.R2, wall.R1);
-                // wall.Flipped = !wall.Flipped;
-            }
-
-            spriteWallInfo.IntersectsView |= MathFormulas.CalculatePlaneIntersectionsForWall(width, xLeft, xRight, ref rx1, ref ry1, ref rx2, ref ry2);
-
-            if (spriteWallInfo.IntersectsView)
-            {
-                yLeftFloor = halfHeight - (yFloor / ry1 - yaw) * height;
-                yRightFloor = halfHeight - (yFloor / ry2 - yaw) * height;
-
-                // wall.C1 = new(rx1, ry1);
-                // wall.C2 = new(rx2, ry2);
-
-                spriteWallInfo.XLeft = float.ConvertToIntegerNative<int>(xLeft);
-                spriteWallInfo.XRight = float.ConvertToIntegerNative<int>(xRight);
-                spriteWallInfo.YLeftFloor = float.ConvertToIntegerNative<int>(yLeftFloor);
-                spriteWallInfo.YRightFloor = float.ConvertToIntegerNative<int>(yRightFloor);
-
-            }
-
-            return spriteWallInfo;
-
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            void Clamp(ref float xLeft, ref float xRight)
-            {
-                xLeft = Math.Clamp(xLeft, 0f, width - 1f);
-                xRight = Math.Clamp(xRight, 0f, width - 1f);
+                return n;
             }
         }
 

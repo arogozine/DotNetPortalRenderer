@@ -494,7 +494,7 @@ namespace RenderingEngine.Engine
                 rotated = true;
             }
 
-            PopulateFloorTextureBounds(spriteWindowTop, spriteWindowBottom, sprite, yFloor);
+            PopulateFloorTextureBounds(spriteWindowTop, spriteWindowBottom, sprite);
             LimitToDepth(yFloorV, sprite, spriteWindowTop, spriteWindowBottom, distance);
 
             Vector<float> xScaleV = Vector.Create(1f / xScale);
@@ -608,78 +608,41 @@ namespace RenderingEngine.Engine
             }
         }
 
+        // AI Assisted: per-column top and bottom of the projected, clipped floor polygon
         private void PopulateFloorTextureBounds(
             Span<int> spriteWindowTop,
             Span<int> spriteWindowBottom,
-            RenderableFloorSprite sprite,
-            float yFloor)
+            RenderableFloorSprite sprite)
         {
-            int maxHeight = PixelHeight - 1;
+            int count = sprite.PointCount;
+            Vector2[] points = sprite.ScreenPoints;
 
-            bool hasNonIntersecting = false;
+            Vector2 previous = points[count - 1];
 
-            for (int w = 0; w < 4; w++)
+            for (int i = 0; i < count; i++)
             {
-                FloorSpriteWallInfo spriteBound = w switch
-                {
-                    0 => sprite.Wall1!,
-                    1 => sprite.Wall2!,
-                    2 => sprite.Wall3!,
-                    3 => sprite.Wall4!,
-                    _ => throw new NotSupportedException(),
-                };
+                Vector2 current = points[i];
 
-                if (!spriteBound.IntersectsView)
+                (Vector2 left, Vector2 right) = previous.X <= current.X ? (previous, current) : (current, previous);
+                previous = current;
+
+                if (left.X == right.X)
                 {
-                    hasNonIntersecting = true;
                     continue;
                 }
 
-                float bottomWallIncr = (spriteBound.YRightFloor - spriteBound.YLeftFloor) / (float)(spriteBound.XRight - spriteBound.XLeft);
-                float bottomLoc = spriteBound.YLeftFloor;
+                int fromX = float.ConvertToIntegerNative<int>(MathF.Ceiling(left.X));
+                int toX = float.ConvertToIntegerNative<int>(MathF.Floor(right.X));
 
-                for (int i = spriteBound.XLeft; i <= spriteBound.XRight; i++, bottomLoc += bottomWallIncr)
+                float slope = (right.Y - left.Y) / (right.X - left.X);
+                float y = left.Y + (fromX - left.X) * slope;
+
+                for (int x = fromX; x <= toX; x++, y += slope)
                 {
-                    int yBottom = spriteWindowBottom[i];
-                    int yTop = spriteWindowTop[i];
-                    int loc = float.ConvertToIntegerNative<int>(bottomLoc);
+                    int row = float.ConvertToIntegerNative<int>(y);
 
-                    spriteWindowBottom[i] = Math.Min(maxHeight, Math.Max(yBottom, loc));
-                    spriteWindowTop[i] = Math.Max(0, Math.Min(yTop, loc));
-                }
-            }
-
-            if (!hasNonIntersecting)
-            {
-                return;
-            }
-
-            // AI Assisted
-            if (sprite.R1.Y < 0f || sprite.R2.Y < 0f || sprite.R3.Y < 0f || sprite.R4.Y < 0f)
-            {
-                // The near plane cuts through the quad, creating an implicit boundary that
-                // projects to ±infinity. Columns where only one edge wrote (top == bottom)
-                // are on that cut; open them toward whichever screen edge yFloor projects to.
-                bool nearPlaneAtTop = yFloor > 0f;
-
-                for (int i = sprite.XLeft; i <= sprite.XRight; i++)
-                {
-                    int yTop = spriteWindowTop[i];
-                    int yBottom = spriteWindowBottom[i];
-
-                    if (yTop != yBottom)
-                    {
-                        continue;
-                    }
-
-                    if (nearPlaneAtTop)
-                    {
-                        spriteWindowTop[i] = 0;
-                    }
-                    else
-                    {
-                        spriteWindowBottom[i] = maxHeight;
-                    }
+                    spriteWindowTop[x] = Math.Min(spriteWindowTop[x], row);
+                    spriteWindowBottom[x] = Math.Max(spriteWindowBottom[x], row);
                 }
             }
         }

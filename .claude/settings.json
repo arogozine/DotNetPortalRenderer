@@ -29,7 +29,6 @@
         "defaultMode": "acceptEdits",
         "disableBypassPermissionsMode": "disable",
         "ask": [
-            "Bash(git *)",
             "Bash(git add *)",
             "Bash(git commit *)",
             "Bash(git pull *)",

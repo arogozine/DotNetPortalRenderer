@@ -14,25 +14,22 @@ namespace RenderingEngine.Engine
             ArgumentNullException.ThrowIfNull(x);
             ArgumentNullException.ThrowIfNull(y);
 
-            if (y.Rotated == x.Rotated)
+            // AI Assisted: far to near by depth of the centre, like Build. At equal depth the sprite
+            // whose height is closest to the eye is drawn last (on top).
+            float xDepth = x.Rotated.Y;
+            float yDepth = y.Rotated.Y;
+
+            if (xDepth != yDepth)
             {
-                return 0;
+                return xDepth > yDepth ? -1 : 1;
             }
 
-            float xcx = x.Rotated.X;
-            float xcy = x.Rotated.Y;
-            float ycx = y.Rotated.X;
-            float ycy = y.Rotated.Y;
-
-            float xd = xcx * xcx + xcy * xcy;
-            float yd = ycx * ycx + ycy * ycy;
-
-            if (xd == yd)
+            if (x.SortHeight != y.SortHeight)
             {
-                return 0;
+                return x.SortHeight > y.SortHeight ? -1 : 1;
             }
 
-            return xd < yd ? 1 : -1;
+            return 0;
         }
     }
 }

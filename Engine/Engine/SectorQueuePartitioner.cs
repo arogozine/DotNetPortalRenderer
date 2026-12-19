@@ -7,8 +7,11 @@ namespace RenderingEngine.Engine
     /// </summary>
     internal static class SectorQueuePartitioner
     {
-        [ThreadStatic] private static HashSet<RenderableSector>? _seen;
-        [ThreadStatic] private static HashSet<RenderableSector>? _repeated;
+        [ThreadStatic]
+        private static HashSet<RenderableSector>? _seen;
+        
+        [ThreadStatic]
+        private static HashSet<RenderableSector>? _repeated;
 
         /// <summary>
         /// A sector object queued more than once in a depth (reached through several portals) shares its wall state between

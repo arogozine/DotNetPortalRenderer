@@ -19,9 +19,6 @@ internal static class ObjectPool
 
     public static readonly PortalPlayerSnapshot PortalPlayerSnapshot = new();
 
-    public static readonly DynamicObjectPool<FloorSpriteWallInfo> FloorSpriteWallInfo
-        = new(ClearSnapshot);
-
     public static readonly DynamicObjectPool<RenderWindowWallSnapshot> RenderWindowWallSnapshot
         = new(ClearSnapshot);
 
@@ -52,7 +49,6 @@ internal static class ObjectPool
     {
         HashSet.Clear();
         RenderWindowSpriteSnapshot.Reset();
-        FloorSpriteWallInfo.Reset();
         RenderWindowWallSnapshot.Reset();
         NeighborsToRender.Reset();
         RotatedWallArrayPool.ClearAndOptimize();
@@ -67,16 +63,7 @@ internal static class ObjectPool
     private static void ClearMirroredFloorSprite(RenderableFloorSprite s)
     {
         s.Sprite = null!;
-        s.Wall1 = s.Wall2 = s.Wall3 = s.Wall4 = null;
-    }
-
-    private static void ClearSnapshot(FloorSpriteWallInfo floorSpriteWallInfo)
-    {
-        floorSpriteWallInfo.IntersectsView = false;
-        floorSpriteWallInfo.YLeftFloor = default;
-        floorSpriteWallInfo.YRightFloor = default;
-        floorSpriteWallInfo.XLeft = default;
-        floorSpriteWallInfo.XRight = default;
+        s.PointCount = 0;
     }
 
     private static void ClearSnapshot(RenderWindowSpriteSnapshot s)

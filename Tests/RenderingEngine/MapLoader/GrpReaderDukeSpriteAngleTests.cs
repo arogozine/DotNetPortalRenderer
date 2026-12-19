@@ -8,6 +8,7 @@ namespace Tests.RenderingEngine.MapLoader
     {
         private const int LizmanSpitting = 2150;
         private const int LizmanJump = 2165;
+        private const int Octabrain = 1820;
 
         [SkipIfDirectoryNotSetFact(TestDataDirectory.DukeNukem)]
         public void ExtractSpriteAngleInfo_Duke3dCon_BuildsEveryActionWithoutDroppingViews()
@@ -33,6 +34,22 @@ namespace Tests.RenderingEngine.MapLoader
             Assert.True(jump.FrameSeconds > 0f);
             Assert.Equal(8, jump.Frames[0].Length);
             Assert.All(jump.Frames, static frame => Assert.NotEmpty(frame));
+        }
+
+        [SkipIfDirectoryNotSetFact(TestDataDirectory.DukeNukem)]
+        public void ExtractSpriteAngleInfo_OctabrainAiStartedInNestedBlock_HasAngledViews()
+        {
+            string root = TestConfiguration.Current.DukeNukemDirectory;
+            GrpFile grp = BuildFileLoader.LoadGrpFile(Path.Combine(root, "DUKE3D.GRP"));
+            var palette = BuildFileLoader.LoadPalFile(Path.Combine(root, "PALETTE.DAT"));
+            var lookups = BuildFileLoader.LoadLookupFile(Path.Combine(root, "LOOKUP.DAT"));
+            GrpReader.ExtractAllTextures(grp, palette, lookups);
+
+            var animations = GrpReader.ExtractSpriteAngleInfo(Path.Combine(root, "DEFS.CON"), Path.Combine(root, "GAME.CON"));
+
+            var walk = animations[Octabrain];
+            Assert.Equal(3, walk.Frames.Length);
+            Assert.All(walk.Frames, static frame => Assert.True(frame.Length > 1));
         }
     }
 }

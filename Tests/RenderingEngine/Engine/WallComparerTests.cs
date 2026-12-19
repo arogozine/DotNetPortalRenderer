@@ -72,6 +72,31 @@ namespace Tests.RenderingEngine.Engine
             Assert.NotEqual(0, WallComparer.Compare(first, second));
         }
 
+        // AI Assisted: E4L1 sector 389. The door's end wall touches the doorway's line, and rotation noise moved
+        // that point off the line at the first position only
+        [Theory]
+        [InlineData(-1543.4814f, 3467.0815f)]
+        [InlineData(-1554.1112f, 3469.9785f)]
+        public void Compare_EndpointOnOtherLineAfterRotation_IsStillDecided(float playerX, float playerY)
+        {
+            (float sin, float cos) = MathF.SinCos(2.8755283f);
+            var sector = WallTestFactory.CreateSector();
+
+            SoftwareRendererModels.RenderableWall Rotated(Vector2 a, Vector2 b)
+            {
+                var wall = WallTestFactory.CreateWall(sector, 0, a, b);
+                wall.R1 = a;
+                wall.R2 = b;
+                return WallHelper.RotateWall(wall, sin, cos, playerX, playerY);
+            }
+
+            var doorway = Rotated(new Vector2(-1868, 3476), new Vector2(-1868, 3588));
+            var doorEnd = Rotated(new Vector2(-1868, 3476.25f), new Vector2(-1860, 3476.25f));
+
+            Assert.True(WallComparer.Compare(doorEnd, doorway) < 0);
+            Assert.True(WallComparer.Compare(doorway, doorEnd) > 0);
+        }
+
         [Fact]
         public void Compare_SwappedArguments_FlipsTheResultForSeparatedWalls()
         {

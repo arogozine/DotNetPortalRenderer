@@ -8,39 +8,6 @@ namespace RenderingEngine.Engine
 {
     internal static class MathFormulas
     {
-
-        public static Vector256<uint> Modulo(Vector256<uint> numerator, Vector256<uint> divisor)
-        {
-            if (Avx2.IsSupported)
-            {
-                Vector256<uint> quotient = numerator / divisor;
-                Vector256<uint> multiplied = Avx2.MultiplyLow(quotient, divisor);
-                return Avx2.Subtract(numerator, multiplied);
-            }
-            else
-            {
-                Vector256<uint> quotient = numerator / divisor;
-                Vector256<uint> multiplied = quotient * divisor;
-                return numerator - multiplied;
-            }
-        }
-
-        public static Vector128<uint> Modulo(Vector128<uint> numerator, Vector128<uint> divisor)
-        {
-            if (Avx2.IsSupported)
-            {
-                Vector128<uint> quotient = numerator / divisor;
-                Vector128<uint> multiplied = Sse41.MultiplyLow(quotient, divisor);
-                return Avx2.Subtract(numerator, multiplied);
-            }
-            else
-            {
-                Vector128<uint> quotient = numerator / divisor;
-                Vector128<uint> multiplied = quotient * divisor;
-                return numerator - multiplied;
-            }
-        }
-
         public static unsafe (uint min, uint max) GetMinMaxValue<I>(uint* ptr, int count)
             where I : IMemoryAlignment
         {
@@ -194,13 +161,11 @@ namespace RenderingEngine.Engine
             return (vMin.ToScalar(), vMax.ToScalar());
         }
 
-
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static int Max(int a, int b) => a > b ? a : b;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static int Min(int a, int b) => a < b ? a : b;
-
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static uint Max(uint a, uint b) => a > b ? a : b;
@@ -208,46 +173,12 @@ namespace RenderingEngine.Engine
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static uint Min(uint a, uint b) => a < b ? a : b;
 
-
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static Vector3 ToVector3(Vector2 p, float z)
         {
             return new Vector3(p, z);
         }
-
         
-        internal static void FindIntersectionVectorZero(
-            Vector<float> numerator,
-            Vector<float> nX, // plane normal
-            Vector<float> nY,
-            Vector<float> nZ,
-            Vector<float> lineDirectionX,
-            Vector<float> lineDirectionY,
-            Vector<float> lineDirectionZ,
-            out Vector<float> intersectionX,
-            out Vector<float> intersectionY)
-        {
-            Vector<float> denominator = Vector.FusedMultiplyAdd(lineDirectionZ, nZ,
-                Vector.FusedMultiplyAdd(lineDirectionX, nX, lineDirectionY * nY));
-            Vector<float> t = numerator / denominator;
-
-            intersectionX = lineDirectionX * t;
-            intersectionY = lineDirectionY * t;
-        }
-        
-        internal static Vector<float> PrecalculateDenominator(
-            Vector<float> nX, // plane normal
-            Vector<float> nY,
-            Vector<float> nZ,
-            Vector<float> pX, // plane point
-            Vector<float> pY,
-            Vector<float> pZ,
-            Vector<float> linePointZ)
-        {
-            Vector<float> ptpZ = pZ - linePointZ; 
-            
-            return Vector.FusedMultiplyAdd(ptpZ, nZ, Vector.FusedMultiplyAdd(pX, nX, pY * nY));
-        }
-
         internal static void FindIntersectionVectorZero(
             Vector<float> nX, // plane normal
             Vector<float> nY,
@@ -333,29 +264,6 @@ namespace RenderingEngine.Engine
             Vector3 vec2 = p3v - p1v;
 
             return (p1v, Vector3.Cross(vec1, vec2));
-        }
-
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="planePoint">A point on the plane</param>
-        /// <param name="planeNormal">The normal vector of the plane</param>
-        /// <param name="linePoint">A point on the line (ray origin)</param>
-        /// <param name="intersectionPoint">The resulting intersection point</param>
-        internal static void FindIntersection(
-            Vector3 planePoint,
-            Vector3 planeNormal,
-            Vector3 linePoint,
-            Vector3 lineDirection,
-            out Vector3 intersectionPoint)
-        {
-            float denominator = Vector3.Dot(lineDirection, planeNormal);
-
-            Vector3 pointToPlaneVector = planePoint - linePoint;
-
-            float t = Vector3.Dot(pointToPlaneVector, planeNormal) / denominator;
-
-            intersectionPoint = linePoint + lineDirection * t;
         }
 
         /// <summary>

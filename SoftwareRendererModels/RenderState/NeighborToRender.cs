@@ -15,6 +15,7 @@ public sealed class NeighborsToRender : IRenderState
     public RenderablePortalWall? RenderableWall { get; private set; }
     public Tooling.ArraySegment<RenderableWall> ParentWalls { get; private set; } = Tooling.ArraySegment<RenderableWall>.Empty;
 
+    [MemberNotNull(nameof(Sector))]
     public void Initialize(RenderableSector sector)
     {
         Sector = sector;

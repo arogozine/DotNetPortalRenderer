@@ -184,8 +184,6 @@ namespace RenderingEngine.Engine
                         continue;
                     }
 
-                    NeighborsToRender neighborToRender = ObjectPool.NeighborsToRender.GetOrCreate();
-
                     var pool = ObjectPool.RotatedWallArrayPool.Request(renderableWall.ParentWalls.Count + 1);
                     renderableWall.ParentWalls.CopyTo(pool);
                     pool.AsSpan()[^1] = renderableWall.Wall;
@@ -196,6 +194,7 @@ namespace RenderingEngine.Engine
                         _ = renderedSectors.Add(neighborSector.Id);
                     }
 
+                    NeighborsToRender neighborToRender = ObjectPool.NeighborsToRender.GetOrCreate();
                     neighborToRender.Initialize(pool, renderableWall, neighborSector);
 
                     Debug.Assert(renderableWall.XLeft <= renderableWall.XRight);
@@ -205,7 +204,6 @@ namespace RenderingEngine.Engine
 
                 if (NewDepth() == RenderColumnStatus.FinishedRendering)
                 {
-                    renderDepth++;
                     break;
                 }
             }
@@ -239,33 +237,13 @@ namespace RenderingEngine.Engine
                 MemoryPoolBucket.TextureYIncrement, MemoryPoolBucket.StartingYTexturePosition);
         }
 
-        private readonly Lock _windowCalculationLock = new();
-
-        /// <summary>
-        /// Rotates every wall of every sector queued for this depth up front, single-threaded. Runs after <see cref="PartitionSectorQueue"/>
-        /// but before thread B is released via <see cref="concurrentWorkAvailableSemaphore"/> and before thread A's
-        /// own <see cref="ProcessSectorEntry"/> loop starts, so no lock is needed here. This means rotation is
-        /// already cached (see <see cref="RenderableWall.HasCachedState"/>) by the time <see cref="ProcessSectorEntry"/>
-        /// runs on either thread, shrinking the work done under <see cref="_windowCalculationLock"/> there.
-        /// </summary>
-        private void PreRotateQueuedWalls(PortalPlayerSnapshot player)
-        {
-            Span<NeighborsToRender> queue = CollectionsMarshal.AsSpan(sectorRenderQueue);
-
-            for (int i = 0; i < queue.Length; i++)
-            {
-                NeighborsToRender entry = queue[i];
-                RenderableSector sector = entry.Sector;
-
-                WallHelper.PreRotateSectorWalls(sector, player, frame);
-            }
-        }
-
         /// <summary>
         /// Process one queued sector: cull/sort its walls, compute its render window, and draw its
         /// floor/ceiling/walls, appending any resulting portal walls to <paramref name="state"/>'s output list.
         /// Called from both thread A (inline) and thread B (<see cref="ConcurrentWorkerLoop"/>) against their
         /// own <see cref="RenderThreadState"/>, never against each other's.
+        /// AI Assisted: needs no lock because <see cref="SectorQueuePartitioner"/> keeps a sector object on one thread per depth,
+        /// and a sector only writes the cached state of its own walls.
         /// </summary>
         private void ProcessSectorEntry(
             NeighborsToRender sectorInfo, PortalPlayerSnapshot player,
@@ -280,10 +258,7 @@ namespace RenderingEngine.Engine
             WallHelper.CalculateNeighborSlopeReferences(player, sectors, sector); // AI Assisted
 
             // 1. Filter out walls outside the player's view and sort them closest to furthest
-            lock (_windowCalculationLock)
-            {
-                walls = wallHelper.DetermineWallsToRender(sector, parentWalls, sectorInfo, player, frame);
-            }
+            walls = wallHelper.DetermineWallsToRender(sector, parentWalls, sectorInfo, player, frame); // AI Assisted
 
             // 2. Determine where ceiling, floor, and walls start and end
             (RenderColumnStatus sectorStatus, int sectorFromX, int sectorToX) =
@@ -324,8 +299,6 @@ namespace RenderingEngine.Engine
             threadStateB.NeighborsForDepth.Clear();
 
             PartitionSectorQueue();
-
-            PreRotateQueuedWalls(player);
 
             bool useWorker = threadStateB.SectorQueue.Count > 0;
 

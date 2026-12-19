@@ -1,7 +1,6 @@
 ﻿using RenderingEngine.Tooling;
 using SoftwareRendererModels;
 using System.Numerics;
-using System.Runtime.Intrinsics.X86;
 
 namespace RenderingEngine.Engine
 {

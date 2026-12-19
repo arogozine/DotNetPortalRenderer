@@ -25,12 +25,6 @@ internal static class TextureCache
         TextureNameLookup[name] = texture;
     }
 
-    public static bool TextureExists(string name)
-    {
-        name = name.ToUpperInvariant();
-        return TextureNameLookup.ContainsKey(name);
-    }
-
     public static bool HasTexture(string? name)
     {
         if (name == null)
@@ -92,7 +86,7 @@ internal static class TextureCache
             shade = 0;
         }
 
-        ReadOnlySpan <BGRA> pallette = shadeLookup[shade];
+        ReadOnlySpan<BGRA> pallette = shadeLookup[shade];
 
         BGRA[] texture = new BGRA[lookup.Length];
 

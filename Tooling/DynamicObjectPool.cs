@@ -1,6 +1,8 @@
-﻿namespace RenderingEngine.Tooling;
+﻿using System.Diagnostics.CodeAnalysis;
 
-public sealed class DynamicObjectPool<T>
+namespace RenderingEngine.Tooling;
+
+public sealed class DynamicObjectPool<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] T>
         where T : class
 {
     private int _requestedObjectCount = 0;

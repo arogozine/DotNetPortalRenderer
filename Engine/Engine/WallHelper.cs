@@ -160,27 +160,6 @@ namespace RenderingEngine.Engine
             return rotatedWalls;
         }
 
-        /// <summary>
-        /// Rotates every wall of <paramref name="sector"/> relative to the player, without allocating
-        /// the pooled rotated-wall array <see cref="RotateSectorWallsRelativeToPlayer"/> returns.
-        /// Used by the single-threaded pre-pass in PortalRenderer so per-wall rotation is already cached
-        /// (see <see cref="RenderableWall.HasCachedState"/>) by the time the parallel per-sector work runs.
-        /// </summary>
-        public static void PreRotateSectorWalls(RenderableSector sector, PortalPlayerSnapshot player, int frame)
-        {
-            ReadOnlySpan<RenderableWall> walls = sector.Walls;
-
-            float pSin = player.Sin;
-            float pCos = player.Cos;
-            float px = player.X;
-            float py = player.Y;
-
-            for (int i = 0; i < walls.Length; i++)
-            {
-                RotateWallIfNeeded(walls[i], frame, pSin, pCos, px, py);
-            }
-        }
-
         private static void RotateWallIfNeeded(RenderableWall wallToRotate, int frame, float pSin, float pCos, float px, float py)
         {
             if (wallToRotate.HasCachedState(frame, WallCacheState.Rotated))
@@ -682,6 +661,7 @@ namespace RenderingEngine.Engine
 
             return wall;
         }
+
         // AI Assisted
         private struct WallBunch
         {
@@ -693,7 +673,6 @@ namespace RenderingEngine.Engine
 
             public WallBunch(int start, int count, int xLeft, int xRight)
             {
-                Unsafe.SkipInit(out this);
                 Start = start;
                 Count = count;
                 XLeft = xLeft;

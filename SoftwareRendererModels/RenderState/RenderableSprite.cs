@@ -27,6 +27,9 @@ public abstract class RenderableSprite : IRenderState
     public Vector2 R1 { get; set; }
     public Vector2 R2 { get; set; }
 
+    /// <summary>AI Assisted: height difference to the eye, used to order sprites at the same depth</summary>
+    public float SortHeight { get; set; }
+
     public float DistanceMax { get; set; }
     public float DistanceMin { get; set; }
     public bool Flipped { get; set; }

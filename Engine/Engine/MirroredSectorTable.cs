@@ -18,7 +18,7 @@ namespace RenderingEngine.Engine
     {
         private readonly RenderableSector[] _real;
         private readonly int _realCount;
-        private readonly RenderableSector?[] _table;
+        private readonly RenderableSector[] _table;
         private readonly (MirrorView View, int SectorId)[] _slots;
         private readonly Dictionary<(int ViewId, int SectorId), int> _slotOf = [];
         private readonly Func<MapSector, RenderableSector> _createSector;
@@ -41,7 +41,7 @@ namespace RenderingEngine.Engine
         /// <summary>
         /// Real sectors, then the mirrored copies. The id of a sector is its index.
         /// </summary>
-        public RenderableSector[] Table => _table!; // AI Assisted: every slot in use is filled
+        public RenderableSector[] Table => _table; // AI Assisted: every slot in use is filled
 
         /// <summary>
         /// Views that had sectors entered this frame

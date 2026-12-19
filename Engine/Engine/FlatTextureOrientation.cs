@@ -2,7 +2,7 @@ using SoftwareRendererModels;
 
 namespace RenderingEngine.Engine;
 
-// AI Assisted: Build floor/ceiling texture orientation, derived once from the engine's span setup (SectorTexturePlacement.md).
+// AI Assisted: Build floor/ceiling texture orientation, derived once from build engine analysis.
 //
 // Build computes (u, v) = swap/flip(geometry) + panning, where flips negate the geometry but never the panning.
 // The sampler here indexes the bitmap with the engine's mirrored world, so a Build axis maps to the sampler axis
