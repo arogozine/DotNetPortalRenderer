@@ -642,6 +642,37 @@ namespace RenderingEngine.Engine
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        // AI Assisted
+        internal static (float SectorHeight, float CeilingOffset, float FloorOffset) CalculatePortalOffsets(float floorA, float ceilA, float floorB, float ceilB)
+        {
+            float sectorHeight = ceilA - floorA;
+            float floorOffset = floorB - floorA;
+            float ceilOffset = ceilB - ceilA;
+
+            if (floorOffset < 0f)
+            {
+                floorOffset = 0f;
+            }
+
+            if (ceilOffset > 0f)
+            {
+                ceilOffset = 0f;
+            }
+
+            // don't draw beyond the bounds
+            if (ceilOffset < -sectorHeight)
+            {
+                ceilOffset = -sectorHeight;
+            }
+
+            if (floorOffset > sectorHeight)
+            {
+                floorOffset = sectorHeight;
+            }
+
+            return (sectorHeight, ceilOffset, floorOffset);
+        }
+
         internal static float ClampAngle(float angle)
         {
             const float twoPi = 2 * MathF.PI;

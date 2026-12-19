@@ -174,6 +174,20 @@ namespace Tests.RenderingEngine.Renderer.Formulas
             Assert.Equal(ceilingz3, ceilingz4);
         }
 
+        // AI Assisted
+        [Fact]
+        public void CalculateZAtPoint_ZeroLengthReferenceWall_ReturnsUnslopedHeights()
+        {
+            RenderableSector slopedSector = SetupSloped();
+            RenderableWall firstWall = slopedSector.Walls[0];
+            firstWall.R1 = firstWall.R2 = firstWall.PointA;
+
+            (float floorZ, float ceilingZ) = MathFormulas.CalculateZAtPoint(slopedSector, firstWall.PointA + Vector2.One);
+
+            Assert.Equal(slopedSector.Floor, floorZ);
+            Assert.Equal(slopedSector.Ceil, ceilingZ);
+        }
+
         internal static RenderableSector SetupSloped()
         {
             SectorType sector308 = new SectorType(

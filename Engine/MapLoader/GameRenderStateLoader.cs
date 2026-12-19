@@ -145,7 +145,7 @@ public static class GameRenderStateLoader
                     continue;
                 }
 
-                (_, float ceilingOffset, float floorOffset) = CalculatePortalOffsets(sector.Floor, sector.Ceil, neighborSector!.Floor, neighborSector.Ceil);
+                (_, float ceilingOffset, float floorOffset) = MathFormulas.CalculatePortalOffsets(sector.Floor, sector.Ceil, neighborSector!.Floor, neighborSector.Ceil); // AI Assisted
 
                 if (wall.UpperTexture is { } upperTexture && (upperTexture.YOffset == 0 || upperTexture.YOffset == ceilingOffset))
                 {
@@ -188,35 +188,5 @@ public static class GameRenderStateLoader
                 }
             }
         }
-    }
-
-    private static (float SectorHeight, float CeilingOffset, float FloorOffset) CalculatePortalOffsets(float floorA, float ceilA, float floorB, float ceilB)
-    {
-        float sectorHeight = ceilA - floorA;
-        float floorOffset = floorB - floorA;
-        float ceilOffset = ceilB - ceilA;
-
-        if (floorOffset < 0f)
-        {
-            floorOffset = 0f;
-        }
-
-        if (ceilOffset > 0f)
-        {
-            ceilOffset = 0f;
-        }
-
-        // don't draw beyond the bounds
-        if (ceilOffset < -sectorHeight)
-        {
-            ceilOffset = -sectorHeight;
-        }
-
-        if (floorOffset > sectorHeight)
-        {
-            floorOffset = sectorHeight;
-        }
-
-        return (sectorHeight, ceilOffset, floorOffset);
     }
 }

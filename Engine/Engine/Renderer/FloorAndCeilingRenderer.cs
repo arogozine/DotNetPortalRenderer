@@ -640,49 +640,5 @@ namespace RenderingEngine.Engine
                 return (min_t, max_t, min_b, max_b);
             }
         }
-
-        internal static (float FloorZ, float CeilingZ) CalculateZAtPoint(RenderableSector sector, Vector2 point)
-        {
-            float ceilZ = sector.Ceil;
-            float floorZ = sector.Floor;
-            float floorSlope = sector.FloorSlope ?? 0f;
-            float ceilingSlope = sector.CeilingSlope ?? 0f;
-
-            if (floorSlope == 0f && ceilingSlope == 0f)
-            {
-                return (floorZ, ceilZ);
-            }
-
-            // PointA and PointB of first line
-            RenderableWall firstWall = sector.Walls[0];
-            Vector2 pointA = firstWall.R1;
-            Vector2 pointB = firstWall.R2;
-
-            Vector2 dist = pointB - pointA;
-
-            float distance = dist.Length();
-
-            if (distance == 0f)
-            {
-                return (floorZ + ceilingSlope, ceilZ + floorSlope);
-            }
-
-            // compute signed perpendicular from the reference line
-            Vector2 offsetVec = point - pointA;
-            float offset = dist.X * offsetVec.Y - dist.Y * offsetVec.X;
-
-            if (sector.Settings.HasFlag(MapSectorSettings.SlopeCeiling))
-            {
-                ceilZ += (ceilingSlope * offset) / distance;
-            }
-
-            if (sector.Settings.HasFlag(MapSectorSettings.SlopeFloor))
-            {
-                floorZ += (floorSlope * offset) / distance;
-            }
-
-            return (floorZ, ceilZ);
-        }
-
     }
 }

@@ -1209,19 +1209,19 @@ namespace RenderingEngine.Engine
 
             if (wallSloped)
             {
-                (float floorZ_a, float ceilingZ_a) = CalculateZAtPoint(sector, wall.R1);
-                (float floorZ_b, float ceilingZ_b) = CalculateZAtPoint(sector, wall.R2);
+                (float floorZ_a, float ceilingZ_a) = MathFormulas.CalculateZAtPoint(sector, wall.R1); // AI Assisted
+                (float floorZ_b, float ceilingZ_b) = MathFormulas.CalculateZAtPoint(sector, wall.R2); // AI Assisted
 
                 (float p_floorZ_a, float p_ceilingZ_a) = MathFormulas.CalculateZAtPoint(neighborSector, wall.R1, wall.NeighborSlopeRef1, wall.NeighborSlopeRef2);
                 (float p_floorZ_b, float p_ceilingZ_b) = MathFormulas.CalculateZAtPoint(neighborSector, wall.R2, wall.NeighborSlopeRef1, wall.NeighborSlopeRef2);
 
-                (sectorHeight, ceilOffset, floorOffset) = CalculatePortalOffsets(floorZ_a, ceilingZ_a, p_floorZ_a, p_ceilingZ_a);
+                (sectorHeight, ceilOffset, floorOffset) = MathFormulas.CalculatePortalOffsets(floorZ_a, ceilingZ_a, p_floorZ_a, p_ceilingZ_a); // AI Assisted
 
                 renderLower = floorOffset != 0;
                 renderUpper = ceilOffset != 0;
                 basicWall = !(floorOffset == sectorHeight || sectorHeight == -ceilOffset);
 
-                (sectorHeight, ceilOffset, floorOffset) = CalculatePortalOffsets(floorZ_b, ceilingZ_b, p_floorZ_b, p_ceilingZ_b);
+                (sectorHeight, ceilOffset, floorOffset) = MathFormulas.CalculatePortalOffsets(floorZ_b, ceilingZ_b, p_floorZ_b, p_ceilingZ_b); // AI Assisted
 
                 renderLower |= floorOffset != 0;
                 renderUpper |= ceilOffset != 0;
@@ -1248,37 +1248,7 @@ namespace RenderingEngine.Engine
             RenderableSector sector = wall.Sector;
             RenderableSector neighborSector = sectors[wall.Neighbor.Value];
 
-            return CalculatePortalOffsets(sector.Floor, sector.Ceil, neighborSector.Floor, neighborSector.Ceil);
-        }
-
-        private static (float SectorHeight, float CeilingOffset, float FloorOffset) CalculatePortalOffsets(float floorA, float ceilA, float floorB, float ceilB)
-        {
-            float sectorHeight = ceilA - floorA;
-            float floorOffset = floorB - floorA;
-            float ceilOffset = ceilB - ceilA;
-
-            if (floorOffset < 0f)
-            {
-                floorOffset = 0f;
-            }
-
-            if (ceilOffset > 0f)
-            {
-                ceilOffset = 0f;
-            }
-
-            // don't draw beyond the bounds
-            if (ceilOffset < -sectorHeight)
-            {
-                ceilOffset = -sectorHeight;
-            }
-
-            if (floorOffset > sectorHeight)
-            {
-                floorOffset = sectorHeight;
-            }
-
-            return (sectorHeight, ceilOffset, floorOffset);
+            return MathFormulas.CalculatePortalOffsets(sector.Floor, sector.Ceil, neighborSector.Floor, neighborSector.Ceil); // AI Assisted
         }
 
         #endregion
