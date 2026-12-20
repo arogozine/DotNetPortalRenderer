@@ -4,14 +4,15 @@ using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Rendering.Walls;
 
-/// <summary>AI Assisted: orders walls from closest to furthest</summary>
+// AI Assisted
+/// <summary>orders walls from closest to furthest</summary>
 internal sealed class WallOrdering
 {
-    private WallEnds[] _ends = new WallEnds[32]; // AI Assisted
-    private WallBunch[] _bunches = new WallBunch[32]; // AI Assisted
-    private RenderableWall[] _chained = new RenderableWall[32]; // AI Assisted
-    private int[] _successors = new int[32]; // AI Assisted
-    private bool[] _hasPredecessor = new bool[32]; // AI Assisted
+    private WallEnds[] _ends = new WallEnds[32];
+    private WallBunch[] _bunches = new WallBunch[32];
+    private RenderableWall[] _chained = new RenderableWall[32];
+    private int[] _successors = new int[32];
+    private bool[] _hasPredecessor = new bool[32];
     private RenderableWall[] _visible = new RenderableWall[8];
     private readonly RenderContext _context;
 
@@ -28,7 +29,7 @@ internal sealed class WallOrdering
     }
 
     /// <summary>
-    /// AI Assisted: a bunch is a chain of walls joined end to start that only advances left to right on screen,
+    /// a bunch is a chain of walls joined end to start that only advances left to right on screen,
     /// so its walls can never hide each other. Walls are stored contiguously per bunch in <see cref="_chained"/>.
     /// </summary>
     private Span<WallBunch> BuildBunches(ReadOnlySpan<RenderableWall> walls)
@@ -65,7 +66,7 @@ internal sealed class WallOrdering
             {
                 ref readonly WallEnds next = ref ends[n];
 
-                if (n != i && !hasPredecessor[n] && Vector2.DistanceSquared(wall.R2, next.R1) < 1e-6f && // AI Assisted: tolerance for mirrored copies
+                if (n != i && !hasPredecessor[n] && Vector2.DistanceSquared(wall.R2, next.R1) < 1e-6f &&  // tolerance for mirrored copies
                      next.XLeft > wall.XRight)
                 {
                     successors[i] = n;
@@ -112,7 +113,6 @@ internal sealed class WallOrdering
         return _bunches.AsSpan(0, bunchCount);
     }
 
-    // AI Assisted
     private Span<RenderableWall> OrderByClosestBunch(Span<WallBunch> bunches, int wallCount)
     {
         if (_visible.Length < wallCount)
@@ -138,7 +138,7 @@ internal sealed class WallOrdering
     }
 
     /// <summary>
-    /// AI Assisted: Build's selection pass. "In front of" is only a partial order, so bunches that could not be
+    /// Build's selection pass. "In front of" is only a partial order, so bunches that could not be
     /// compared with the current best are revisited whenever the best changes.
     /// </summary>
     private int FindClosestBunch(Span<WallBunch> bunches)
@@ -183,7 +183,7 @@ internal sealed class WallOrdering
         return closest;
     }
 
-    // AI Assisted: negative when a is in front, positive when b is in front, zero when undecided
+    // negative when a is in front, positive when b is in front, zero when undecided
     private int CompareBunches(in WallBunch a, in WallBunch b)
     {
         if (a.XRight < b.XLeft || b.XRight < a.XLeft)
@@ -196,7 +196,6 @@ internal sealed class WallOrdering
             WallComparer.Compare(FindWallAtColumn(a, b.XLeft), _chained[b.Start], _context.WallFrames);
     }
 
-    // AI Assisted
     private RenderableWall FindWallAtColumn(in WallBunch bunch, int x)
     {
         int last = bunch.Start + bunch.Count - 1;
@@ -210,7 +209,8 @@ internal sealed class WallOrdering
         return _chained[i];
     }
 
-    // AI Assisted: the frame values the bunch search reads, copied once per call
+    // AI Assisted
+    // the frame values the bunch search reads, copied once per call
     private readonly struct WallEnds
     {
         public readonly Vector2 R1;

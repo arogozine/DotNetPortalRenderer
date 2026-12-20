@@ -6,7 +6,8 @@ using RenderingEngine.Rendering.Pixels;
 
 namespace RenderingEngine.Rendering.Walls;
 
-// AI Assisted: draws solid and portal walls
+// AI Assisted
+// draws solid and portal walls
 internal sealed unsafe class WallDrawPass : RenderPass
 {
     private readonly WallPass _walls;

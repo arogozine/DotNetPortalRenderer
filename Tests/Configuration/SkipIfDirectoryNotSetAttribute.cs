@@ -1,6 +1,6 @@
-// AI Assisted
 namespace Tests;
 
+// AI Assisted
 public sealed class SkipIfDirectoryNotSetFactAttribute : FactAttribute
 {
     public SkipIfDirectoryNotSetFactAttribute(TestDataDirectory directory)

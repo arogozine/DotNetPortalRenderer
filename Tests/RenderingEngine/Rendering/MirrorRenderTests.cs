@@ -8,7 +8,8 @@ using RenderingEngine.Rendering.Textures;
 
 namespace Tests.RenderingEngine.Rendering;
 
-// AI Assisted: renders a square room with Doom textures, so a mirror can be checked end to end by the colours on screen
+// AI Assisted
+// renders a square room with Doom textures, so a mirror can be checked end to end by the colours on screen
 public unsafe class MirrorRenderTests
 {
     private const int Width = 320;

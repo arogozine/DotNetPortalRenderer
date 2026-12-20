@@ -1,5 +1,6 @@
 ﻿namespace DoomAssetLoader.Wad;
 
+// AI Assisted
 public static class LumpType
 {
     public const string PlayPal = "PLAYPAL";
@@ -28,7 +29,7 @@ public static class LumpType
 
     public const string EnDoom = "ENDOOM";
     /// <summary>
-    /// ZDoom-family actor definition script (AI Assisted)
+    /// ZDoom-family actor definition script
     /// </summary>
     public const string Decorate = "DECORATE";
     /// <summary>

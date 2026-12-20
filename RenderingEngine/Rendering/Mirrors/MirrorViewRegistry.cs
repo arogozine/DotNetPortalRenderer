@@ -3,8 +3,9 @@ using System.Numerics;
 
 namespace RenderingEngine.Rendering.Mirrors;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: the mirrored views created so far. Looking through the same mirror from the same view always gives the same view.
+/// the mirrored views created so far. Looking through the same mirror from the same view always gives the same view.
 /// </summary>
 internal sealed class MirrorViewRegistry
 {

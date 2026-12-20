@@ -2,6 +2,7 @@
 
 namespace SoftwareRendererModels.FixedState;
 
+// AI Assisted
 [DebuggerDisplay("Name = {Name}, Palette = {Palette}")]
 public sealed class GameTextureInfo
 {
@@ -11,8 +12,8 @@ public sealed class GameTextureInfo
     public int Height => Texture.Height;
     public required int XOffset { get; init; }
     public required int YOffset { get; init; }
-    public byte XPanning { get; init; } // AI Assisted: raw Build sector panning, 1/256 of the tile
-    public byte YPanning { get; init; } // AI Assisted: raw Build sector panning, 1/256 of the tile
+    public byte XPanning { get; init; }  // raw Build sector panning, 1/256 of the tile
+    public byte YPanning { get; init; }  // raw Build sector panning, 1/256 of the tile
     public required float Alpha { get; init; }
     public required float? XScale { get; init; }
     public required float? YScale { get; init; }
@@ -20,7 +21,7 @@ public sealed class GameTextureInfo
     public bool YUntiled { get; init; }
     public required TextureRenderingOptions RenderingOptions { get; init; }
 
-    // AI Assisted: an independent copy, so that a view can change its tile without changing the shared original
+    // an independent copy, so that a view can change its tile without changing the shared original
     public GameTextureInfo Copy(GameTexture? texture = null, TextureRenderingOptions? renderingOptions = null) => new()
     {
         Texture = texture ?? Texture,
@@ -37,7 +38,7 @@ public sealed class GameTextureInfo
     };
 
     /// <summary>
-    /// AI Assisted: a copy that measures its horizontal position from the other end of the wall,
+    /// a copy that measures its horizontal position from the other end of the wall,
     /// which is what a wall looks like in a mirror
     /// </summary>
     public GameTextureInfo WithMirroredX()

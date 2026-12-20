@@ -26,13 +26,13 @@ public readonly struct BGRA
     [FieldOffset(0)]
     public readonly uint Value;
     [FieldOffset(0)]
-    public readonly byte B; // Blue
+    public readonly byte B;
     [FieldOffset(1)]
-    public readonly byte G; // Green
+    public readonly byte G;
     [FieldOffset(2)]
-    public readonly byte R; // Red
+    public readonly byte R;
     [FieldOffset(3)]
-    public readonly byte A; // Alpha (transparency)
+    public readonly byte A;
 
     public readonly bool IsTransparent => A == (byte)0;
 

@@ -31,14 +31,12 @@ internal unsafe interface ICoreRenderer<T>
         Vector<float> alignYV,
         Vector<float> xScaleV,
         Vector<float> yScaleV,
-        // Player Position
         Vector<float> pSinV,
         Vector<float> pCosV,
         Vector<float> pxV,
         Vector<float> pyV
     )
     {
-        // Texture
         Vector<int> textureWidthV = Vector.Create(textureWidth);
         Vector<int> textureHeightMaskV = Vector.Create(textureHeightMask);
         Vector<int> textureWidthMaskV = Vector.Create(textureWidthMask);
@@ -46,7 +44,6 @@ internal unsafe interface ICoreRenderer<T>
         Vector<int> yOffSetV = Vector.Create(yOffset);
         // Player height compared to ceiling/floor
         Vector<float> cameraPositionV = Vector.Create(cameraPosition);
-        // X Map Position Multiplier
         Vector<int> widthDiv2V = Vector.Create(width >> 1) - Vector.CreateSequence(0, 1);
         Vector<float> xPosIncrV = Vector.Create(1f / (width * -EngineConstants.HeightToWidthRatio));
 

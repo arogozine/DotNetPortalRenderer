@@ -5,8 +5,9 @@ using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Rendering.Walls;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: determines which walls of a sector can be seen, closest first
+/// determines which walls of a sector can be seen, closest first
 /// </summary>
 internal sealed class WallHelper
 {
@@ -29,7 +30,7 @@ internal sealed class WallHelper
 
         rotatedWalls = _culler.CullWallsOutsideOfWindow(rotatedWalls, sectorInfo);
 
-        // AI Assisted: a parent wall hides its own copy in the sector it leads into only when both are seen in the same view,
+        // a parent wall hides its own copy in the sector it leads into only when both are seen in the same view,
         // or when the parent is the mirror that was just looked through. A mirror seen through an earlier mirror stays.
         for (int i = 0; i < portalWallsToOcclude.Length; i++)
         {
@@ -50,7 +51,7 @@ internal sealed class WallHelper
     }
 
     /// <summary>
-    /// AI Assisted: rotates each wall of the sector relative to the player, then keeps the walls that are in front of the player and
+    /// rotates each wall of the sector relative to the player, then keeps the walls that are in front of the player and
     /// cross the view. Each wall's frame is looked up once for all of these steps. Order is kept.
     /// </summary>
     public Span<RenderableWall> CalculateRotatedWallsRelativeToPlayer(RenderableSector sector, PlayerFrame player, int frame)
@@ -110,7 +111,7 @@ internal sealed class WallHelper
     }
 
     /// <summary>
-    /// AI Assisted: stores, on every portal wall of <paramref name="sector"/> that touches a slope, the neighbor's slope
+    /// stores, on every portal wall of <paramref name="sector"/> that touches a slope, the neighbor's slope
     /// reference line in the space this sector renders in
     /// The slope math reads these copies instead of the neighbor's own rotated walls.
     /// </summary>

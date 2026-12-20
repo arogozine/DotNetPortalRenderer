@@ -2,8 +2,9 @@
 
 namespace SoftwareRendererModels.FixedState;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: what a mirrored copy of a sector remembers about the real sector it was copied from
+/// what a mirrored copy of a sector remembers about the real sector it was copied from
 /// </summary>
 public sealed class MirrorInfo
 {

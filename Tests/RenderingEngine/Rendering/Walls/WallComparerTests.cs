@@ -78,7 +78,7 @@ public class WallComparerTests
         Assert.NotEqual(0, Compare(first, second));
     }
 
-    // AI Assisted: E4L1 sector 389. The door's end wall touches the doorway's line, and rotation noise moved
+    // E4L1 sector 389. The door's end wall touches the doorway's line, and rotation noise moved
     // that point off the line at the first position only
     [Theory]
     [InlineData(-1543.4814f, 3467.0815f)]

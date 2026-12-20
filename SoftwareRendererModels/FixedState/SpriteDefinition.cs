@@ -3,6 +3,7 @@ using System.Numerics;
 
 namespace SoftwareRendererModels.FixedState;
 
+// AI Assisted
 [DebuggerDisplay("Id = {Id}, Texture = {Texture.Name}")]
 public class SpriteDefinition
 {
@@ -16,7 +17,7 @@ public class SpriteDefinition
     public required GameTextureInfo Texture { get; init; }
     public GameSpriteAnimation? AnimationAngle { get; init; }
 
-    // AI Assisted: the world angle (counter-clockwise from +X) the sprite faces, used to pick its view
+    // the world angle (counter-clockwise from +X) the sprite faces, used to pick its view
     public float Facing { get; init; }
     public float Length { get; init; }
     public short? Shade { get; init; }

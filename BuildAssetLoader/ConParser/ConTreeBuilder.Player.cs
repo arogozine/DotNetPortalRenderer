@@ -1,7 +1,7 @@
 namespace BuildAssetLoader.Con;
 
-// Flat commands from Commands.Player.cs (Player - Commands).
 // AI Assisted
+// Flat commands from Commands.Player.cs (Player - Commands).
 public static partial class ConTreeBuilder
 {
     private static Command? TryParsePlayer(CommandList command, ConTreeCursor cursor) => command switch

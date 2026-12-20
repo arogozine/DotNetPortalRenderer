@@ -6,7 +6,8 @@ using RenderingEngine.Geometry;
 
 namespace RenderingEngine.Simulation;
 
-// AI Assisted: the ways of finding which sector a point is in
+// AI Assisted
+// the ways of finding which sector a point is in
 internal static class SectorLocator
 {
     [ThreadStatic]

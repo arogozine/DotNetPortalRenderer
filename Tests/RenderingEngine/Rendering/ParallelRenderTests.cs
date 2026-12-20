@@ -8,7 +8,8 @@ using RenderingEngine.Rendering.Textures;
 
 namespace Tests.RenderingEngine.Rendering;
 
-// AI Assisted: a hall whose east wall is two portals leads into two rooms, so depth 1 queues two sectors, one for each render thread
+// AI Assisted
+// a hall whose east wall is two portals leads into two rooms, so depth 1 queues two sectors, one for each render thread
 public unsafe class ParallelRenderTests
 {
     private const int Width = 320;
@@ -118,7 +119,7 @@ public unsafe class ParallelRenderTests
         return rendered;
     }
 
-    // AI Assisted: the rooms are drawn on different threads, so this covers a failure on either one
+    // the rooms are drawn on different threads, so this covers a failure on either one
     [Theory]
     [InlineData(1)]
     [InlineData(2)]

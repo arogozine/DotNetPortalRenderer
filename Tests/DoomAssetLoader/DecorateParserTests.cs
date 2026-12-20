@@ -1,8 +1,8 @@
-// AI Assisted
 using DoomAssetLoader.Decorate;
 
 namespace Tests;
 
+// AI Assisted
 public class DecorateParserTests
 {
     [Fact]

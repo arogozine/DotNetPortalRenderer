@@ -6,7 +6,8 @@ using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Rendering.Sprites;
 
-/// <summary>AI Assisted: the animation frame and view angle a sprite shows to the player</summary>
+// AI Assisted
+/// <summary>the animation frame and view angle a sprite shows to the player</summary>
 internal sealed class SpriteViewSelector
 {
     private readonly SpriteFrameBuffer _frames;
@@ -16,7 +17,6 @@ internal sealed class SpriteViewSelector
         _frames = frames;
     }
 
-    // AI Assisted
     public void DetermineAngle(RenderableSprite s, PlayerFrame player)
     {
         SpriteDefinition sprite = s.Sprite;
@@ -43,7 +43,7 @@ internal sealed class SpriteViewSelector
 
         if (frame.Texture.Texture != selectedAngle.Texture)
         {
-            // AI Assisted: the copy belongs to this view, the shared sprite is not changed
+            // the copy belongs to this view, the shared sprite is not changed
             frame.Texture = sprite.Texture.Copy(selectedAngle.Texture);
 
             (float width, _) = frame.Texture.GetScaledDimensions();
@@ -61,7 +61,7 @@ internal sealed class SpriteViewSelector
         }
     }
 
-    /// <summary>AI Assisted: the animation frame shown <paramref name="seconds"/> into the animation.</summary>
+    /// <summary>the animation frame shown <paramref name="seconds"/> into the animation.</summary>
     internal static int SelectFrame(int frameCount, float frameSeconds, float seconds)
     {
         if (frameCount <= 1 || frameSeconds <= 0f)
@@ -72,7 +72,7 @@ internal sealed class SpriteViewSelector
         return float.ConvertToIntegerNative<int>(seconds / frameSeconds) % frameCount;
     }
 
-    /// <summary>AI Assisted: the view whose angle is closest to <paramref name="angle"/>, measuring across the 0 / 2π seam.</summary>
+    /// <summary>the view whose angle is closest to <paramref name="angle"/>, measuring across the 0 / 2π seam.</summary>
     internal static TextureAngle SelectView(ReadOnlySpan<TextureAngle> views, float angle)
     {
         const float twoPi = 2 * MathF.PI;

@@ -25,7 +25,6 @@ public sealed class QuickArrayPool<T>
                 return segment;
             }
 
-            // allocate another bucket
             _maxBucketLength = Math.Max(_maxBucketLength << 1, size << 1);
             _totalAllocated += _maxBucketLength;
             _currentBucket++;
@@ -47,7 +46,6 @@ public sealed class QuickArrayPool<T>
             return;
         }
 
-        // consolidate buckets
         _buckets.Clear();
         _currentBucket = 0;
         _maxBucketLength = _totalAllocated;

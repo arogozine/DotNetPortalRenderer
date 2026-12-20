@@ -1,7 +1,8 @@
 ﻿namespace SoftwareRendererModels.FixedState;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: palettes by id and shade, filled while the assets load and read while rendering
+/// palettes by id and shade, filled while the assets load and read while rendering
 /// </summary>
 public sealed class PaletteTable
 {

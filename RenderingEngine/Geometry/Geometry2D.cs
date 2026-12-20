@@ -4,6 +4,7 @@ using System.Numerics;
 
 namespace RenderingEngine.Geometry;
 
+// AI Assisted
 internal static class Geometry2D
 {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -77,7 +78,7 @@ internal static class Geometry2D
         return (rx, ry);
     }
 
-    // AI Assisted: does a ray from the point towards +X cross the edge. An odd number of crossings means inside.
+    // does a ray from the point towards +X cross the edge. An odd number of crossings means inside.
     private static bool CrossesRay(Vector2 a, Vector2 b, Vector2 point)
     {
         if (!(MathF.Min(a.Y, b.Y) <= point.Y && point.Y < MathF.Max(a.Y, b.Y) && point.X <= MathF.Max(a.X, b.X)))
@@ -117,7 +118,6 @@ internal static class Geometry2D
         return inside;
     }
 
-    // AI Assisted
     public static bool DoSegmentsIntersect(Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4)
     {
         float d1 = Cross(p4 - p3, p1 - p3);

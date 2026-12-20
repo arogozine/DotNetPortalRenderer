@@ -38,7 +38,7 @@ public class MirroredSpriteTests
         RenderingOptions = TextureRenderingOptions.None
     };
 
-    // AI Assisted: a thing sprite with two views, facing east and west. Starts showing the west tile.
+    // a thing sprite with two views, facing east and west. Starts showing the west tile.
     private static RenderableBasicSprite AnimatedBasicSprite(GameTexture eastTile, GameTexture westTile) => new()
     {
         Index = 2,

@@ -2,7 +2,8 @@ using SoftwareRendererModels.FixedState;
 
 namespace RenderingEngine.Loading.Common;
 
-// AI Assisted: mutable while a map loads. Build() produces the read-only GameTextureInfo.
+// AI Assisted
+// mutable while a map loads. Build() produces the read-only GameTextureInfo.
 internal sealed class TextureInfoBuilder
 {
     public required GameTexture Texture { get; set; }

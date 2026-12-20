@@ -1,7 +1,7 @@
 namespace BuildAssetLoader.Con;
 
-// Flat commands from Commands.Gamevar.cs (Game Variables, Operators, Math, Array Ops, Data Saving).
 // AI Assisted
+// Flat commands from Commands.Gamevar.cs (Game Variables, Operators, Math, Array Ops, Data Saving).
 public static partial class ConTreeBuilder
 {
     private static Command? TryParseGamevar(CommandList command, ConTreeCursor cursor) => command switch

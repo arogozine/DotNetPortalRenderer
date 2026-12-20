@@ -1,8 +1,8 @@
 namespace BuildAssetLoader.Con;
 
+// AI Assisted
 // Flat commands from Commands.Screen.cs. EventLoadActorCommand is a Structure and is built in
 // ConTreeBuilder.cs (ParseEventloadactorStructure) instead.
-// AI Assisted
 public static partial class ConTreeBuilder
 {
     private static Command? TryParseScreen(CommandList command, ConTreeCursor cursor) => command switch

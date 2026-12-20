@@ -1,9 +1,9 @@
 namespace BuildAssetLoader.Con;
 
+// AI Assisted
 // Flat commands from Commands.MetaSettings.cs (Meta-Settings). The "If" members of that file
 // (ifrespawn, ifmultiplayer, ifclient, ifserver) are ConditionalStructure and live in
 // ConTreeBuilder.Conditionals.cs instead.
-// AI Assisted
 public static partial class ConTreeBuilder
 {
     private static Command? TryParseMetaSettings(CommandList command, ConTreeCursor cursor) => command switch

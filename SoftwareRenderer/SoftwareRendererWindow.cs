@@ -4,11 +4,11 @@ using OpenTK.Windowing.Common;
 using OpenTK.Windowing.Desktop;
 using OpenTK.Windowing.GraphicsLibraryFramework;
 using RenderingEngine;
-using SoftwareRendererModels.FixedState;
 using Tooling;
 
 namespace SoftwareRenderer;
 
+// AI Assisted
 public partial class SoftwareRendererWindow : GameWindow
 {
     private const int DefaultWidth = 1280;
@@ -128,7 +128,6 @@ public partial class SoftwareRendererWindow : GameWindow
 
         if (bgraPtr == nint.Zero)
         {
-            // AI Assisted
             AsyncLogger.Default.AddLog(LogSeverity.Error, "No frame from the render thread, closing");
             Close();
             return;
@@ -150,7 +149,6 @@ public partial class SoftwareRendererWindow : GameWindow
         _renderHost.RequestNextFrame();
     }
 
-    // AI Assisted
     private PlayerInput ReadPlayerInput()
     {
         KeyboardState keys = KeyboardState;

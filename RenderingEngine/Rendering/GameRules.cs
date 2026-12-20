@@ -4,8 +4,9 @@ using SoftwareRendererModels.RenderState;
 
 namespace RenderingEngine.Rendering;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: the parts of drawing that differ between Doom and Build
+/// the parts of drawing that differ between Doom and Build
 /// </summary>
 internal abstract unsafe class GameRules : RenderPass
 {
@@ -16,7 +17,7 @@ internal abstract unsafe class GameRules : RenderPass
     public abstract (float xOffset, float yOffset, XyOpts Opts) DetermineOffsets(
         GameTextureInfo textureInfo);
 
-    // AI Assisted: repeatedCountBucket lets floor rendering use Temp4 instead of Temp2 so it
+    // repeatedCountBucket lets floor rendering use Temp4 instead of Temp2 so it
     // can run concurrently with ceiling rendering without racing on the same buffer
     public abstract void RenderSkyboxShared(PlayerFrame player,
         RenderColumnStatus renderColumnStatus,

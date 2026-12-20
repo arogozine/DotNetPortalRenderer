@@ -5,8 +5,9 @@ using Tooling;
 
 namespace RenderingEngine.Rendering;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: what every pass of one renderer draws into and reads from
+/// what every pass of one renderer draws into and reads from
 /// </summary>
 internal sealed unsafe class FrameResources
 {
@@ -20,8 +21,9 @@ internal sealed unsafe class FrameResources
     public required AssetStore Assets { get; init; }
 }
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: base of the passes. Holds the frame resources in fields, so that hot loops reach them directly.
+/// base of the passes. Holds the frame resources in fields, so that hot loops reach them directly.
 /// </summary>
 internal abstract unsafe class RenderPass
 {

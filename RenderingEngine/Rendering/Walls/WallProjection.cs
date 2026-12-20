@@ -4,6 +4,7 @@ using static RenderingEngine.Geometry.SlopeMath;
 
 namespace RenderingEngine.Rendering.Walls;
 
+// AI Assisted
 internal static class WallProjection
 {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -71,7 +72,7 @@ internal static class WallProjection
     internal static RenderablePlaneInfo CalculateLeftWallYPlaneInfo2(
         ReadOnlySpan<RenderableSector> sectors, RenderableWall wall, in WallFrame wallFrame, int wallFromXOffset)
     {
-        float wallLengthX = Math.Max(wallFrame.XRight - wallFrame.XLeft, 1); // AI Assisted
+        float wallLengthX = Math.Max(wallFrame.XRight - wallFrame.XLeft, 1);
         float wallStartY = wallFrame.YLeftCeil;
         float ceilDistIncr = (wallFrame.YRightCeil - wallStartY) / wallLengthX;
 
@@ -172,7 +173,7 @@ internal static class WallProjection
 
     internal static RenderablePlaneInfo CalculateLeftWallYPlaneInfo(in WallFrame wallFrame, int wallFromXOffset, float scale)
     {
-        float wallLengthX = Math.Max(wallFrame.XRight - wallFrame.XLeft, 1); // AI Assisted
+        float wallLengthX = Math.Max(wallFrame.XRight - wallFrame.XLeft, 1);
         float wallStartY = wallFrame.YLeftCeil * scale;
         float ceilDistIncr = (wallFrame.YRightCeil * scale - wallStartY) / wallLengthX;
 
@@ -200,7 +201,7 @@ internal static class WallProjection
 
     internal static RenderablePlaneInfo CalculateLeftWallYPlaneInfo(in WallFrame wallFrame, int wallFromXOffset)
     {
-        float wallLengthX = Math.Max(wallFrame.XRight - wallFrame.XLeft, 1); // AI Assisted
+        float wallLengthX = Math.Max(wallFrame.XRight - wallFrame.XLeft, 1);
         float wallStartY = wallFrame.YLeftCeil;
         float ceilDistIncr = (wallFrame.YRightCeil - wallStartY) / wallLengthX;
 
@@ -256,7 +257,6 @@ internal static class WallProjection
 
     internal static bool CalculatePlaneIntersectionsForWall(int width, float xLeft, float xRight, ref float rx1, ref float ry1, ref float rx2, ref float ry2)
     {
-        // Nothing To Render
         if (float.ConvertToIntegerNative<int>(xLeft) == float.ConvertToIntegerNative<int>(xRight))
         {
             return false;
@@ -267,7 +267,7 @@ internal static class WallProjection
         return true;
     }
 
-    // AI Assisted: moves each endpoint along the wall to where the ray of its screen column crosses it
+    // moves each endpoint along the wall to where the ray of its screen column crosses it
     internal static void ProjectEndpointsToColumns(int width, float xLeft, float xRight, ref float rx1, ref float ry1, ref float rx2, ref float ry2)
     {
         float cameraWidthIncr = 2.0f / width;

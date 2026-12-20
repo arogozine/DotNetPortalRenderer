@@ -1,7 +1,4 @@
-﻿using System.Text;
-using System.Threading.Channels;
-
-namespace Tooling;
+﻿namespace Tooling;
 
 public enum LogSeverity
 {

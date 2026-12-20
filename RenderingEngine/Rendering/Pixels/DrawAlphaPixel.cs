@@ -5,6 +5,7 @@ using Tooling;
 
 namespace RenderingEngine.Rendering.Pixels;
 
+// AI Assisted
 /// <summary>
 /// For rendering textures with transparency
 /// </summary>
@@ -112,7 +113,7 @@ internal readonly struct DrawAlphaPixel : IDrawPixel
         uint gSrc = (bgraSrcU >> 8) & ByteMask;
         uint rSrc = (bgraSrcU >> 16) & ByteMask;
 
-        // AI Assisted: Match Avx2.Average behavior with proper rounding
+        // Match Avx2.Average behavior with proper rounding
         uint bOut = (bSrc + bDst + 1) >> 1;
         uint gOut = (gSrc + gDst + 1) >> 1;
         uint rOut = (rSrc + rDst + 1) >> 1;
@@ -132,7 +133,7 @@ internal readonly struct DrawAlphaPixel : IDrawPixel
             return Vector128.ConditionalSelect(gMask, blended, bgraDst);
         }
 
-        // AI Assisted: Match Avx2.Average behavior with proper rounding
+        // Match Avx2.Average behavior with proper rounding
         Vector128<uint> byteMask = Vector128.Create((uint)0xFF);
         Vector128<uint> alpha = Vector128.Create((uint)byte.MaxValue << 24);
         Vector128<uint> one = Vector128.Create((uint)1);
@@ -168,7 +169,7 @@ internal readonly struct DrawAlphaPixel : IDrawPixel
             return Vector256.ConditionalSelect(gMask, blended, bgraDst);
         }
 
-        // AI Assisted: Match Avx2.Average behavior with proper rounding
+        // Match Avx2.Average behavior with proper rounding
         Vector256<uint> byteMask = Vector256.Create((uint)0xFF);
         Vector256<uint> alpha = Vector256.Create((uint)byte.MaxValue << 24);
         Vector256<uint> one = Vector256.Create((uint)1);
@@ -204,7 +205,7 @@ internal readonly struct DrawAlphaPixel : IDrawPixel
             return BlendBGRA(bgraDst.AsVector256(), bgraSrc.AsVector256()).AsVector();
         }
 
-        // AI Assisted: Match Avx2.Average behavior with proper rounding
+        // Match Avx2.Average behavior with proper rounding
         Vector<uint> byteMask = Vector.Create((uint)0xFF);
         Vector<uint> alpha = Vector.Create((uint)byte.MaxValue << 24);
         Vector<uint> one = Vector.Create((uint)1);

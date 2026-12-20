@@ -5,6 +5,7 @@ using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Geometry;
 
+// AI Assisted
 internal static class SlopeMath
 {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -65,7 +66,7 @@ internal static class SlopeMath
         Vector2 p2 = wall1Frame.R1;
         Vector2 p3 = p2;
 
-        // AI Assisted: mirrored copies hold transformed coordinates, so "equal" has to allow for rounding
+        // mirrored copies hold transformed coordinates, so "equal" has to allow for rounding
         const float tolerance = 1e-3f;
         bool sameX = MathF.Abs(wall0.PointA.X - wall1.PointA.X) < tolerance;
         bool sameY = MathF.Abs(wall0.PointA.Y - wall1.PointA.Y) < tolerance;
@@ -108,10 +109,6 @@ internal static class SlopeMath
     /// Try get intersection when player is at (0, 0)
     /// </summary>
     /// <param name="rayDirX">Camera X Direction from -1 to 1</param>
-    /// <param name="rx1"></param>
-    /// <param name="ry1"></param>
-    /// <param name="d2x"></param>
-    /// <param name="d2y"></param>
     /// <param name="distanceX">Intersection X Coordinate</param>
     /// <param name="distanceY">Intersection Y Coordinate</param>
     /// <returns>Whether or not ray intersects wall</returns>
@@ -154,7 +151,7 @@ internal static class SlopeMath
     }
 
     /// <summary>
-    /// AI Assisted: slope heights at <paramref name="point"/> relative to the first line of the sector, in map coordinates
+    /// slope heights at <paramref name="point"/> relative to the first line of the sector, in map coordinates
     /// </summary>
     internal static (float FloorZ, float CeilingZ) CalculateZAtPoint(RenderableSector sector, Vector2 point)
     {
@@ -169,7 +166,7 @@ internal static class SlopeMath
     }
 
     /// <summary>
-    /// AI Assisted: slope heights at <paramref name="point"/> relative to the first line of the sector, in the rotated space of the current view
+    /// slope heights at <paramref name="point"/> relative to the first line of the sector, in the rotated space of the current view
     /// </summary>
     internal static (float FloorZ, float CeilingZ) CalculateZAtRotatedPoint(RenderableSector sector, Vector2 point, WallFrameBuffer walls)
     {
@@ -186,7 +183,7 @@ internal static class SlopeMath
     private static bool IsFlat(RenderableSector sector) => (sector.FloorSlope ?? 0f) == 0f && (sector.CeilingSlope ?? 0f) == 0f;
 
     /// <summary>
-    /// AI Assisted: slope heights at <paramref name="point"/> relative to an explicit reference line,
+    /// slope heights at <paramref name="point"/> relative to an explicit reference line,
     /// independent of the shared rotated state of the sector's walls.
     /// </summary>
     internal static (float FloorZ, float CeilingZ) CalculateZAtPoint(RenderableSector sector, Vector2 point, Vector2 pointA, Vector2 pointB)
@@ -245,7 +242,6 @@ internal static class SlopeMath
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    // AI Assisted
     internal static (float SectorHeight, float CeilingOffset, float FloorOffset) CalculatePortalOffsets(float floorA, float ceilA, float floorB, float ceilB)
     {
         float sectorHeight = ceilA - floorA;
@@ -262,7 +258,6 @@ internal static class SlopeMath
             ceilOffset = 0f;
         }
 
-        // don't draw beyond the bounds
         if (ceilOffset < -sectorHeight)
         {
             ceilOffset = -sectorHeight;

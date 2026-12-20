@@ -5,9 +5,9 @@ using RenderingEngine.Geometry;
 
 namespace Tests.RenderingEngine.Geometry;
 
+// AI Assisted
 public class MathFormulaUnitTests
 {
-    // AI Assisted
     [Theory]
     [InlineData(0f, 100f, 20f, 80f, 100f, -20f, 20f)]
     [InlineData(0f, 100f, -20f, 120f, 100f, 0f, 0f)]
@@ -102,15 +102,12 @@ public class MathFormulaUnitTests
         {
             ulong lowbits = c * n;
             return (uint)Math.BigMul((ulong)lowbits, (ulong)d, out _);
-            // return (uint)(((UInt128)lowbits * d) >> 64);
         }
 
         static uint FastMod3(ulong c, uint n, uint d)
         {
             ulong lowbits = c * n;
             return (uint)Bmi2.X64.MultiplyNoFlags(lowbits, d);
-            //return (uint)Math.BigMul((ulong)lowbits, (ulong)d, out _);
-            // return (uint)(((UInt128)lowbits * d) >> 64);
         }
 
         /*
@@ -175,8 +172,6 @@ public class MathFormulaUnitTests
         {
             return (uint)Bmi2.X64.MultiplyNoFlags(lowbits, d);
 
-            //ulong lowbits = c * n;
-            // return (uint)(((UInt128)lowbits * d) >> 64);
         }
     }
 }

@@ -7,7 +7,8 @@ using RenderingEngine.Rendering;
 
 namespace RegressionTools;
 
-// AI Assisted: Renders fixed views of a real map and returns a hash line per frame.
+// AI Assisted
+// Renders fixed views of a real map and returns a hash line per frame.
 internal static unsafe class FrameHash
 {
     private const int Width = 640;

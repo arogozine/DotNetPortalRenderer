@@ -1,6 +1,6 @@
-// AI Assisted
 namespace DoomAssetLoader.Decorate;
 
+// AI Assisted
 public sealed record DecorateFlowControl(
     DecorateFlowControlKind Kind,
     string? GotoLabel = null,

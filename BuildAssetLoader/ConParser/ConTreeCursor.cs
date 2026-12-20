@@ -1,9 +1,10 @@
 namespace BuildAssetLoader.Con;
 
+// AI Assisted
 /// <summary>
 /// Cursor over a flat <see cref="ConToken"/> stream used while building a <see cref="Command"/> tree.
 /// Statements never span a NewLine-comment marker, so the caller is expected to pre-filter those out.
-/// AI Assisted
+///
 /// </summary>
 internal sealed class ConTreeCursor(IReadOnlyList<ConToken> tokens)
 {

@@ -2,7 +2,8 @@ using RenderingEngine.Geometry;
 
 namespace RenderingEngine.Loading.Common;
 
-// AI Assisted: decides whether a wall texture tiles vertically. Runs last, after the offset passes, so the offsets it reads are final.
+// AI Assisted
+// decides whether a wall texture tiles vertically. Runs last, after the offset passes, so the offsets it reads are final.
 internal static class TexturePropertiesPass
 {
     private const float MaxScale = 1f;

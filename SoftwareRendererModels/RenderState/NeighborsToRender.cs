@@ -3,12 +3,13 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace SoftwareRendererModels.RenderState;
 
+// AI Assisted
 [DebuggerDisplay("SectorId = {Sector.Id}")]
 public sealed class NeighborsToRender
 {
 
     /// <summary>
-    /// AI Assisted: the sector to render. A mirrored copy when the entry was reached through a mirror.
+    /// the sector to render. A mirrored copy when the entry was reached through a mirror.
     /// </summary>
     public RenderableSector Sector { get; private set; } = null!;
 

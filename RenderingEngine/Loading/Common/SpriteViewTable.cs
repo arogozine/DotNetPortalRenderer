@@ -1,7 +1,8 @@
 namespace RenderingEngine.Loading.Common;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: the CON <c>action</c> view types. Each view type lays its angles out clockwise from the front,
+/// the CON <c>action</c> view types. Each view type lays its angles out clockwise from the front,
 /// naming the art tile (1-based, relative to the frame) shown at every angle and whether that tile is mirrored.
 /// </summary>
 internal static class SpriteViewTable

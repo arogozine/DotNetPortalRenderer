@@ -1,4 +1,3 @@
-// AI Assisted
 using BenchmarkDotNet.Attributes;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
@@ -6,6 +5,7 @@ using System.Runtime.Intrinsics.X86;
 
 namespace Benchmark.Benchmarks;
 
+// AI Assisted
 [DisassemblyDiagnoser]
 public class CameraRayBuildVsSse41Insert
 {

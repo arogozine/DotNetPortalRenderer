@@ -1,6 +1,6 @@
-// AI Assisted
 namespace DoomAssetLoader.Decorate;
 
+// AI Assisted
 public enum DecorateFlowControlKind
 {
     Loop,

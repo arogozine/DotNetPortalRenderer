@@ -8,8 +8,9 @@ using RenderingEngine.Simulation;
 
 namespace RenderingEngine;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: a loaded map and the player in it. All members are called from the same thread.
+/// a loaded map and the player in it. All members are called from the same thread.
 /// </summary>
 public sealed class GameSession
 {
@@ -21,7 +22,7 @@ public sealed class GameSession
     public GameResourceType ResourceType { get; }
     public AssetStore Assets { get; }
 
-    // AI Assisted: the renderer is replaced on every resize, the decoded textures are kept
+    // the renderer is replaced on every resize, the decoded textures are kept
     internal TextureStore Textures { get; } = new();
 
     public GameSession(Arguments arguments)

@@ -3,6 +3,7 @@ using System.Numerics;
 
 namespace SoftwareRendererModels.FixedState;
 
+// AI Assisted
 [DebuggerDisplay("Id = {Id}")]
 public sealed class SectorDefinition
 {
@@ -21,17 +22,17 @@ public sealed class SectorDefinition
     public float? FloorSlope { get; init; }
 
     /// <summary>
-    /// AI Assisted: set when this sector is a mirrored copy of a real sector. Null for real sectors.
+    /// set when this sector is a mirrored copy of a real sector. Null for real sectors.
     /// </summary>
     public MirrorInfo? Mirror { get; init; }
 
     /// <summary>
-    /// AI Assisted: id of the mirrored view the sector belongs to. 0 for the real map.
+    /// id of the mirrored view the sector belongs to. 0 for the real map.
     /// </summary>
     public int MirrorViewId => Mirror?.ViewId ?? 0;
 
     /// <summary>
-    /// AI Assisted: the point floor and ceiling textures are aligned to, in the coordinates of the real sector.
+    /// the point floor and ceiling textures are aligned to, in the coordinates of the real sector.
     /// Null means the start of the first wall.
     /// </summary>
     public Vector2? FlatAlignPoint { get; init; }

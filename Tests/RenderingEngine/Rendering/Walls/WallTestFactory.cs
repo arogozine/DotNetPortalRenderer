@@ -72,7 +72,7 @@ internal static class WallTestFactory
     }
 
     /// <summary>
-    /// AI Assisted: the wall as seen by a camera at (<paramref name="px"/>, <paramref name="py"/>)
+    /// the wall as seen by a camera at (<paramref name="px"/>, <paramref name="py"/>)
     /// </summary>
     public static RenderableWall Rotate(RenderableWall wall, WallFrameBuffer walls, float sin, float cos, float px, float py)
     {

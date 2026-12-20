@@ -3,6 +3,7 @@ using RenderingEngine.Rendering;
 
 namespace Tests.RenderingEngine;
 
+// AI Assisted
 public class SharedHelpersTests
 {
     [Fact]
@@ -214,7 +215,6 @@ public class SharedHelpersTests
         Assert.False(SharedHelpers.IsPowerOfTwo(-32));
     }
 
-    // AI Assisted
     [Fact]
     public void EnsureOffsetIsPositive_PowerOfTwoLength()
     {
@@ -227,7 +227,6 @@ public class SharedHelpersTests
         Assert.Equal(0, SharedHelpers.EnsureOffsetIsPositive(16, -16));
     }
 
-    // AI Assisted
     [Fact]
     public void EnsureOffsetIsPositive_NonPowerOfTwoLength()
     {

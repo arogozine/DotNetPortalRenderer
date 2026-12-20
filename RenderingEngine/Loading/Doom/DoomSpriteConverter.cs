@@ -9,6 +9,7 @@ using RenderingEngine.Loading.Common;
 
 namespace RenderingEngine.Loading.Doom;
 
+// AI Assisted
 [SkipLocalsInit]
 internal static class DoomSpriteConverter
 {
@@ -47,7 +48,7 @@ internal static class DoomSpriteConverter
             {
                 Id = i,
                 Angle = DetermineAngleInRadians(thing.Angle),
-                Facing = DetermineAngleInRadians(thing.Angle), // AI Assisted
+                Facing = DetermineAngleInRadians(thing.Angle),
                 Location = new Vector2(thing.X, thing.Y),
                 Height = thing.Height ?? 0f,
                 Texture = new TextureInfoBuilder
@@ -113,7 +114,6 @@ internal static class DoomSpriteConverter
         }
     }
 
-    // AI Assisted
     private static Dictionary<int, GameSpriteAnimation> GetDecorateSprites(List<DecorateActor> actors, AssetStore assets)
     {
         string[] textures = assets.TextureNames.Where(IsValidSpriteTextureName).ToArray();
@@ -281,7 +281,7 @@ internal static class DoomSpriteConverter
             {
                 Id = i,
                 Angle = DetermineAngleInRadians(thing.Angle),
-                Facing = DetermineAngleInRadians(thing.Angle), // AI Assisted
+                Facing = DetermineAngleInRadians(thing.Angle),
                 Location = new Vector2(thing.X, thing.Y),
                 Height = 0f,
                 Texture = new TextureInfoBuilder

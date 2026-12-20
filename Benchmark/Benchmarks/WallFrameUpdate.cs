@@ -8,7 +8,8 @@ using RenderingEngine.Rendering.Walls;
 
 namespace Benchmark.Benchmarks;
 
-// AI Assisted: wall rotation and plane calculation for one player, over every wall of the map
+// AI Assisted
+// wall rotation and plane calculation for one player, over every wall of the map
 [MemoryDiagnoser]
 public class WallFrameUpdate
 {

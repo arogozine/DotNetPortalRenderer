@@ -1,7 +1,7 @@
 namespace BuildAssetLoader.Con;
 
-// Leaf construction for if* commands (ConditionalStructure); body/else attachment happens in ConTreeBuilder.cs.
 // AI Assisted
+// Leaf construction for if* commands (ConditionalStructure); body/else attachment happens in ConTreeBuilder.cs.
 public static partial class ConTreeBuilder
 {
     private static ConditionalStructure ParseConditionalLeaf(CommandList command, ConTreeCursor cursor) => command switch

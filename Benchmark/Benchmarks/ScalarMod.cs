@@ -1,7 +1,4 @@
 ﻿using BenchmarkDotNet.Attributes;
-using System.Numerics;
-using System.Runtime.CompilerServices;
-using System.Runtime.Intrinsics;
 
 namespace Benchmark.Benchmarks;
 

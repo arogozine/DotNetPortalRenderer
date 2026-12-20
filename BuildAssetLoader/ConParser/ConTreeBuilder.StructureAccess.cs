@@ -1,10 +1,10 @@
 namespace BuildAssetLoader.Con;
 
+// AI Assisted
 // Flat commands from Commands.StructureAccess.cs (deprecated shortcuts only).
 // The get&lt;struct&gt;[id].member / set&lt;struct&gt;[id].member family is not tokenized as a CommandToken
 // (the brackets glue onto the keyword with no whitespace) and is instead handled by
 // ConTreeBuilder.ParseStructureAccessFallback, which decodes the raw ValueToken text directly.
-// AI Assisted
 public static partial class ConTreeBuilder
 {
     private static Command? TryParseStructureAccess(CommandList command, ConTreeCursor cursor) => command switch

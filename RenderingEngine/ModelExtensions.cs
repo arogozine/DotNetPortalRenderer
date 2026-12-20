@@ -4,6 +4,7 @@ using System.Numerics;
 
 namespace RenderingEngine;
 
+// AI Assisted
 internal static class ModelExtensions
 {
     extension (Vector2 vector)
@@ -18,7 +19,7 @@ internal static class ModelExtensions
 
     extension (MapSectorSettings sectorSettings)
     {
-        public bool Sloped => (sectorSettings & (MapSectorSettings.SlopeCeiling | MapSectorSettings.SlopeFloor)) != MapSectorSettings.None; // AI Assisted: fixed operator-precedence bug (& binds tighter than |)
+        public bool Sloped => (sectorSettings & (MapSectorSettings.SlopeCeiling | MapSectorSettings.SlopeFloor)) != MapSectorSettings.None;
     }
 
     extension(TextureRenderingOptions options)

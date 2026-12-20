@@ -7,7 +7,7 @@ using RenderingEngine.Rendering.Walls;
 
 namespace RenderingEngine.Rendering;
 
-// AI Assisted: moved out of BuildRenderer
+// AI Assisted
 internal sealed unsafe class BuildRules : GameRules
 {
     public BuildRules(FrameResources resources) : base(resources)
@@ -17,7 +17,7 @@ internal sealed unsafe class BuildRules : GameRules
     public override (float xOffset, float yOffset, XyOpts Opts) DetermineOffsets(
         GameTextureInfo textureInfo)
     {
-        // AI Assisted: panning is 1/256 of the tile and stays fractional until sampling
+        // panning is 1/256 of the tile and stays fractional until sampling
         float xPan = textureInfo.XPanning * textureInfo.Width / 256f;
         float yPan = textureInfo.YPanning * textureInfo.Height / 256f;
 
@@ -63,7 +63,6 @@ internal sealed unsafe class BuildRules : GameRules
         (float sectorHeight, float ceilOffset, float floorOffset) = WallPass.CalculatePortalOffsets(sectors, renderableWall.Wall);
         float oneOverSectorHeight = 1f / sectorHeight;
 
-        // Texture Calculations
         GameTextureInfo? textureInfo = wall.MiddleTexture;
         Debug.Assert(textureInfo != null);
         GameTexture texture = Assets.GetTexture(textureInfo);
@@ -92,7 +91,7 @@ internal sealed unsafe class BuildRules : GameRules
         ushort* repeatedCountPtr = this.MemoryPool.GetBucketPtr<ushort>(MemoryPoolBucket.Temp);
         repeatedCountPtr += wallFromX;
 
-        int length = wallToX - wallFromX + 1; // AI Assisted: inclusive column count
+        int length = wallToX - wallFromX + 1;  // inclusive column count
 
         for (int x = wallFromX; x <= wallToX; x++, cameraRay += cameraWidthIncr, wallStartY += ceilDistIncr, wallEndY += floorDistIncr)
         {
@@ -120,13 +119,11 @@ internal sealed unsafe class BuildRules : GameRules
 
             float pixelsPerUnit = (wallEndY - wallStartY) * oneOverSectorHeight;
 
-            // Portal Calculation
             float floorPixelOffset = pixelsPerUnit * floorOffset;
             float ceilPixelOffset = pixelsPerUnit * ceilOffset;
             float textureFromY = wallStartY - ceilPixelOffset;
             float textureToY = wallEndY - floorPixelOffset;
 
-            // Clamp to View Window
             int clampedFromY = Math.Clamp(float.ConvertToIntegerNative<int>(textureFromY), ceilingStartY, floorEndY);
             int clampedToY = Math.Clamp(float.ConvertToIntegerNative<int>(textureToY), ceilingStartY, floorEndY);
 
@@ -136,7 +133,6 @@ internal sealed unsafe class BuildRules : GameRules
                 continue;
             }
 
-            // Calculate Middle Texture Position
             int textureXPos = float.ConvertToIntegerNative<int>(distanceY * xScale);
             textureXPos += xOffset;
             textureXPos = texHeightDivisible2 ? (textureXPos & textureHeight) : (textureXPos % textureHeight);
@@ -201,7 +197,7 @@ internal sealed unsafe class BuildRules : GameRules
         {
             RenderColumnStatus* status = MemoryPool.GetBucketPtr<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
 
-            int length = sectorToX - sectorFromX + 1; // AI Assisted: inclusive column count
+            int length = sectorToX - sectorFromX + 1;  // inclusive column count
 
             Span<ushort> repeatedCount = MemoryPool.GetBucket<ushort>(repeatedCountBucket)[sectorFromX..(sectorToX + 1)];
 

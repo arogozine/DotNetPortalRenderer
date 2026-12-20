@@ -25,7 +25,7 @@ internal static class GameRenderStateLoader
         return new(sectors, sprites);
     }
 
-    // AI Assisted: sprites outside every sector get -1
+    // sprites outside every sector get -1
     private static void AssignSectors(scoped ReadOnlySpan<RenderableSprite> sprites, scoped ReadOnlySpan<RenderableSector> sectors)
     {
         for (int j = 0; j < sprites.Length; j++)
@@ -88,7 +88,7 @@ internal static class GameRenderStateLoader
         return renderableMapSectors;
     }
 
-    // AI Assisted: map walls get unique indices, so no two map walls share a frame in any renderer
+    // map walls get unique indices, so no two map walls share a frame in any renderer
     private static int _nextMapWallIndex;
 
     internal static int NextMapWallIndex() => Interlocked.Increment(ref _nextMapWallIndex) - 1;

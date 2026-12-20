@@ -5,6 +5,7 @@ using RenderingEngine.Loading.Common;
 
 namespace RenderingEngine.Loading.Build;
 
+// AI Assisted
 internal static class BuildSpriteConverter
 {
     internal static SpriteBuilder[] ExtractSprites(Span<SpriteType> spritesTypes, Span<SectorType> grpSectors,
@@ -25,7 +26,6 @@ internal static class BuildSpriteConverter
 
             GameTexture texture = assets.GetTexture(textureName);
 
-            // On sprite Z location
             // "This is the actor's current z coordinate in the map. Note that unless the sprite's cstat has bit 8 (128) set, this position refers to the base of the sprite, not the center."
             // https://wiki.eduke32.com/wiki/Z
             int yRepeat = sprite.CStat.HasFlag(SpriteCStat.RealCentered) ? sprite.YRepeat >> 1 : sprite.YRepeat;
@@ -124,7 +124,7 @@ internal static class BuildSpriteConverter
                     SectorId = sprite.SectorNumber,
                     Shade = sprite.Shade,
                     AnimationAngle = animationAngle,
-                    Facing = MathF.PI - angle // AI Assisted: Build's x axis is mirrored in the world
+                    Facing = MathF.PI - angle  // Build's x axis is mirrored in the world
                 };
             }
         }

@@ -6,6 +6,7 @@ using SoftwareRendererModels.FixedState;
 
 namespace RenderingEngine.Loading.Build;
 
+// AI Assisted
 internal static class GrpReader
 {
     public static MapDefinition LoadBuildMap(GrpFile grp, string mapName, Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames, AssetStore assets)
@@ -17,7 +18,7 @@ internal static class GrpReader
         if (map is null)
         {
             AsyncLogger.Default.AddLog(LogSeverity.Error, $"Map '{mapName}' not found in GRP file");
-            AsyncLogger.Default.Dispose(); // AI Assisted: flushes the log before exiting
+            AsyncLogger.Default.Dispose();  // flushes the log before exiting
             Environment.Exit(1);
         }
 

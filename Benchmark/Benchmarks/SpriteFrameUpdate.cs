@@ -1,5 +1,4 @@
 using BenchmarkDotNet.Attributes;
-using SoftwareRendererModels;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
@@ -10,7 +9,8 @@ using RenderingEngine.Rendering.Sprites;
 
 namespace Benchmark.Benchmarks;
 
-// AI Assisted: sprite rotation, plane calculation, filtering and sorting for one player, and the mirrored pass
+// AI Assisted
+// sprite rotation, plane calculation, filtering and sorting for one player, and the mirrored pass
 [MemoryDiagnoser]
 public class SpriteFrameUpdate
 {

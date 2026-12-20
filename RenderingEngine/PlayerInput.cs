@@ -1,6 +1,7 @@
 namespace RenderingEngine;
 
-// AI Assisted: what the player is asking for during one tick, independent of the input device
+// AI Assisted
+// what the player is asking for during one tick, independent of the input device
 public readonly struct PlayerInput
 {
     public bool Forward { get; init; }

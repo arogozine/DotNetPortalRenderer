@@ -5,6 +5,7 @@ using RenderingEngine.Geometry;
 
 namespace RenderingEngine.Simulation;
 
+// AI Assisted
 internal static class PlayerMovement
 {
     public static void MovePlayer(PlayerState player, RenderableMap renderableMap, float dx, float dy)
@@ -117,6 +118,6 @@ internal static class PlayerMovement
             }
         }
 
-        return SectorLocator.FindConnected(sectors, player.Sector, newLocation); // AI Assisted
+        return SectorLocator.FindConnected(sectors, player.Sector, newLocation);
     }
 }

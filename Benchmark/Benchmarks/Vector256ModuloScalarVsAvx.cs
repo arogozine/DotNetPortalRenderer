@@ -1,4 +1,3 @@
-// AI Assisted
 
 using BenchmarkDotNet.Attributes;
 using System.Runtime.CompilerServices;
@@ -7,6 +6,7 @@ using Tooling;
 
 namespace Benchmark.Benchmarks;
 
+// AI Assisted
 [DisassemblyDiagnoser]
 [Config(typeof(BenchmarkSimdSupport))]
 public class Vector256ModuloScalarVsAvx

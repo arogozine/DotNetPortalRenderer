@@ -10,6 +10,7 @@ using Sector = DoomAssetLoader.Map.Sector;
 
 namespace RenderingEngine.Loading.Doom;
 
+// AI Assisted
 [SkipLocalsInit]
 internal static class DoomMapConverter
 {
@@ -138,7 +139,7 @@ internal static class DoomMapConverter
         };
     }
 
-    // AI Assisted: a start outside every sector falls back to sector 0 at height 0
+    // a start outside every sector falls back to sector 0 at height 0
     internal static (int Sector, int Height) LocatePlayerStart(ReadOnlySpan<SectorDefinition> sectors, float x, float y)
     {
         return SectorLocator.FindFirst(sectors, new Vector2(x, y)) is { } sector
@@ -245,11 +246,10 @@ internal static class DoomMapConverter
             }
         }
 
-        // Debug.WriteLine($"{sectors} vs {sectorToLineDefs.Count}");
 
         return sectorToLineDefs;
 
-        void AddSectorLineDef(int sectorId, int linedefId, int? parentSectorId, in Sidedef sidedef, in Linedef linedef, bool left) // AI Assisted
+        void AddSectorLineDef(int sectorId, int linedefId, int? parentSectorId, in Sidedef sidedef, in Linedef linedef, bool left)
         {
             if (!sectorToLineDefs.TryGetValue(sectorId, out List<LineInfo>? sectorLineDefs))
             {

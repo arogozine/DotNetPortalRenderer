@@ -3,8 +3,9 @@ using Tooling;
 
 namespace RenderingEngine.Rendering.Memory;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: PortalRender needs a lot of temporary objects. Each renderer owns one context, so renderers do not share pools.
+/// PortalRender needs a lot of temporary objects. Each renderer owns one context, so renderers do not share pools.
 /// Object Pool is used to prevent GC pauses by re-using temporary objects.
 /// </summary>
 internal sealed class RenderContext
@@ -20,14 +21,14 @@ internal sealed class RenderContext
 
     public readonly QuickArrayPool<RenderableWall> RotatedWallArrayPool = new();
 
-    // AI Assisted: per-view state of the sprites, see SpriteFrameBuffer
+    // per-view state of the sprites, see SpriteFrameBuffer
     public readonly SpriteFrameBuffer SpriteFrames = new();
 
-    // AI Assisted: per-view state of the walls, see WallFrameBuffer
+    // per-view state of the walls, see WallFrameBuffer
     public readonly WallFrameBuffer WallFrames = new();
 
     /// <summary>
-    /// AI Assisted: copies of sprites for the mirrored views
+    /// copies of sprites for the mirrored views
     /// </summary>
     public readonly DynamicObjectPool<RenderableBasicSprite> MirroredBasicSprite
         = new(static () => new RenderableBasicSprite { Sprite = null! }, static s => s.Sprite = null!);

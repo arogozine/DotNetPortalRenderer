@@ -1,7 +1,8 @@
 namespace RenderingEngine;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: owns the render thread of a session and replaces it when the frame size changes
+/// owns the render thread of a session and replaces it when the frame size changes
 /// </summary>
 public sealed class RenderHost : IDisposable
 {

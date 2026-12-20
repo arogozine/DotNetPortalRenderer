@@ -3,6 +3,7 @@ using System.Threading.Channels;
 
 namespace Tooling;
 
+// AI Assisted
 public sealed class AsyncLogger : IDisposable
 {
     public static readonly AsyncLogger Default = new();
@@ -20,7 +21,7 @@ public sealed class AsyncLogger : IDisposable
     {
     }
 
-    // AI Assisted: lets tests dispose a logger without closing Default
+    // lets tests dispose a logger without closing Default
     internal AsyncLogger(string? filePath)
     {
         _cancellationTokenSource = new();
@@ -35,7 +36,7 @@ public sealed class AsyncLogger : IDisposable
             return;
         }
 
-        // AI Assisted: the loop gets its own copies, so Dispose can release the fields while it is still starting
+        // the loop gets its own copies, so Dispose can release the fields while it is still starting
         FileStream stream = _loggerStream;
         CancellationToken cancellationToken = _cancellationTokenSource.Token;
         _loggerTask = Task.Run(() => LoggingThread(stream, cancellationToken));
@@ -48,7 +49,7 @@ public sealed class AsyncLogger : IDisposable
             await using var writer = new StreamWriter(stream);
             writer.AutoFlush = true;
 
-            // AI Assisted: ends once the channel is completed and drained
+            // ends once the channel is completed and drained
             await foreach (string logEntry in _channel.Reader.ReadAllAsync(cancellationToken))
             {
                 Debug.WriteLine(logEntry);
@@ -102,7 +103,6 @@ public sealed class AsyncLogger : IDisposable
         }
     }
 
-    // AI Assisted
     private static string? GetDefaultLogPath()
     {
         const string LogName = "LOG.txt";
@@ -127,7 +127,7 @@ public sealed class AsyncLogger : IDisposable
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
 
-        // AI Assisted: let the queued entries reach the file, and cancel only when that takes too long
+        // let the queued entries reach the file, and cancel only when that takes too long
         _ = _channel.Writer.TryComplete();
 
         try

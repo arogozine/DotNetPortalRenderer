@@ -8,7 +8,8 @@ using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Rendering.Flats;
 
-// AI Assisted: floors and ceilings
+// AI Assisted
+// floors and ceilings
 internal sealed unsafe class FlatPass : RenderPass
 {
     private readonly GameRules _rules;
@@ -45,7 +46,7 @@ internal sealed unsafe class FlatPass : RenderPass
 
     #endregion
 
-    // AI Assisted: wall aligned slopes measure texels along the slope, perpendicular to the first wall
+    // wall aligned slopes measure texels along the slope, perpendicular to the first wall
     private static float SlopeTextureStretch(bool rotated, bool sloped, float? slope)
     {
         return rotated && sloped ? MathF.Sqrt(float.FusedMultiplyAdd(slope!.Value, slope.Value, 1f)) : 1f;
@@ -91,7 +92,7 @@ internal sealed unsafe class FlatPass : RenderPass
             rSinV = Vector.Create(rSin);
             rCosV = Vector.Create(rCos);
 
-            (float aX, float aY) = sector.Definition.FlatAlignPoint ?? sector.Walls[0].PointA; // AI Assisted: mirrored copies align to the real sector's point
+            (float aX, float aY) = sector.Definition.FlatAlignPoint ?? sector.Walls[0].PointA;  // mirrored copies align to the real sector's point
 
             alignXV = Vector.Create(aX);
             alignYV = Vector.Create(aY);
@@ -164,7 +165,7 @@ internal sealed unsafe class FlatPass : RenderPass
         int* wallEnd = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallEndClamped);
         int* floorEnd = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.FloorEnd);
         int* ceilingStart = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
-        // AI Assisted: floor rendering uses Temp3/Temp4 (rather than Temp/Temp2, used by ceiling
+        // floor rendering uses Temp3/Temp4 (rather than Temp/Temp2, used by ceiling
         // rendering) so it can run concurrently with ceiling rendering without racing on the same buffer
         int* wallEndClampedPtr = MemoryPool.GetBucketPtr<int>(temp1 ? MemoryPoolBucket.Temp : MemoryPoolBucket.Temp3);
         wallEndClampedPtr += sectorFromX;
@@ -180,7 +181,7 @@ internal sealed unsafe class FlatPass : RenderPass
         int textureHeightMask = floorTexture.Height - 1;
         int textureWidthMask = floorTexture.Width - 1;
 
-        (float x1, float y1) = sector.Definition.FlatAlignPoint ?? sector.Walls[0].PointA; // AI Assisted: mirrored copies align to the real sector's point
+        (float x1, float y1) = sector.Definition.FlatAlignPoint ?? sector.Walls[0].PointA;  // mirrored copies align to the real sector's point
 
         (float xOffset, float yOffset, XyOpts xyOpts) = _rules.DetermineOffsets(floorTexture);
 
@@ -217,7 +218,7 @@ internal sealed unsafe class FlatPass : RenderPass
 
         if (rotated)
         {
-            (float rSin, float rCos) = MathF.SinCos(sector.RotationFloor!.Value); // AI Assisted: panning is in the wall frame, independent of where the wall sits
+            (float rSin, float rCos) = MathF.SinCos(sector.RotationFloor!.Value);  // panning is in the wall frame, independent of where the wall sits
 
             rSinV = Vector.Create(rSin);
             rCosV = Vector.Create(rCos);
@@ -281,11 +282,10 @@ internal sealed unsafe class FlatPass : RenderPass
         float rotatedStretch
     )
     {
-        // Texture
         Vector<int> textureWidthV = Vector.Create(textureWidth);
         Vector<int> textureHeightMaskV = Vector.Create(textureHeightMask);
         Vector<int> textureWidthMaskV = Vector.Create(textureWidthMask);
-        // AI Assisted: offsets are texels, added in map units before rounding so panning keeps sub-texel precision
+        // offsets are texels, added in map units before rounding so panning keeps sub-texel precision
         bool doubleSize = xyOpts.HasFlag(XyOpts.DoubleSize);
         float texelSize = doubleSize ? 2f : 1f;
         Vector<float> xOffSetV = Vector.Create(xOffset * texelSize);
@@ -300,7 +300,7 @@ internal sealed unsafe class FlatPass : RenderPass
         Vector<float> pyV = this._pyV;
         Vector<float> pzV = this._pzV;
 
-        // AI Assisted: textures are sampled in real map coordinates, so a mirrored view maps its coordinates back
+        // textures are sampled in real map coordinates, so a mirrored view maps its coordinates back
         MirrorInfo? mirror = sector.Definition.Mirror;
         bool mirrored = mirror is not null;
         Matrix3x2 back = mirror?.InverseTransform ?? Matrix3x2.Identity;

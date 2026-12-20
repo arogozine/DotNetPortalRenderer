@@ -2,8 +2,8 @@
 
 namespace SoftwareRendererModels.GameState;
 
-[DebuggerDisplay("Sector = {Sector}")]
 // AI Assisted
+[DebuggerDisplay("Sector = {Sector}")]
 public sealed class PlayerState
 {
     public XyzTuple Where { get; set; }

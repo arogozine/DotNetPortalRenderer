@@ -1,8 +1,8 @@
-// AI Assisted
 using System.Text.Json;
 
 namespace Tests;
 
+// AI Assisted
 public sealed class TestConfiguration
 {
     public string DukeNukemDirectory { get; init; } = "";

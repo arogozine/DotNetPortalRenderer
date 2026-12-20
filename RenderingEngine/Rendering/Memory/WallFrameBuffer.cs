@@ -2,8 +2,9 @@ using SoftwareRendererModels.RenderState;
 
 namespace RenderingEngine.Rendering.Memory;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: the per-view state of the walls of one renderer. Map walls are stored at their index (&gt;= 0).
+/// the per-view state of the walls of one renderer. Map walls are stored at their index (&gt;= 0).
 /// Walls of mirrored copies take negative indices from an arena that is reset with the mirror table.
 /// Chunks never move, so references stay valid when a copy is added.
 /// </summary>
@@ -33,7 +34,7 @@ internal sealed class WallFrameBuffer
     }
 
     /// <summary>
-    /// AI Assisted: allocates and clears the frames of every map wall. Both render threads read the frames, and the first read of
+    /// allocates and clears the frames of every map wall. Both render threads read the frames, and the first read of
     /// a missing chunk grows the chunk array, so this has to run before the first frame.
     /// </summary>
     public void PrepareMapWalls(RenderableSector[] sectors)
@@ -51,7 +52,7 @@ internal sealed class WallFrameBuffer
     }
 
     /// <summary>
-    /// AI Assisted: a fresh frame for a wall of a mirrored copy. Returns its index, which is negative.
+    /// a fresh frame for a wall of a mirrored copy. Returns its index, which is negative.
     /// </summary>
     public int AcquireCopy()
     {

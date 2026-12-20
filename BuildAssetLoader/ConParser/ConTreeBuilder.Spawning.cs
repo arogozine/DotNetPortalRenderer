@@ -1,7 +1,7 @@
 namespace BuildAssetLoader.Con;
 
-// Flat commands from Commands.Spawning.cs (Spawning, Materials, Projectiles).
 // AI Assisted
+// Flat commands from Commands.Spawning.cs (Spawning, Materials, Projectiles).
 public static partial class ConTreeBuilder
 {
     private static Command? TryParseSpawning(CommandList command, ConTreeCursor cursor) => command switch

@@ -6,7 +6,8 @@ using Tests.RenderingEngine.Rendering.Walls;
 
 namespace Tests.RenderingEngine.Rendering.Sprites;
 
-// AI Assisted: the camera is at the origin looking along +Y, so a point is (side, depth)
+// AI Assisted
+// the camera is at the origin looking along +Y, so a point is (side, depth)
 public class SpriteProjectionTests
 {
     private const float Floor = -64f;

@@ -4,7 +4,8 @@ using static RenderingEngine.SharedHelpers;
 
 namespace RenderingEngine.Rendering.Walls;
 
-/// <summary>AI Assisted: removes the walls that cannot be seen</summary>
+// AI Assisted
+/// <summary>removes the walls that cannot be seen</summary>
 internal sealed class WallCuller
 {
     private readonly int _width;
@@ -19,7 +20,7 @@ internal sealed class WallCuller
     }
 
     /// <summary>
-    /// AI Assisted: In 2.5D Game Engines, walls are culled when both points are behind the player, both points are beside the render cone,
+    /// In 2.5D Game Engines, walls are culled when both points are behind the player, both points are beside the render cone,
     /// or the wall faces away from the player. See https://theforceengine.github.io/2020/05/16/DFRender1.html
     /// </summary>
     public static bool IsBehindPlayer(RenderableWall wall, in WallFrame wallFrame)

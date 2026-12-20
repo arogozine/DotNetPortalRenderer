@@ -1,6 +1,6 @@
-// AI Assisted
 namespace DoomAssetLoader.Decorate;
 
+// AI Assisted
 public sealed record DecorateStateDefinition(
     string Sprite,
     string Frames,

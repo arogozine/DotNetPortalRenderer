@@ -5,7 +5,8 @@ using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Rendering.Skybox;
 
-// AI Assisted: skies of ceilings, floors and walls
+// AI Assisted
+// skies of ceilings, floors and walls
 internal sealed unsafe class SkyboxPass : RenderPass
 {
     private readonly GameRules _rules;
@@ -85,7 +86,6 @@ internal sealed unsafe class SkyboxPass : RenderPass
         Debug.Assert(wall.MiddleTexture != null);
         DrawBasicSkyboxWall(player, renderableWall, wallStartPtr, wallEndPtr, wall.MiddleTexture, usePrimaryTempBuckets);
 
-        // Set render status to finished
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
         Span<RenderColumnStatus> status = MemoryPool.GetBucket<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);

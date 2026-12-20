@@ -1,6 +1,4 @@
 // See: https://wiki.eduke32.com/wiki/Category:All_commands
-using System.ComponentModel;
-
 namespace BuildAssetLoader.Con;
 
 /// <summary>Shared base for <c>findplayer</c> and <c>findotherplayer</c>. Finds the nearest player, storing the

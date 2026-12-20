@@ -1,5 +1,4 @@
 using SoftwareRendererModels.RenderState;
-// AI Assisted
 using Tooling;
 using System.Numerics;
 using System.Runtime.Intrinsics;
@@ -8,6 +7,7 @@ using RenderingEngine.Rendering.Pixels;
 
 namespace Tests.RenderingEngine.Rendering.Pixels;
 
+// AI Assisted
 public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRendererTestBase
 {
     private readonly uint[] _tiledTexture;
@@ -547,7 +547,6 @@ public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRende
     [Fact]
     public unsafe void RenderSkybox_StaggeredLanes_RendersTopSharedAndBottomRegionsPerLane()
     {
-        // AI Assisted
         // Exercises the AVX2 masked-gather path in RenderColumnAngleTop/Bottom by staggering
         // wall bounds per lane so min_t != max_t and min_b != max_b within the vector group.
         if (!Avx2.IsSupported || Vector<int>.Count != Vector256<int>.Count)

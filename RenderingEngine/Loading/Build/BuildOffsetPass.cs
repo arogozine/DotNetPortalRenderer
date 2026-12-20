@@ -4,6 +4,7 @@ using RenderingEngine.Rendering.Textures;
 
 namespace RenderingEngine.Loading.Build;
 
+// AI Assisted
 internal static class BuildOffsetPass
 {
     internal static void RecalculateOffsets(List<SectorBuilder> sectorList, AssetStore assets)
@@ -45,7 +46,6 @@ internal static class BuildOffsetPass
                         ceilOffset = 0;
                     }
 
-                    // don't draw beyond the bounds
                     if (ceilOffset < -sectorHeight)
                     {
                         ceilOffset = -sectorHeight;
@@ -77,7 +77,7 @@ internal static class BuildOffsetPass
                         float remainder = lowerYScale * windowEndY;
                         remainder -= MathF.Floor(remainder);
 
-                        float potentialYOffset = lowerTexture.Height - lowerTexture.Height * remainder; // AI Assisted: use the lower tile's own height
+                        float potentialYOffset = lowerTexture.Height - lowerTexture.Height * remainder;  // use the lower tile's own height
 
                         lowerTextureInfo.YOffset -= (int)potentialYOffset;
                         lowerTextureInfo.YOffset = SharedHelpers.EnsureOffsetIsPositive(lowerTextureInfo.Height, lowerTextureInfo.YOffset);
@@ -143,7 +143,7 @@ internal static class BuildOffsetPass
 
         return;
 
-        static float CalculateAngle(LineBuilder firstWall) // AI Assisted: exact angle instead of quadrant fix-ups
+        static float CalculateAngle(LineBuilder firstWall)  // exact angle instead of quadrant fix-ups
         {
             (float x1, float y1) = firstWall.PointA.Point;
             (float x2, float y2) = firstWall.PointB.Point;

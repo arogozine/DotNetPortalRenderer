@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 
 namespace SoftwareRenderer;
 
+// AI Assisted
 public partial class SoftwareRendererWindow : GameWindow
 {
 
@@ -133,7 +134,6 @@ public partial class SoftwareRendererWindow : GameWindow
         GL.TexParameter(TextureTarget.Texture2D,
             TextureParameterName.TextureWrapT, (int)TextureWrapMode.ClampToEdge);
 
-        // Allocate immutable GPU storage
         GL.TexStorage2D(
             TextureTarget2d.Texture2D,
             levels: 1,
@@ -162,7 +162,6 @@ public partial class SoftwareRendererWindow : GameWindow
             type: PixelType.UnsignedByte,
             pixels: (nint)bgraPtr);
 
-        // Draw the full-screen quad
         GL.UseProgram(_shader);
         GL.BindVertexArray(_vao);
         GL.DrawArrays(PrimitiveType.Triangles, 0, 6);
@@ -200,7 +199,7 @@ public partial class SoftwareRendererWindow : GameWindow
             string? msgStr = Marshal.PtrToStringAnsi(msg);
             AsyncLogger.Default.AddLog(logSeverity, $"[OpenGL Debug] Source={source}, Type={type}, ID={id}, Severity={severity}, Msg={msgStr}");
 
-            // AI Assisted: a stack trace blocks the UI thread, so only unrecoverable errors get one
+            // a stack trace blocks the UI thread, so only unrecoverable errors get one
             if (severity == DebugSeverity.DebugSeverityHigh && type == DebugType.DebugTypeError)
             {
                 Console.WriteLine(Environment.StackTrace);

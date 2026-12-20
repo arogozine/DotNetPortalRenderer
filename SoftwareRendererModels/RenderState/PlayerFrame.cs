@@ -2,6 +2,7 @@
 
 namespace SoftwareRendererModels.RenderState;
 
+// AI Assisted
 [DebuggerDisplay("Sector = {Sector}, X = {X}, Y = {Y}")]
 public sealed class PlayerFrame
 {
@@ -15,10 +16,9 @@ public sealed class PlayerFrame
     public XyzTuple Velocity { get; set; }
     public float Yaw { get; set; }
 
-    // AI Assisted: drives sprite animation frames
+    // drives sprite animation frames
     public float AnimationSeconds { get; set; }
 
-    // AI Assisted
     public void CopyTo(PlayerFrame target)
     {
         target.Sector = Sector;

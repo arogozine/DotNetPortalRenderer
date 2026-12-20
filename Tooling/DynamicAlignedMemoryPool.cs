@@ -2,6 +2,7 @@
 
 namespace Tooling;
 
+// AI Assisted
 public unsafe class DynamicAlignedMemoryPool : IDisposable
 {
     public int BucketSizeInBytes => _bucketSizeInBytes;
@@ -35,7 +36,7 @@ public unsafe class DynamicAlignedMemoryPool : IDisposable
         for (int i = 0; i < Buckets.Length; i++)
         {
             Buckets[i] = (IntPtr)NativeMemory.AlignedAlloc((nuint)_byteCount, (nuint)alignment);
-            NativeMemory.Clear((void*)Buckets[i], (nuint)_byteCount); // AI Assisted: same reason as AlignedMemoryPool
+            NativeMemory.Clear((void*)Buckets[i], (nuint)_byteCount);  // same reason as AlignedMemoryPool
         }
 
         this._bucketSizeInBytes = bucketSize;
@@ -43,7 +44,7 @@ public unsafe class DynamicAlignedMemoryPool : IDisposable
 
     public void ReAlloc(int bucketSize)
     {
-        // AI Assisted: reallocating a freed bucket would allocate new memory that nothing frees
+        // reallocating a freed bucket would allocate new memory that nothing frees
         ObjectDisposedException.ThrowIf(_disposed, this);
 
         // We use Vector<byte> which is the alignment check in Vector.Alignment (see source code)
@@ -110,7 +111,7 @@ public unsafe class DynamicAlignedMemoryPool : IDisposable
         return new DynamicAlignedMemoryPool(bucketSize, numberOfBuckets);
     }
 
-    // AI Assisted: frees the memory now instead of when the finalizer runs. The pool must not be used afterwards.
+    // frees the memory now instead of when the finalizer runs. The pool must not be used afterwards.
     public void Dispose()
     {
         Free();

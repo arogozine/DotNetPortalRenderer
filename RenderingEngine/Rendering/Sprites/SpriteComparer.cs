@@ -2,9 +2,11 @@ using SoftwareRendererModels.RenderState;
 
 namespace RenderingEngine.Rendering.Sprites;
 
-/// <summary>AI Assisted: the values a sprite is drawn by, read once per frame so the sort does not touch the frame buffer</summary>
+// AI Assisted
+/// <summary>the values a sprite is drawn by, read once per frame so the sort does not touch the frame buffer</summary>
 internal readonly record struct SpriteDepthKey(float Depth, float Height, RenderableSprite Sprite);
 
+// AI Assisted
 internal sealed class SpriteComparer : IComparer<SpriteDepthKey>
 {
     private SpriteComparer() { }
@@ -13,7 +15,7 @@ internal sealed class SpriteComparer : IComparer<SpriteDepthKey>
 
     public int Compare(SpriteDepthKey x, SpriteDepthKey y)
     {
-        // AI Assisted: far to near by depth of the centre, like Build. At equal depth the sprite
+        // far to near by depth of the centre, like Build. At equal depth the sprite
         // whose height is closest to the eye is drawn last (on top).
         if (x.Depth != y.Depth)
         {

@@ -1,5 +1,5 @@
 #!/usr/bin/dotnet run
-
+// AI Assisted
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -59,7 +59,7 @@ if (IsDestructiveDeleteCommand(command))
 
 return 0;
 
-// AI Assisted: quote-aware tokenizer so words inside "..."/'...' (e.g. an echo of
+// quote-aware tokenizer so words inside "..."/'...' (e.g. an echo of
 // "rm -rf") aren't misread as an actual rm invocation with a recursive flag.
 static bool IsDestructiveDeleteCommand(string command)
 {

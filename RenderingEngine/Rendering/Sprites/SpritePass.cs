@@ -7,7 +7,8 @@ using RenderingEngine.Rendering.Walls;
 
 namespace RenderingEngine.Rendering.Sprites;
 
-// AI Assisted: sprites and transparent walls, drawn back to front
+// AI Assisted
+// sprites and transparent walls, drawn back to front
 internal sealed unsafe class SpritePass : RenderPass
 {
     private Vector<float> _pxV;
@@ -657,8 +658,8 @@ internal sealed unsafe class SpritePass : RenderPass
         }
     }
 
-    // AI Assisted: per-column top and bottom of the projected, clipped floor polygon
-    private void PopulateFloorTextureBounds(
+    // per-column top and bottom of the projected, clipped floor polygon
+    private static void PopulateFloorTextureBounds(
         Span<int> spriteWindowTop,
         Span<int> spriteWindowBottom,
         in FloorOutline outline)

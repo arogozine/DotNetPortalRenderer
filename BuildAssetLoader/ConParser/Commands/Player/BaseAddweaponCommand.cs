@@ -1,6 +1,4 @@
 // See: https://wiki.eduke32.com/wiki/Category:All_commands
-using System.ComponentModel;
-
 namespace BuildAssetLoader.Con;
 
 /// <summary>Shared base for <c>addweapon</c>/<c>addweaponvar</c>: gives a weapon with the specified amount of

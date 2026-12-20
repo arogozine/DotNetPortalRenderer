@@ -2,7 +2,8 @@ using System.Runtime.ExceptionServices;
 
 namespace RenderingEngine.Rendering.Threading;
 
-// AI Assisted: runs one delegate on a dedicated thread, one call at a time. The thread starts on first use.
+// AI Assisted
+// runs one delegate on a dedicated thread, one call at a time. The thread starts on first use.
 // Failures are captured on the worker and rethrown on the thread that waits for it.
 internal sealed class RenderWorker : IDisposable
 {

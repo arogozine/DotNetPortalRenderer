@@ -2,8 +2,9 @@ using System.Numerics;
 
 namespace SoftwareRendererModels.RenderState;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: the per-view state of one wall. Stored by the renderer, not on <see cref="RenderableWall"/>, so walls can be shared between render threads.
+/// the per-view state of one wall. Stored by the renderer, not on <see cref="RenderableWall"/>, so walls can be shared between render threads.
 /// </summary>
 public struct WallFrame
 {

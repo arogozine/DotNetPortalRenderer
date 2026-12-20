@@ -1,8 +1,9 @@
 namespace BuildAssetLoader.Con;
 
+// AI Assisted
 /// <summary>
 /// Builds a <see cref="Command"/> tree from a flat <see cref="ConToken"/> stream produced by <see cref="ConParser"/>.
-/// AI Assisted
+///
 /// </summary>
 public static partial class ConTreeBuilder
 {

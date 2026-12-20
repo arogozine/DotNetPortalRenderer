@@ -41,15 +41,6 @@ public readonly struct Sidedef
 
     public readonly string? LowerTextureNullable => LowerTexture == "-" ? null : LowerTexture;
 
-    /// <summary>
-    /// Constructor.
-    /// </summary>
-    /// <param name="xOffset">Texture X-offset</param>
-    /// <param name="yOffset">Texture Y-offset</param>
-    /// <param name="upperTexture">Upper (above neighboring sector) texture</param>
-    /// <param name="lowerTexture">Lower (below neighboring sector) texture</param>
-    /// <param name="middleTexture">Middle (over neighboring sector, or wall) texture</param>
-    /// <param name="sector">Sector this sidedef faces</param>
     public Sidedef(ushort xOffset, ushort yOffset, string upperTexture, string lowerTexture, string middleTexture, ushort sector)
     {
         XOffset = xOffset;

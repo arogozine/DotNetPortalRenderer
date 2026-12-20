@@ -1,8 +1,8 @@
-// AI Assisted
 using Tooling;
 
 namespace Tests.RenderingEngine.Rendering.Pixels;
 
+// AI Assisted
 public abstract class CoreRendererTestBase
 {
     protected const int ScreenWidth = 480;

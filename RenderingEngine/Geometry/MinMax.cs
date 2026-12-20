@@ -117,7 +117,6 @@ internal static class MinMax
         }
         else
         {
-            // fallback
             vMin = Vector128.MinNative(vMin, Vector128.ShuffleNative(vMin, Vector128.Create(2, 3, 0, 1)));
             vMax = Vector128.MinNative(vMax, Vector128.ShuffleNative(vMax, Vector128.Create(2, 3, 0, 1)));
             vMin = Vector128.MinNative(vMin, Vector128.ShuffleNative(vMin, Vector128.Create(1, 0, 3, 2)));
@@ -150,7 +149,6 @@ internal static class MinMax
         }
         else
         {
-            // fallback
             vMin = Vector128.MinNative(vMin, Vector128.ShuffleNative(vMin, Vector128.Create(2u, 3u, 0u, 1u)));
             vMax = Vector128.MinNative(vMax, Vector128.ShuffleNative(vMax, Vector128.Create(2u, 3u, 0u, 1u)));
             vMin = Vector128.MinNative(vMin, Vector128.ShuffleNative(vMin, Vector128.Create(1u, 0u, 3u, 2u)));

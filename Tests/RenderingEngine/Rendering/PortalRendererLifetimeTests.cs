@@ -8,7 +8,8 @@ using RenderingEngine.Rendering.Textures;
 
 namespace Tests.RenderingEngine.Rendering;
 
-// AI Assisted: the renderer is replaced on every resize, so it must release its memory and leave the textures to the caller
+// AI Assisted
+// the renderer is replaced on every resize, so it must release its memory and leave the textures to the caller
 public unsafe class PortalRendererLifetimeTests
 {
     private const int Width = 320;
@@ -49,7 +50,7 @@ public unsafe class PortalRendererLifetimeTests
     public void Dispose_ReleasesBothMemoryPools()
     {
         DoomRenderer renderer = CreateRenderer(new TextureStore());
-        var memoryPool = Field<AlignedMemoryPool>(renderer, "MemoryPool");
+        var memoryPool = Field<AlignedMemoryPool>(renderer, "_memoryPool");
         var spriteCachePool = Field<DynamicAlignedMemoryPool>(renderer, "_spriteCachePool");
         _ = renderer.DrawFrame(Player);
 
@@ -59,7 +60,7 @@ public unsafe class PortalRendererLifetimeTests
         Assert.All(spriteCachePool.Buckets, static ptr => Assert.Equal(IntPtr.Zero, ptr));
     }
 
-    // AI Assisted: wall indices keep growing across maps, so each new map first touches a chunk of wall frames that does not exist yet.
+    // wall indices keep growing across maps, so each new map first touches a chunk of wall frames that does not exist yet.
     // Both render threads read the frames, so growing them lazily on the first frame was a race (NullReferenceException, lost state).
     [Fact]
     public void DrawFrame_ColdRendererOnNewSectors_DoesNotThrowAndRepeatsItsFirstFrame()
@@ -75,7 +76,7 @@ public unsafe class PortalRendererLifetimeTests
         }
     }
 
-    // AI Assisted: pixels that no wall or flat covers keep what the buffer held, so it has to start zeroed even on a recycled block
+    // pixels that no wall or flat covers keep what the buffer held, so it has to start zeroed even on a recycled block
     [Fact]
     public void DrawFrame_ReplacementRenderer_RendersTheSameFrameAsTheOneItReplaced()
     {

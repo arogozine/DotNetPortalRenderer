@@ -2,7 +2,8 @@ using Tooling;
 
 namespace Tests;
 
-// AI Assisted: each test owns its logger and file, so disposing it flushes without closing AsyncLogger.Default
+// AI Assisted
+// each test owns its logger and file, so disposing it flushes without closing AsyncLogger.Default
 public sealed class AsyncLoggerTests : IDisposable
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"logger-test-{Guid.NewGuid()}.txt");

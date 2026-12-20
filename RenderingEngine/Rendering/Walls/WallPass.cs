@@ -7,31 +7,32 @@ using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Rendering.Walls;
 
-// AI Assisted: per-wall projection, texture and clamp calculations. The renderer owns one instance and passes in its pool and render context.
+// AI Assisted
+// per-wall projection, texture and clamp calculations. The renderer owns one instance and passes in its pool and render context.
 internal unsafe sealed class WallPass
 {
-    private readonly int PixelWidth;
-    private readonly AlignedMemoryPool MemoryPool;
-    private readonly RenderContext Context;
+    private readonly int _pixelWidth;
+    private readonly AlignedMemoryPool _memoryPool;
+    private readonly RenderContext _context;
 
     public WallPass(int pixelWidth, AlignedMemoryPool memoryPool, RenderContext context)
     {
-        PixelWidth = pixelWidth;
-        MemoryPool = memoryPool;
-        Context = context;
+        _pixelWidth = pixelWidth;
+        _memoryPool = memoryPool;
+        _context = context;
     }
 
     internal void CalculateUpperTextureYIncrement(RenderablePortalWall portalWall, GameTextureInfo textureInfo)
     {
         RenderableWall wall = portalWall.Wall;
-        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
+        ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
 
         float textureStart = textureInfo.YOffset << 16;
 
-        int* textureYIncrement = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.TextureYIncrement);
-        int* startingYTexturePosition = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.StartingYTexturePosition);
-        int* ceil = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
-        int* wallStartSloped = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallStartClamped);
+        int* textureYIncrement = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.TextureYIncrement);
+        int* startingYTexturePosition = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.StartingYTexturePosition);
+        int* ceil = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
+        int* wallStartSloped = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallStartClamped);
 
         (int textureHeight, float scaledTextureHeight) = CalculateScale(wall.Sector, textureInfo);
         int textureHeightShifted = textureHeight << 16;
@@ -156,15 +157,15 @@ internal unsafe sealed class WallPass
         }
 
         RenderableWall wall = portalWall.Wall;
-        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
+        ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
 
         int textureStart = textureInfo.YOffset << 16;
 
-        int* portalTo = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalTo);
-        int* portalToClamped = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalToClamped);
-        int* startingYTexturePosition = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.StartingYTexturePosition);
-        int* ceil = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
-        int* textureYIncrement = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.TextureYIncrement);
+        int* portalTo = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalTo);
+        int* portalToClamped = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalToClamped);
+        int* startingYTexturePosition = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.StartingYTexturePosition);
+        int* ceil = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
+        int* textureYIncrement = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.TextureYIncrement);
 
         (int textureHeight, float scaledTextureHeight) = CalculateScale(wall.Sector, textureInfo);
         int textureHeightShifted = textureHeight << 16;
@@ -188,15 +189,15 @@ internal unsafe sealed class WallPass
     private void CalculateLowerTextureYIncrementForSwappedWalls(RenderablePortalWall portalWall, GameTextureInfo textureInfo, ReadOnlySpan<RenderableSector> sectors)
     {
         RenderableWall wall = portalWall.Wall;
-        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
+        ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
 
         int textureStart = textureInfo.YOffset << 16;
 
-        int* portalTo = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalTo);
-        int* portalToClamped = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalToClamped);
-        int* startingYTexturePosition = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.StartingYTexturePosition);
-        int* ceil = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
-        int* textureYIncrement = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.TextureYIncrement);
+        int* portalTo = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalTo);
+        int* portalToClamped = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalToClamped);
+        int* startingYTexturePosition = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.StartingYTexturePosition);
+        int* ceil = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
+        int* textureYIncrement = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.TextureYIncrement);
 
         RenderableSector neighborSector = sectors[wall.Neighbor!.Value];
         (float floorZ_a, float _) = SlopeMath.CalculateZAtPoint(neighborSector, portalWall.Wall.PointA);
@@ -368,15 +369,15 @@ internal unsafe sealed class WallPass
 
     internal void CalculateDistance(RenderablePortalWall renderableWall)
     {
-        float* distance = MemoryPool.GetBucketPtr<float>(MemoryPoolBucket.Distance);
+        float* distance = _memoryPool.GetBucketPtr<float>(MemoryPoolBucket.Distance);
 
         RenderableWall wall = renderableWall.Wall;
-        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
+        ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
 
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
 
-        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wallFrame.R1, wallFrame.R2, PixelWidth, wallFromX);
+        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wallFrame.R1, wallFrame.R2, _pixelWidth, wallFromX);
 
         int length = wallToX - wallFromX;
 
@@ -439,13 +440,13 @@ internal unsafe sealed class WallPass
     internal void CalculateTextureDistanceAndXPosition(RenderablePortalWall renderableWall, GameTextureInfo textureInfo)
     {
         float* cameraRaySpan = stackalloc float[Vector<float>.Count];
-        int* xLocation = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.TextureXLocation);
-        float* distance = MemoryPool.GetBucketPtr<float>(MemoryPoolBucket.Distance);
+        int* xLocation = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.TextureXLocation);
+        float* distance = _memoryPool.GetBucketPtr<float>(MemoryPoolBucket.Distance);
 
-        int width = PixelWidth;
+        int width = _pixelWidth;
 
         RenderableWall wall = renderableWall.Wall;
-        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
+        ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
 
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
@@ -623,13 +624,13 @@ internal unsafe sealed class WallPass
     internal void CalculateTextureXPositionFromDistance(RenderablePortalWall renderableWall, GameTextureInfo textureInfo)
     {
         float* cameraRaySpan = stackalloc float[Vector<float>.Count];
-        int* xLocation = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.TextureXLocation);
-        float* distance = MemoryPool.GetBucketPtr<float>(MemoryPoolBucket.Distance);
+        int* xLocation = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.TextureXLocation);
+        float* distance = _memoryPool.GetBucketPtr<float>(MemoryPoolBucket.Distance);
 
-        int width = PixelWidth;
+        int width = _pixelWidth;
 
         RenderableWall wall = renderableWall.Wall;
-        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
+        ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
 
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
@@ -798,13 +799,13 @@ internal unsafe sealed class WallPass
 
     internal void CalculatePortalClamp(RenderablePortalWall renderableWall)
     {
-        RenderColumnStatus* status = MemoryPool.GetBucketPtr<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
+        RenderColumnStatus* status = _memoryPool.GetBucketPtr<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
 
-        int* wallStartClamped = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallStartClamped);
-        int* wallEndClamped = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallEndClamped);
+        int* wallStartClamped = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallStartClamped);
+        int* wallEndClamped = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallEndClamped);
 
-        int* portalFromClamped = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalFromClamped);
-        int* portalToClamped = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalToClamped);
+        int* portalFromClamped = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalFromClamped);
+        int* portalToClamped = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalToClamped);
 
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
@@ -879,12 +880,12 @@ internal unsafe sealed class WallPass
 
     internal void CalculateWallClamp(RenderablePortalWall renderableWall)
     {
-        RenderColumnStatus* statusPtr = MemoryPool.GetBucketPtr<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
+        RenderColumnStatus* statusPtr = _memoryPool.GetBucketPtr<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
 
-        int* wallStartClampedPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallStartClamped);
-        int* wallEndClampedPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallEndClamped);
-        int* ceilingStartPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
-        int* floorEndPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.FloorEnd);
+        int* wallStartClampedPtr = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallStartClamped);
+        int* wallEndClampedPtr = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallEndClamped);
+        int* ceilingStartPtr = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
+        int* floorEndPtr = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.FloorEnd);
 
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
@@ -983,13 +984,13 @@ internal unsafe sealed class WallPass
 
     internal void CalculateNewFloorCeiling(int from, int to)
     {
-        int* portalFromClamped = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalFromClamped);
-        int* portalToClamped = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalToClamped);
+        int* portalFromClamped = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalFromClamped);
+        int* portalToClamped = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalToClamped);
 
-        int* ceilingStart = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
-        int* floorEnd = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.FloorEnd);
+        int* ceilingStart = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
+        int* floorEnd = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.FloorEnd);
 
-        RenderColumnStatus* status = MemoryPool.GetBucketPtr<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
+        RenderColumnStatus* status = _memoryPool.GetBucketPtr<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
 
         int length = to - from;
 
@@ -1056,11 +1057,11 @@ internal unsafe sealed class WallPass
 
     public RenderColumnStatus NewDepth()
     {
-        Span<RenderColumnStatus> status = MemoryPool.GetBucket<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
-        ReadOnlySpan<int> ceilingStart = MemoryPool.GetBucket<int>(MemoryPoolBucket.CeilingStart);
-        ReadOnlySpan<int> wallStart = MemoryPool.GetBucket<int>(MemoryPoolBucket.WallStartClamped);
-        ReadOnlySpan<int> wallEnd = MemoryPool.GetBucket<int>(MemoryPoolBucket.WallEndClamped);
-        ReadOnlySpan<int> floorEnd = MemoryPool.GetBucket<int>(MemoryPoolBucket.FloorEnd);
+        Span<RenderColumnStatus> status = _memoryPool.GetBucket<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
+        ReadOnlySpan<int> ceilingStart = _memoryPool.GetBucket<int>(MemoryPoolBucket.CeilingStart);
+        ReadOnlySpan<int> wallStart = _memoryPool.GetBucket<int>(MemoryPoolBucket.WallStartClamped);
+        ReadOnlySpan<int> wallEnd = _memoryPool.GetBucket<int>(MemoryPoolBucket.WallEndClamped);
+        ReadOnlySpan<int> floorEnd = _memoryPool.GetBucket<int>(MemoryPoolBucket.FloorEnd);
 
         RenderColumnStatus renderColumnStatus = default;
 
@@ -1154,11 +1155,11 @@ internal unsafe sealed class WallPass
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
 
-        Span<ushort> repeatedCount = MemoryPool.GetBucket<ushort>(usePrimaryTempBuckets ? MemoryPoolBucket.Temp : MemoryPoolBucket.Temp3)[wallFromX..(wallToX + 1)];
+        Span<ushort> repeatedCount = _memoryPool.GetBucket<ushort>(usePrimaryTempBuckets ? MemoryPoolBucket.Temp : MemoryPoolBucket.Temp3)[wallFromX..(wallToX + 1)];
         repeatedCount.Fill((ushort)repeatedCount.Length);
 
         // set repeat count to 0 where there is nothing to draw
-        RenderColumnStatus* statusPtr = MemoryPool.GetBucketPtr<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
+        RenderColumnStatus* statusPtr = _memoryPool.GetBucketPtr<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
         statusPtr += wallFromX;
 
         for (int x = wallFromX; x <= wallToX; x++)
@@ -1215,7 +1216,7 @@ internal unsafe sealed class WallPass
 
     internal (bool RenderLower, bool RenderUpper, bool IsBasicWall) CalculateCanRenderPortalWall(ReadOnlySpan<RenderableSector> sectors, RenderableWall wall)
     {
-        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
+        ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
         Debug.Assert(wall.Neighbor != null);
 
         RenderableSector sector = wall.Sector;
@@ -1227,19 +1228,19 @@ internal unsafe sealed class WallPass
 
         if (wallSloped)
         {
-            (float floorZ_a, float ceilingZ_a) = SlopeMath.CalculateZAtRotatedPoint(sector, wallFrame.R1, Context.WallFrames); // AI Assisted
-            (float floorZ_b, float ceilingZ_b) = SlopeMath.CalculateZAtRotatedPoint(sector, wallFrame.R2, Context.WallFrames); // AI Assisted
+            (float floorZ_a, float ceilingZ_a) = SlopeMath.CalculateZAtRotatedPoint(sector, wallFrame.R1, _context.WallFrames);
+            (float floorZ_b, float ceilingZ_b) = SlopeMath.CalculateZAtRotatedPoint(sector, wallFrame.R2, _context.WallFrames);
 
             (float p_floorZ_a, float p_ceilingZ_a) = SlopeMath.CalculateZAtPoint(neighborSector, wallFrame.R1, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);
             (float p_floorZ_b, float p_ceilingZ_b) = SlopeMath.CalculateZAtPoint(neighborSector, wallFrame.R2, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);
 
-            (sectorHeight, ceilOffset, floorOffset) = SlopeMath.CalculatePortalOffsets(floorZ_a, ceilingZ_a, p_floorZ_a, p_ceilingZ_a); // AI Assisted
+            (sectorHeight, ceilOffset, floorOffset) = SlopeMath.CalculatePortalOffsets(floorZ_a, ceilingZ_a, p_floorZ_a, p_ceilingZ_a);
 
             renderLower = floorOffset != 0;
             renderUpper = ceilOffset != 0;
             basicWall = !(floorOffset == sectorHeight || sectorHeight == -ceilOffset);
 
-            (sectorHeight, ceilOffset, floorOffset) = SlopeMath.CalculatePortalOffsets(floorZ_b, ceilingZ_b, p_floorZ_b, p_ceilingZ_b); // AI Assisted
+            (sectorHeight, ceilOffset, floorOffset) = SlopeMath.CalculatePortalOffsets(floorZ_b, ceilingZ_b, p_floorZ_b, p_ceilingZ_b);
 
             renderLower |= floorOffset != 0;
             renderUpper |= ceilOffset != 0;
@@ -1266,7 +1267,7 @@ internal unsafe sealed class WallPass
         RenderableSector sector = wall.Sector;
         RenderableSector neighborSector = sectors[wall.Neighbor.Value];
 
-        return SlopeMath.CalculatePortalOffsets(sector.Floor, sector.Ceiling, neighborSector.Floor, neighborSector.Ceiling); // AI Assisted
+        return SlopeMath.CalculatePortalOffsets(sector.Floor, sector.Ceiling, neighborSector.Floor, neighborSector.Ceiling);
     }
 
     #endregion

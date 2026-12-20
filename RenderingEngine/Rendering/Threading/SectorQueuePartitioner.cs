@@ -2,8 +2,9 @@
 
 namespace RenderingEngine.Rendering.Threading;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: splits the sectors queued for a depth between the two render threads
+/// splits the sectors queued for a depth between the two render threads
 /// </summary>
 internal static class SectorQueuePartitioner
 {

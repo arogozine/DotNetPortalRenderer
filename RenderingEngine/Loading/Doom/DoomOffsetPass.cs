@@ -37,7 +37,6 @@ internal static class DoomOffsetPass
                         ceilOffset = 0;
                     }
 
-                    // don't draw beyond the bounds
                     if (ceilOffset < -sectorHeight)
                     {
                         ceilOffset = -sectorHeight;
@@ -65,7 +64,6 @@ internal static class DoomOffsetPass
                     {
                         GameTexture middleTexture = assets.GetTexture(middleTextureInfo.Name);
                         middleTextureInfo.XOffset = DetermineXOffset(middleTextureInfo, middleTexture);
-                        // middleTextureInfo.YOffset = DetermineTextureYOffset(sector, middleTextureInfo, in middleTexture);
                     }
                 }
                 else if (middleTextureInfo is not null)

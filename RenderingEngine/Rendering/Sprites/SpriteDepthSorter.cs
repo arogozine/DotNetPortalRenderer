@@ -5,7 +5,8 @@ using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Rendering.Sprites;
 
-/// <summary>AI Assisted: measures the depth of sprites and orders them for drawing</summary>
+// AI Assisted
+/// <summary>measures the depth of sprites and orders them for drawing</summary>
 internal sealed class SpriteDepthSorter
 {
     private readonly int _width;
@@ -28,12 +29,12 @@ internal sealed class SpriteDepthSorter
             RenderableSprite sprite = sprites[j];
             ref SpriteFrame frame = ref _frames.For(sprite);
 
-            if (sprite is RenderableBasicSprite basicSprite)
+            if (sprite is RenderableBasicSprite)
             {
                 frame.DistanceMin = CalculateDistance(in frame);
                 frame.DistanceMax = frame.DistanceMin;
             }
-            else if (sprite is RenderableWallSprite wallSprite)
+            else if (sprite is RenderableWallSprite)
             {
                 (frame.DistanceMin, frame.DistanceMax) = CalculateDistanceForWallSprite(in frame);
             }
@@ -98,7 +99,7 @@ internal sealed class SpriteDepthSorter
         }
     }
 
-    // AI Assisted: far to near, then by height, read from the frames once per sprite
+    // far to near, then by height, read from the frames once per sprite
     public void SortByDepth(Span<RenderableSprite> sprites)
     {
         if (_depthKeys.Length < sprites.Length)

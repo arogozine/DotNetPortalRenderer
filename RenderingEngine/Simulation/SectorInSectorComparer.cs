@@ -3,6 +3,7 @@ using RenderingEngine.Geometry;
 
 namespace RenderingEngine.Simulation;
 
+// AI Assisted
 internal sealed class SectorInSectorComparer : IComparer<RenderableSector>
 {
     public static readonly SectorInSectorComparer Default = new();
@@ -25,7 +26,6 @@ internal sealed class SectorInSectorComparer : IComparer<RenderableSector>
         return 0;
     }
 
-    // AI Assisted
     public static bool IsSectorInSector(RenderableSector a, RenderableSector b)
     {
         for (int i = 0; i < a.Walls.Length; i++)

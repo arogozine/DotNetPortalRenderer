@@ -1,7 +1,8 @@
 ﻿namespace RenderingEngine.Rendering.Mirrors;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: which mirrored views had sectors entered this frame, and which real sectors those were.
+/// which mirrored views had sectors entered this frame, and which real sectors those were.
 /// Sprites standing in those sectors are drawn again, mirrored, for each view.
 /// </summary>
 internal sealed class MirroredViewSprites

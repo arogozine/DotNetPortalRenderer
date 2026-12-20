@@ -1,4 +1,3 @@
-// AI Assisted
 
 using System.Runtime.CompilerServices;
 using BenchmarkDotNet.Attributes;
@@ -7,6 +6,7 @@ using System.Runtime.Intrinsics.X86;
 
 namespace Benchmark.Benchmarks;
 
+// AI Assisted
 [SkipLocalsInit]
 [DisassemblyDiagnoser]
 public unsafe class Vector256UIntCreate

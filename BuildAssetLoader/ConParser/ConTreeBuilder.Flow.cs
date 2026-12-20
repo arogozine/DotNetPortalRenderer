@@ -1,7 +1,7 @@
 namespace BuildAssetLoader.Con;
 
-// Flat commands from Commands.Flow.cs (If Components, Termination, Jump).
 // AI Assisted
+// Flat commands from Commands.Flow.cs (If Components, Termination, Jump).
 public static partial class ConTreeBuilder
 {
     private static Command? TryParseFlow(CommandList command, ConTreeCursor cursor) => command switch

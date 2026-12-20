@@ -4,7 +4,8 @@ using RenderingEngine.Geometry;
 
 namespace RenderingEngine.Loading.Common;
 
-// AI Assisted: mutable while a map loads. Build() computes the sprite's screen geometry from its texture,
+// AI Assisted
+// mutable while a map loads. Build() computes the sprite's screen geometry from its texture,
 // so the read-only SpriteDefinition is complete when it is created.
 internal class SpriteBuilder
 {

@@ -6,8 +6,9 @@ using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Rendering.Mirrors;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: the sectors of the map plus the mirrored copies of them. A mirror shows the sectors behind the viewer, so
+/// the sectors of the map plus the mirrored copies of them. A mirror shows the sectors behind the viewer, so
 /// looking through one leads into a copy of a real sector whose geometry is moved into the mirrored view: its walls are
 /// real <see cref="LineDefinition"/>s (reflected, with their winding and wall textures reversed) and the sector remembers how its
 /// floor and ceiling textures map back to the real sector. The renderer then treats copies like any other sector.
@@ -44,7 +45,7 @@ internal sealed class MirroredSectorTable
     /// <summary>
     /// Real sectors, then the mirrored copies. The id of a sector is its index.
     /// </summary>
-    public RenderableSector[] Table => _table; // AI Assisted: every slot in use is filled
+    public RenderableSector[] Table => _table;  // every slot in use is filled
 
     /// <summary>
     /// Views that had sectors entered this frame
@@ -214,7 +215,7 @@ internal sealed class MirroredSectorTable
 
         int? sectorTo = line.SectorTo is { } neighbor ? MirrorNeighbor(line, view, sectorId, neighbor, a, b) : null;
 
-        // AI Assisted: a portal downgraded to a plain wall must still have a middle texture to draw
+        // a portal downgraded to a plain wall must still have a middle texture to draw
         if (line.SectorTo is not null && sectorTo is null)
         {
             middleTexture ??= upperTexture ?? lowerTexture;
@@ -241,7 +242,7 @@ internal sealed class MirroredSectorTable
     {
         if (line.IsMirror)
         {
-            // AI Assisted: a mirror shows the sector it is in, which is what the first level reads from Neighbor
+            // a mirror shows the sector it is in, which is what the first level reads from Neighbor
             Debug.Assert(sectorTo == sectorId);
 
             // looking into this mirror from inside the view creates the next one; past the limit it is a plain wall

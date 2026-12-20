@@ -3,7 +3,8 @@ using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Rendering.Sprites;
 
-/// <summary>AI Assisted: removes the sprites that cannot be seen</summary>
+// AI Assisted
+/// <summary>removes the sprites that cannot be seen</summary>
 internal sealed class SpriteCuller
 {
     private readonly int _width;
@@ -98,7 +99,7 @@ internal sealed class SpriteCuller
             // 2. We cull sprites where all points are outside the view cone
             // 3. We performn backface culling where appropriate
 
-            if (sprite is RenderableFloorSprite floorSprite)
+            if (sprite is RenderableFloorSprite)
             {
                 (float x3, float y3) = frame.R3;
                 (float x4, float y4) = frame.R4;
@@ -114,7 +115,7 @@ internal sealed class SpriteCuller
                 }
 
             }
-            else // Basic or Wall Sprite
+            else
             {
                 if (y1 <= 0f && y2 <= 0f)
                 {

@@ -1,10 +1,10 @@
-// AI Assisted
 using Tooling;
 using System.Runtime.Intrinsics;
 using RenderingEngine.Rendering.Pixels;
 
 namespace Tests.RenderingEngine.Rendering.Pixels;
 
+// AI Assisted
 public unsafe class CoreRendererForOddTextures_DrawSimplePixel_Tests : CoreRendererTestBase
 {
     private const int OddTextureWidth = 44;

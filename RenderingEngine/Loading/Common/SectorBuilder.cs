@@ -3,7 +3,8 @@ using System.Numerics;
 
 namespace RenderingEngine.Loading.Common;
 
-// AI Assisted: mutable while a map loads. Build() produces the read-only SectorDefinition with its walls.
+// AI Assisted
+// mutable while a map loads. Build() produces the read-only SectorDefinition with its walls.
 internal sealed class SectorBuilder
 {
     public required int Id { get; set; }

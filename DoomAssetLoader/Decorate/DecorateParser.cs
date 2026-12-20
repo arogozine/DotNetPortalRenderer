@@ -1,8 +1,8 @@
-// AI Assisted
 using System.Text;
 
 namespace DoomAssetLoader.Decorate;
 
+// AI Assisted
 /// <summary>
 /// Parses the text-based DECORATE actor-definition lump used by ZDoom-family source ports.
 /// Property statements are treated as line-terminated (real-world DECORATE is conventionally

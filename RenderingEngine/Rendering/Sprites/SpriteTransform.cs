@@ -7,7 +7,8 @@ using RenderingEngine.Rendering.Mirrors;
 
 namespace RenderingEngine.Rendering.Sprites;
 
-/// <summary>AI Assisted: moves sprites into camera space, directly or through a mirror</summary>
+// AI Assisted
+/// <summary>moves sprites into camera space, directly or through a mirror</summary>
 internal sealed class SpriteTransform
 {
     private readonly RenderContext _context;
@@ -22,7 +23,7 @@ internal sealed class SpriteTransform
     }
 
     /// <summary>
-    /// AI Assisted: a copy of <paramref name="s"/> moved into <paramref name="view"/> and rotated relative to the player.
+    /// a copy of <paramref name="s"/> moved into <paramref name="view"/> and rotated relative to the player.
     /// The copies come from object pools, and their view state from the frame buffer's copy arena.
     /// </summary>
     public RenderableSprite CreateMirroredCopy(RenderableSprite s, PlayerFrame player, MirrorView view)
@@ -150,7 +151,7 @@ internal sealed class SpriteTransform
                 frame.R4 = r4;
                 frame.Flipped = false;
             }
-            else if (s is RenderableWallSprite wallSprite)
+            else if (s is RenderableWallSprite)
             {
                 Vector2 r1 = RotateVertex(frame.PointA);
                 Vector2 r2 = RotateVertex(frame.PointB);

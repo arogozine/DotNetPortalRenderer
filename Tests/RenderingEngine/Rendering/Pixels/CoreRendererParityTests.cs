@@ -1,4 +1,3 @@
-// AI Assisted
 // Verifies CoreRendererForPowTextures and CoreRendererForOddTextures produce identical output
 // for a 64x64 texture (power-of-2 height), since (y >> 16) & 63 == (y >> 16) % 64.
 using Tooling;
@@ -7,6 +6,7 @@ using RenderingEngine.Rendering.Pixels;
 
 namespace Tests.RenderingEngine.Rendering.Pixels;
 
+// AI Assisted
 public unsafe class CoreRendererParity_DrawSimplePixel_Tests : CoreRendererTestBase
 {
     private const int UniqueTextureSize = 64; // power-of-2; width and height are equal

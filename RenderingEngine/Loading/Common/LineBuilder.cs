@@ -2,7 +2,8 @@ using SoftwareRendererModels.FixedState;
 
 namespace RenderingEngine.Loading.Common;
 
-// AI Assisted: mutable while a map loads. Build() produces the read-only LineDefinition.
+// AI Assisted
+// mutable while a map loads. Build() produces the read-only LineDefinition.
 internal sealed class LineBuilder
 {
     public required int Id { get; set; }

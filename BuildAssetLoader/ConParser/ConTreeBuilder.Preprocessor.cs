@@ -1,7 +1,7 @@
 namespace BuildAssetLoader.Con;
 
-// Flat commands from Commands.Preprocessor.cs and the `define` entry in Commands.cs.
 // AI Assisted
+// Flat commands from Commands.Preprocessor.cs and the `define` entry in Commands.cs.
 public static partial class ConTreeBuilder
 {
     private static Command? TryParsePreprocessor(CommandList command, ConTreeCursor cursor) => command switch

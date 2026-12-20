@@ -11,6 +11,7 @@ using static RenderingEngine.Geometry.SlopeMath;
 
 namespace Tests.RenderingEngine.Geometry;
 
+// AI Assisted
 public class SlopeCalculationTests
 {
     private readonly WallFrameBuffer _walls = new();
@@ -180,7 +181,6 @@ public class SlopeCalculationTests
         Assert.Equal(ceilingz3, ceilingz4);
     }
 
-    // AI Assisted
     [Fact]
     public void CalculateZAtPoint_ZeroLengthReferenceWall_ReturnsUnslopedHeights()
     {

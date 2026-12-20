@@ -5,8 +5,9 @@ using RenderingEngine.Rendering.Mirrors;
 
 namespace RenderingEngine.Rendering.Sprites;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: determines which sprites can be seen, in drawing order
+/// determines which sprites can be seen, in drawing order
 /// </summary>
 internal sealed class SpriteHelper
 {
@@ -36,7 +37,7 @@ internal sealed class SpriteHelper
     }
 
     /// <summary>
-    /// AI Assisted: copies the sprites that stand in the sectors seen through <paramref name="view"/> and moves the copies into the view
+    /// copies the sprites that stand in the sectors seen through <paramref name="view"/> and moves the copies into the view
     /// </summary>
     public Tooling.ArraySegment<RenderableSprite> GetMirroredSprites(PlayerFrame player, Span<RenderableSprite> sprites,
         RenderableSector[] sectors, MirrorView view, IReadOnlySet<int> viewSectorIds)

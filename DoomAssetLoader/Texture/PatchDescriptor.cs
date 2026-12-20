@@ -7,9 +7,6 @@ public readonly struct PatchDescriptor
     /// </summary>
     public readonly short XOffset;
 
-    /// <summary>
-    /// 
-    /// </summary>
     public readonly short YOffset;
 
     /// <summary>

@@ -6,8 +6,9 @@ using RenderingEngine.Rendering.Textures;
 
 namespace RenderingEngine;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: runs a renderer on its own thread, one frame per request. No wait in this class is unbounded, and a
+/// runs a renderer on its own thread, one frame per request. No wait in this class is unbounded, and a
 /// renderer that keeps failing stops the thread instead of taking down the process.
 /// Single use: create a new instance to start again. All public members are called from the same thread.
 /// The caller and the render thread take turns: <see cref="RequestNextFrame"/> hands the snapshot to the render thread, and it is
@@ -24,7 +25,7 @@ internal sealed unsafe class GameRenderingThread : IDisposable
     private readonly TimeSpan _frameTimeout;
     private readonly TimeSpan _stopTimeout;
 
-    // AI Assisted: one semaphore per direction. A stop is a request with _stopping set, so it wins over a pending frame.
+    // one semaphore per direction. A stop is a request with _stopping set, so it wins over a pending frame.
     private readonly SemaphoreSlim _requested = new(0);
     private readonly SemaphoreSlim _completed = new(0);
 

@@ -2,6 +2,7 @@
 
 namespace RenderingEngine.Geometry;
 
+// AI Assisted
 internal static class MathFormulas
 {
     internal static float ClampAngle(float angle)
@@ -27,7 +28,6 @@ internal static class MathFormulas
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static Vector<float> ClampAngle(Vector<float> angles)
     {
-        // AI Assisted
 
         const float twoPi = 2 * MathF.PI;
         Vector<float> twoPiVec = Vector.Create(twoPi);

@@ -6,7 +6,7 @@ using RenderingEngine.Rendering.Walls;
 
 namespace RenderingEngine.Rendering;
 
-// AI Assisted: moved out of DoomRenderer
+// AI Assisted
 internal sealed unsafe class DoomRules : GameRules
 {
     public DoomRules(FrameResources resources) : base(resources)
@@ -70,7 +70,6 @@ internal sealed unsafe class DoomRules : GameRules
         (float sectorHeight, float ceilOffset, float floorOffset) = WallPass.CalculatePortalOffsets(sectors, renderableWall.Wall);
         float oneOverSectorHeight = 1f / sectorHeight;
 
-        // Texture Calculations
         GameTextureInfo? textureInfo = wall.MiddleTexture;
         Debug.Assert(textureInfo != null);
         GameTexture texture = Assets.GetTexture(textureInfo);
@@ -95,7 +94,7 @@ internal sealed unsafe class DoomRules : GameRules
         ushort* repeatedCountPtr = this.MemoryPool.GetBucketPtr<ushort>(MemoryPoolBucket.Temp);
         repeatedCountPtr += wallFromX;
 
-        int length = wallToX - wallFromX + 1; // AI Assisted: inclusive column count
+        int length = wallToX - wallFromX + 1;  // inclusive column count
 
         bool renderFromTop = textureInfo.RenderingOptions.HasFlag(TextureRenderingOptions.FromTop);
 
@@ -124,7 +123,6 @@ internal sealed unsafe class DoomRules : GameRules
 
             float pixelsPerUnit = (wallEndY - wallStartY) * oneOverSectorHeight;
 
-            // Portal Calculation
             float floorPixelOffset = pixelsPerUnit * floorOffset;
             float ceilPixelOffset = pixelsPerUnit * ceilOffset;
             float portalFromY = wallStartY - ceilPixelOffset;
@@ -161,7 +159,6 @@ internal sealed unsafe class DoomRules : GameRules
 
             float offset = textureStartYClamped - textureStartY;
 
-            // Calculate Middle Texture Position
             float textureYIncr = sectorHeight / (wallEndY - wallStartY);
             int textureXPos = ((float.ConvertToIntegerNative<int>(distance) + xOffset) % textureHeight) * textureWidth;
             float textureYPos = MathF.FusedMultiplyAdd(textureYIncr, offset, textureWidth);
@@ -222,7 +219,7 @@ internal sealed unsafe class DoomRules : GameRules
         {
             RenderColumnStatus* status = MemoryPool.GetBucketPtr<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
 
-            int length = sectorToX - sectorFromX + 1; // AI Assisted: inclusive column count
+            int length = sectorToX - sectorFromX + 1;  // inclusive column count
 
             Span<ushort> repeatedCount = MemoryPool.GetBucket<ushort>(repeatedCountBucket)[..length];
 

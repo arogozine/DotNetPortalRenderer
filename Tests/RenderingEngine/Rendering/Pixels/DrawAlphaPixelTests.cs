@@ -5,10 +5,11 @@ using RenderingEngine.Rendering.Pixels;
 
 namespace Tests.RenderingEngine.Rendering.Pixels;
 
+// AI Assisted
 public unsafe class DrawAlphaPixelTests
 {
     // Mirrors the scalar BlendBGRA in DrawAlphaPixel with proper rounding.
-    // AI Assisted: Updated to match Avx2.Average behavior with (a + b + 1) >> 1
+    // Updated to match Avx2.Average behavior with (a + b + 1) >> 1
     static uint BlendBGRA(BGRA dst, BGRA src)
     {
         const uint Alpha = (uint)byte.MaxValue << 24;

@@ -4,6 +4,7 @@ using RenderingEngine.Loading.Common;
 
 namespace RenderingEngine.Loading.Build;
 
+// AI Assisted
 internal static class ConAnimationImporter
 {
     public static Dictionary<int, SpriteAnimationInfo> ExtractSpriteAngleInfo(string defsConPath, string gameConPath, AssetStore assets)
@@ -54,7 +55,7 @@ internal static class ConAnimationImporter
                 }
                 else
                 {
-                    // AI Assisted: actors such as OCTABRAIN only start their ai inside a nested "ifai 0" block
+                    // actors such as OCTABRAIN only start their ai inside a nested "ifai 0" block
                     action = FindNestedAction(actor.Body, aiCommandToAction, actions);
 
                     if (action == null)
@@ -100,7 +101,7 @@ internal static class ConAnimationImporter
 
         return spriteToActions;
 
-        // AI Assisted: first known action, in source order, started anywhere inside the nested code blocks
+        // first known action, in source order, started anywhere inside the nested code blocks
         static string? FindNestedAction(List<Command> body, Dictionary<string, string> aiToAction,
             Dictionary<string, ActionCommand> knownActions)
         {
@@ -142,14 +143,14 @@ internal static class ConAnimationImporter
 
     internal record class SpriteAngleRotation(int Sprite, bool Flipped, float? Angle);
 
-    // AI Assisted: a CON action's animation. Every frame lists the views that have art; frames advance every FrameSeconds.
+    // AI Assisted
+    // a CON action's animation. Every frame lists the views that have art; frames advance every FrameSeconds.
     internal sealed record SpriteAnimationInfo(SpriteAngleRotation[][] Frames, float FrameSeconds);
 
     private const float GameTicsPerSecond = 30f;
 
     private const int ConTicsPerGameTic = 4;
 
-    // AI Assisted
     internal static bool DetermineSpriteAngles(int startSprite, ActionCommand actionCommand, Func<int, bool> hasTile,
         [NotNullWhen(true)] out SpriteAnimationInfo? animation)
     {

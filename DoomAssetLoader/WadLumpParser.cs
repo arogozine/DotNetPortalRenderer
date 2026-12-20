@@ -7,6 +7,7 @@ using System.Text;
 
 namespace DoomAssetLoader;
 
+// AI Assisted
 public static class WadLumpParser
 {
     public static bool IsPng(WadLump? textureLump)
@@ -205,7 +206,6 @@ public static class WadLumpParser
         return UdmfParser.Parse(text);
     }
 
-    // AI Assisted
     public static List<DecorateActor> ReadDecorate([NotNull] WadLump? decorateLump)
     {
         WadLumpCheck(decorateLump, LumpType.Decorate);

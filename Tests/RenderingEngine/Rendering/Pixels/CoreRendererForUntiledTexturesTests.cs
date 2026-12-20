@@ -1,10 +1,10 @@
-// AI Assisted
 using Tooling;
 using System.Runtime.Intrinsics;
 using RenderingEngine.Rendering.Pixels;
 
 namespace Tests.RenderingEngine.Rendering.Pixels;
 
+// AI Assisted
 public unsafe class CoreRendererForUntiledTextures_DrawSimplePixel_Tests : CoreRendererTestBase
 {
     [Fact]

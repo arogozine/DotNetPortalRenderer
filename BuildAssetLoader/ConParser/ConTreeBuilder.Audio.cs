@@ -1,7 +1,7 @@
 namespace BuildAssetLoader.Con;
 
-// Flat commands from Commands.Audio.cs (Sounds, Music, Quotes).
 // AI Assisted
+// Flat commands from Commands.Audio.cs (Sounds, Music, Quotes).
 public static partial class ConTreeBuilder
 {
     private static Command? TryParseAudio(CommandList command, ConTreeCursor cursor) => command switch

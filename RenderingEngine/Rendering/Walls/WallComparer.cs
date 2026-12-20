@@ -4,12 +4,13 @@ using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Rendering.Walls;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: Build's "wallfront" side of line test, in camera space (camera at the origin)
+/// Build's "wallfront" side of line test, in camera space (camera at the origin)
 /// </summary>
 internal static class WallComparer
 {
-    // AI Assisted: in map units. Camera rotation moves a point that lies on a line slightly off it
+    // in map units. Camera rotation moves a point that lies on a line slightly off it
     private const float OnLineDistance = 1f / 64f;
 
     /// <returns>Negative if x is in front, positive if y is in front, zero if collinear or crossing</returns>
@@ -37,7 +38,7 @@ internal static class WallComparer
         Vector2 origin = lineFrame.R1;
         Vector2 direction = lineFrame.R2 - origin;
 
-        // AI Assisted: a cross product is the distance from the line scaled by the line's length
+        // a cross product is the distance from the line scaled by the line's length
         float onLine = OnLineDistance * OnLineDistance * direction.LengthSquared();
         float sideA = SnapToLine(Cross(direction, wallFrame.R1 - origin), onLine);
         float sideB = SnapToLine(Cross(direction, wallFrame.R2 - origin), onLine);
@@ -63,7 +64,6 @@ internal static class WallComparer
         return true;
     }
 
-    // AI Assisted
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static float SnapToLine(float side, float onLineSquared) => side * side <= onLineSquared ? 0f : side;
 

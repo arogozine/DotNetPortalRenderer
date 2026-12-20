@@ -1,8 +1,8 @@
-// AI Assisted
 using System.Text;
 
 namespace DoomAssetLoader.Decorate;
 
+// AI Assisted
 public static class DecorateLexer
 {
     public static List<DecorateToken> Tokenize(ReadOnlySpan<char> str)

@@ -6,7 +6,8 @@ using RenderingEngine.Rendering.Walls;
 
 namespace RenderingEngine.Rendering.Sprites;
 
-/// <summary>AI Assisted: projects a sprite in camera space onto the screen</summary>
+// AI Assisted
+/// <summary>projects a sprite in camera space onto the screen</summary>
 internal sealed class SpriteProjection
 {
     private const float EdgeOnEpsilon = 1e-3f;
@@ -23,7 +24,7 @@ internal sealed class SpriteProjection
         _assets = assets;
     }
 
-    // AI Assisted: clips an upright sprite to the view and projects it
+    // clips an upright sprite to the view and projects it
     public void CalculateSpritePlane(RenderableSprite sprite, ref SpriteFrame frame, float yFloor, float yaw)
     {
         // wall and basic sprites differ only in how the mirroring is tracked
@@ -179,7 +180,7 @@ internal sealed class SpriteProjection
         }
     }
 
-    // AI Assisted: clips the floor quad to the view frustum in camera space, then projects the clipped polygon.
+    // clips the floor quad to the view frustum in camera space, then projects the clipped polygon.
     public void CalculateFloorPlane(RenderableFloorSprite sprite, ref SpriteFrame frame, ref FloorOutline outline, float yFloor, float yaw)
     {
         frame.IntersectsView = false;

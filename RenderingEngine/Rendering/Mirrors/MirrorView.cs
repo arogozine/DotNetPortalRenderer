@@ -2,8 +2,9 @@
 
 namespace RenderingEngine.Rendering.Mirrors;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: a mirrored view of the map. The sectors seen through a mirror are copies of the real sectors
+/// a mirrored view of the map. The sectors seen through a mirror are copies of the real sectors
 /// whose geometry is moved by <see cref="Transform"/>. Looking into a mirror from a mirrored view creates a child view
 /// whose transform composes the reflections, which is what allows mirrors inside mirrors.
 /// </summary>

@@ -2,6 +2,7 @@
 
 namespace Tooling;
 
+// AI Assisted
 public sealed class DynamicObjectPool<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] T>
         where T : class
 {
@@ -18,7 +19,7 @@ public sealed class DynamicObjectPool<[DynamicallyAccessedMembers(DynamicallyAcc
     }
 
     /// <summary>
-    /// AI Assisted: for objects that have no parameterless constructor
+    /// for objects that have no parameterless constructor
     /// </summary>
     public DynamicObjectPool(Func<T> factory, Action<T> reset) : this(reset)
     {

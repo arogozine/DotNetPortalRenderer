@@ -1,6 +1,4 @@
 // See: https://wiki.eduke32.com/wiki/Category:All_commands
-using System.ComponentModel;
-
 namespace BuildAssetLoader.Con;
 
 /// <summary>Shared base for the findnearactor/findnearactorvar/findnearactor3d/findnearactor3dvar/findnearsprite/

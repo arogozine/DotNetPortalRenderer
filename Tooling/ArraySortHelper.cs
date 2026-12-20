@@ -106,10 +106,9 @@ public static class ArraySortHelper<T, C>
         // Compute median-of-three.  But also partition them, since we've done the comparison.
         int middle = hi >> 1;
 
-        // Sort lo, mid and hi appropriately, then pick mid as the pivot.
-        SwapIfGreater(keys, comparer, 0, middle);  // swap the low with the mid point
-        SwapIfGreater(keys, comparer, 0, hi);   // swap the low with the high
-        SwapIfGreater(keys, comparer, middle, hi); // swap the middle with the high
+        SwapIfGreater(keys, comparer, 0, middle);
+        SwapIfGreater(keys, comparer, 0, hi);
+        SwapIfGreater(keys, comparer, middle, hi);
 
         T pivot = keys[middle];
         Swap(keys, middle, hi - 1);
@@ -126,7 +125,6 @@ public static class ArraySortHelper<T, C>
             Swap(keys, left, right);
         }
 
-        // Put pivot in the right location.
         if (left != hi - 1)
         {
             Swap(keys, left, hi - 1);

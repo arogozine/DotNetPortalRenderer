@@ -5,6 +5,7 @@ using RenderingEngine.Loading.Common;
 
 namespace RenderingEngine.Loading.Build;
 
+// AI Assisted
 internal static class BuildMapConverter
 {
     private static (TextureRenderingOptions, int XScale, int YScale) ToTextureRenderingOptions(Stat stat)
@@ -218,7 +219,7 @@ internal static class BuildMapConverter
                 Texture = assets.GetTexture(floorTexture),
                 XOffset = 0,
                 YOffset = 0,
-                XPanning = sector.FloorXPanning, // AI Assisted: panning is resolved per renderer with sub-texel precision
+                XPanning = sector.FloorXPanning,  // panning is resolved per renderer with sub-texel precision
                 YPanning = sector.FloorYPanning,
                 XScale = floorXScale,
                 YScale = floorYScale,
@@ -272,7 +273,6 @@ internal static class BuildMapConverter
         (int xOffset, int yOffset) = CalculateOffset(in textureWall, textureName, assets);
         float alpha = textureWall.CStat.HasFlag(WallCStat.Transluscence) ? 0.5f : 1.0f;
 
-        // Lower Texture Specific
         if (!Unsafe.AreSame(in wall, in textureWall))
         {
             if ((textureWall.CStat ^ wall.CStat).HasFlag(WallCStat.XFlipped))
@@ -293,7 +293,7 @@ internal static class BuildMapConverter
             YScale = scaleY,
             RenderingOptions = renderingOptions,
             Alpha = alpha,
-            Palette = textureWall.Pal // AI Assisted: swapped bottoms take their palette from the other wall
+            Palette = textureWall.Pal  // swapped bottoms take their palette from the other wall
         };
     }
 
@@ -325,7 +325,7 @@ internal static class BuildMapConverter
     {
         GameTexture texture = assets.GetTexture(textureName);
 
-        // AI Assisted: YPanning is 1/256 of the tile height rounded up to a power of two
+        // YPanning is 1/256 of the tile height rounded up to a power of two
         int heightLog2 = BitOperations.Log2((uint)texture.Height - 1u) + 1;
         int yPanning = heightLog2 >= 8 ? wall.YPanning << (heightLog2 - 8) : wall.YPanning >> (8 - heightLog2);
 

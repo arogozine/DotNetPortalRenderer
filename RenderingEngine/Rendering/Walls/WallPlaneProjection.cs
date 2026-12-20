@@ -6,7 +6,8 @@ using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Rendering.Walls;
 
-/// <summary>AI Assisted: projects a rotated wall onto the screen columns and rows</summary>
+// AI Assisted
+/// <summary>projects a rotated wall onto the screen columns and rows</summary>
 internal sealed class WallPlaneProjection
 {
     private readonly int _width;
@@ -34,7 +35,7 @@ internal sealed class WallPlaneProjection
         float rx2 = wallFrame.R2.X;
         float ry2 = wallFrame.R2.Y;
 
-        Vector2 xProjV = new Vector2(_halfWidth) - new Vector2(rx1, rx2) / new Vector2(ry1, ry2) * _scale; // AI Assisted
+        Vector2 xProjV = new Vector2(_halfWidth) - new Vector2(rx1, rx2) / new Vector2(ry1, ry2) * _scale;
         float xLeft = xProjV.X;
         float xRight = xProjV.Y;
 
@@ -64,7 +65,6 @@ internal sealed class WallPlaneProjection
                 xRight = _width - 1;
 
                 wallFrame.IntersectsView = true;
-                // wall.Flipped = true;
             }
             else if (intersectsL || intersectsR)
             {
@@ -84,7 +84,6 @@ internal sealed class WallPlaneProjection
                     xRight = _halfWidth - rx2 / ry2 * _scale;
                 }
 
-                //wall.Flipped = true;
             }
             else
             {
@@ -104,7 +103,7 @@ internal sealed class WallPlaneProjection
             return;
         }
 
-        // AI Assisted: a wall owns the columns whose ray crosses it (xLeft <= column < xRight),
+        // a wall owns the columns whose ray crosses it (xLeft <= column < xRight),
         // so walls that share a vertex never claim the same column
         int xLeftInt = float.ConvertToIntegerNative<int>(MathF.Ceiling(xLeft));
         int xRightInt = xRight >= _width - 1f ? _width - 1 : float.ConvertToIntegerNative<int>(MathF.Ceiling(xRight)) - 1;
@@ -120,7 +119,7 @@ internal sealed class WallPlaneProjection
 
         wallFrame.C1 = new(rx1, ry1);
         wallFrame.C2 = new(rx2, ry2);
-        wallFrame.AvgDepth = (ry1 + ry2) * 0.5f; // AI Assisted
+        wallFrame.AvgDepth = (ry1 + ry2) * 0.5f;
 
         wallFrame.XLeft = xLeftInt;
         wallFrame.XRight = xRightInt;
@@ -128,14 +127,14 @@ internal sealed class WallPlaneProjection
         float sectorCeil = wall.Sector.Ceiling - pz;
         float sectorFloor = wall.Sector.Floor - pz;
 
-        // AI Assisted: pack (ceil/ry1, floor/ry1, ceil/ry2, floor/ry2) into one SIMD divide
+        // pack (ceil/ry1, floor/ry1, ceil/ry2, floor/ry2) into one SIMD divide
         Vector4 denomV = new(ry1, ry1, ry2, ry2);
         Vector4 halfHeightV = new(_halfHeight);
         Vector4 heightV = new(_height);
         Vector4 yawV = new(yaw);
 
         Vector4 flatNumeratorV = new(sectorCeil, sectorFloor, sectorCeil, sectorFloor);
-        Vector4 flatPlaneV = halfHeightV - (flatNumeratorV / denomV - yawV) * heightV; // AI Assisted
+        Vector4 flatPlaneV = halfHeightV - (flatNumeratorV / denomV - yawV) * heightV;
 
         Vector128<int> xyzwV = Vector128.ConvertToInt32Native(flatPlaneV.AsVector128());
 
@@ -144,7 +143,7 @@ internal sealed class WallPlaneProjection
         wallFrame.YRightCeil = xyzwV[2];
         wallFrame.YRightFloor = xyzwV[3];
 
-        // a sector with no floor/ceiling slope produces a sloped plane identical to the flat one. AI Assisted
+        // a sector with no floor/ceiling slope produces a sloped plane identical to the flat one.
         bool sectorSloped = wall.Sector.FloorSlope.HasValue || wall.Sector.CeilingSlope.HasValue;
 
         if (sectorSloped)
@@ -152,7 +151,7 @@ internal sealed class WallPlaneProjection
             (float yFloorA, float yCeilA, float yFloorB, float yCeilB) = SlopeMath.CalculateSlopedFloorCeiling(wall.Sector, wall, _context.WallFrames);
 
             Vector4 slopedNumeratorV = new(yCeilA - pz, yFloorA - pz, yCeilB - pz, yFloorB - pz);
-            Vector4 slopedPlaneV = halfHeightV - (slopedNumeratorV / denomV - yawV) * heightV; // AI Assisted
+            Vector4 slopedPlaneV = halfHeightV - (slopedNumeratorV / denomV - yawV) * heightV;
 
             xyzwV = Vector128.ConvertToInt32Native(slopedPlaneV.AsVector128());
 

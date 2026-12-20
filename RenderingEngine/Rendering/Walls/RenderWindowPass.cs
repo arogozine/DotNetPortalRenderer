@@ -4,8 +4,9 @@ using SoftwareRendererModels.RenderState;
 
 namespace RenderingEngine.Rendering.Walls;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: decides which columns of a sector's window each wall claims. Safe to call from both render threads.
+/// decides which columns of a sector's window each wall claims. Safe to call from both render threads.
 /// </summary>
 internal sealed unsafe class RenderWindowPass : RenderPass
 {
@@ -94,7 +95,7 @@ internal sealed unsafe class RenderWindowPass : RenderPass
         int offset = wallFromX > wallFrame.XLeft ? wallFromX - wallFrame.XLeft : 0;
 
         RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo2(sectors, wall, in wallFrame, offset);
-        WallEdges edges = new(in yPlaneInfo); // AI Assisted
+        WallEdges edges = new(in yPlaneInfo);
 
         Debug.Assert(wall.IsPortal ? wall.Neighbor != null : wall.Neighbor == null);
 
@@ -103,7 +104,7 @@ internal sealed unsafe class RenderWindowPass : RenderPass
 
         // minor performance hack
         bool upperWallIsSkybox = sector.CeilingTexture.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox) &&
-            !wall.IsPortal && wall.MiddleTexture?.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox) == true; // AI Assisted
+            !wall.IsPortal && wall.MiddleTexture?.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox) == true;
 
         if (wallToX < wallFromX)
         {
@@ -111,7 +112,7 @@ internal sealed unsafe class RenderWindowPass : RenderPass
         }
 
         RenderColumnStatus wallStatus = default;
-        // AI Assisted: every run of unclaimed columns becomes its own fragment, however narrow,
+        // every run of unclaimed columns becomes its own fragment, however narrow,
         // so a claimed column is always drawn
         RenderColumnStatus status = default;
         int runStart = -1;
@@ -227,7 +228,8 @@ internal sealed unsafe class RenderWindowPass : RenderPass
         return (wallFromX <= wallToX, wallFromX, wallToX);
     }
 
-    // AI Assisted: the edges of one wall at the current column, stepped one column at a time
+    // AI Assisted
+    // the edges of one wall at the current column, stepped one column at a time
     private struct WallEdges
     {
         public float StartY;

@@ -1,10 +1,10 @@
-// AI Assisted
 using BenchmarkDotNet.Attributes;
 using System.Numerics;
 using System.Runtime.InteropServices;
 
 namespace Benchmark.Benchmarks;
 
+// AI Assisted
 [DisassemblyDiagnoser]
 public unsafe class ClampLoadAlignedVsNonTemporal
 {

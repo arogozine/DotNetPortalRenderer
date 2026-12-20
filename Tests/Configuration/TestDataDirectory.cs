@@ -1,6 +1,6 @@
-// AI Assisted
 namespace Tests;
 
+// AI Assisted
 public enum TestDataDirectory
 {
     DukeNukem,

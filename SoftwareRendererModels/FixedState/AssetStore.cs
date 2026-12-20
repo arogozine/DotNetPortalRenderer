@@ -1,7 +1,8 @@
 ﻿namespace SoftwareRendererModels.FixedState;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: the textures and palettes of one loaded game. Filled while loading, read while rendering.
+/// the textures and palettes of one loaded game. Filled while loading, read while rendering.
 /// </summary>
 public sealed class AssetStore
 {

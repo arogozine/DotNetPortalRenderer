@@ -1,12 +1,4 @@
-﻿using OpenTK.Graphics.OpenGL4;
-using OpenTK.Windowing.Common;
-using OpenTK.Windowing.Desktop;
-using OpenTK.Windowing.GraphicsLibraryFramework;
-using RenderingEngine;
-using SoftwareRendererModels;
-using System.Diagnostics;
-
-namespace SoftwareRenderer;
+﻿namespace SoftwareRenderer;
 
 internal enum WindowRenderState : byte
 {

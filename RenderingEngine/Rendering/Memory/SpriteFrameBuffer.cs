@@ -2,8 +2,9 @@ using SoftwareRendererModels.RenderState;
 
 namespace RenderingEngine.Rendering.Memory;
 
+// AI Assisted
 /// <summary>
-/// AI Assisted: the per-view state of the sprites of one renderer. Map sprites are stored at their index (&gt;= 0).
+/// the per-view state of the sprites of one renderer. Map sprites are stored at their index (&gt;= 0).
 /// Mirrored copies take negative indices from an arena that is reset every frame. Chunks never move, so references stay valid when a copy is added.
 /// </summary>
 internal sealed class SpriteFrameBuffer
@@ -33,7 +34,7 @@ internal sealed class SpriteFrameBuffer
         return ref frame;
     }
 
-    /// <summary>AI Assisted: the floor outline of a sprite in this view. Only floor sprites use it.</summary>
+    /// <summary>the floor outline of a sprite in this view. Only floor sprites use it.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public ref FloorOutline Outline(RenderableSprite sprite)
     {
@@ -46,7 +47,7 @@ internal sealed class SpriteFrameBuffer
     }
 
     /// <summary>
-    /// AI Assisted: a fresh frame for a mirrored copy, which the caller fills with <see cref="SpriteFrame.CopyViewFrom"/>.
+    /// a fresh frame for a mirrored copy, which the caller fills with <see cref="SpriteFrame.CopyViewFrom"/>.
     /// Returns its index, which is negative.
     /// </summary>
     public int AcquireCopy()

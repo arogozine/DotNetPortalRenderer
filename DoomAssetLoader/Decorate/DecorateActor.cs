@@ -1,6 +1,6 @@
-// AI Assisted
 namespace DoomAssetLoader.Decorate;
 
+// AI Assisted
 public sealed class DecorateActor
 {
     public required string Name { get; init; }

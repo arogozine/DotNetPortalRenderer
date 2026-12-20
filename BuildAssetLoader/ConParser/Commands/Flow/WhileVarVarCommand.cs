@@ -1,6 +1,4 @@
 // See: https://wiki.eduke32.com/wiki/Category:All_commands
-using System.ComponentModel;
-
 namespace BuildAssetLoader.Con;
 
 /// <summary>Covers the <c>whilevarvarl</c>/<c>whilevarvarn</c> loop keywords: repeats its body for as long as

@@ -1,7 +1,7 @@
 namespace BuildAssetLoader.Con;
 
-// Flat commands from Commands.Sectors.cs (Operating, Manipulation, Analysis, Discovery, Sorting).
 // AI Assisted
+// Flat commands from Commands.Sectors.cs (Operating, Manipulation, Analysis, Discovery, Sorting).
 public static partial class ConTreeBuilder
 {
     private static Command? TryParseSectors(CommandList command, ConTreeCursor cursor) => command switch
