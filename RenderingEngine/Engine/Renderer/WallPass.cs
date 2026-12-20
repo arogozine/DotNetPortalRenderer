@@ -1,4 +1,5 @@
 ﻿using RenderingEngine.Memory;
+using Tooling;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
@@ -6,9 +7,21 @@ using static RenderingEngine.Engine.WallProjection;
 
 namespace RenderingEngine.Engine.Renderer;
 
-internal unsafe abstract partial class PortalRenderer
+// AI Assisted: per-wall projection, texture and clamp calculations. The renderer owns one instance and passes in its pool and render context.
+internal unsafe sealed class WallPass
 {
-    private void CalculateUpperTextureYIncrement(RenderablePortalWall portalWall, GameTextureInfo textureInfo)
+    private readonly int PixelWidth;
+    private readonly AlignedMemoryPool MemoryPool;
+    private readonly RenderContext Context;
+
+    public WallPass(int pixelWidth, AlignedMemoryPool memoryPool, RenderContext context)
+    {
+        PixelWidth = pixelWidth;
+        MemoryPool = memoryPool;
+        Context = context;
+    }
+
+    internal void CalculateUpperTextureYIncrement(RenderablePortalWall portalWall, GameTextureInfo textureInfo)
     {
         RenderableWall wall = portalWall.Wall;
         ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
@@ -134,7 +147,7 @@ internal unsafe abstract partial class PortalRenderer
         }
     }
 
-    private void CalculateLowerTextureYIncrement(RenderablePortalWall portalWall, GameTextureInfo textureInfo, ReadOnlySpan<RenderableSector> sectors)
+    internal void CalculateLowerTextureYIncrement(RenderablePortalWall portalWall, GameTextureInfo textureInfo, ReadOnlySpan<RenderableSector> sectors)
     {
         if (textureInfo.RenderingOptions.HasFlag(TextureRenderingOptions.FromLower))
         {
@@ -353,7 +366,7 @@ internal unsafe abstract partial class PortalRenderer
         }
     }
 
-    private void CalculateDistance(RenderablePortalWall renderableWall)
+    internal void CalculateDistance(RenderablePortalWall renderableWall)
     {
         float* distance = MemoryPool.GetBucketPtr<float>(MemoryPoolBucket.Distance);
 
@@ -423,7 +436,7 @@ internal unsafe abstract partial class PortalRenderer
         }
     }
 
-    private void CalculateTextureDistanceAndXPosition(RenderablePortalWall renderableWall, GameTextureInfo textureInfo)
+    internal void CalculateTextureDistanceAndXPosition(RenderablePortalWall renderableWall, GameTextureInfo textureInfo)
     {
         float* cameraRaySpan = stackalloc float[Vector<float>.Count];
         int* xLocation = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.TextureXLocation);
@@ -607,7 +620,7 @@ internal unsafe abstract partial class PortalRenderer
         }
     }
 
-    private void CalculateTextureXPositionFromDistance(RenderablePortalWall renderableWall, GameTextureInfo textureInfo)
+    internal void CalculateTextureXPositionFromDistance(RenderablePortalWall renderableWall, GameTextureInfo textureInfo)
     {
         float* cameraRaySpan = stackalloc float[Vector<float>.Count];
         int* xLocation = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.TextureXLocation);
@@ -783,7 +796,7 @@ internal unsafe abstract partial class PortalRenderer
     }
 
 
-    private void CalculatePortalClamp(RenderablePortalWall renderableWall)
+    internal void CalculatePortalClamp(RenderablePortalWall renderableWall)
     {
         RenderColumnStatus* status = MemoryPool.GetBucketPtr<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
 
@@ -864,7 +877,7 @@ internal unsafe abstract partial class PortalRenderer
         }
     }
 
-    private void CalculateWallClamp(RenderablePortalWall renderableWall)
+    internal void CalculateWallClamp(RenderablePortalWall renderableWall)
     {
         RenderColumnStatus* statusPtr = MemoryPool.GetBucketPtr<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
 
@@ -968,7 +981,7 @@ internal unsafe abstract partial class PortalRenderer
         }
     }
 
-    private void CalculateNewFloorCeiling(int from, int to)
+    internal void CalculateNewFloorCeiling(int from, int to)
     {
         int* portalFromClamped = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalFromClamped);
         int* portalToClamped = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalToClamped);
@@ -1136,7 +1149,7 @@ internal unsafe abstract partial class PortalRenderer
         return statusY;
     }
 
-    private Span<ushort> DetermineMaxHorizontalRenderingDistance(RenderablePortalWall renderableWall, uint* wallStartPtr, uint* wallEndPtr, bool usePrimaryTempBuckets)
+    internal Span<ushort> DetermineMaxHorizontalRenderingDistance(RenderablePortalWall renderableWall, uint* wallStartPtr, uint* wallEndPtr, bool usePrimaryTempBuckets)
     {
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
@@ -1164,13 +1177,9 @@ internal unsafe abstract partial class PortalRenderer
         return repeatedCount;
     }
 
-    protected abstract ushort* CalculateTransparentWall(
-        ReadOnlySpan<RenderableSector> sectors,
-        RenderWindowWallSnapshot renderableWall);
-
     #region Pre Calculate
 
-    private void PrecalculateBasicWallDistance(RenderablePortalWall renderableWall)
+    internal void PrecalculateBasicWallDistance(RenderablePortalWall renderableWall)
     {
         Debug.Assert(renderableWall.Wall.MiddleTexture != null);
 
@@ -1179,7 +1188,7 @@ internal unsafe abstract partial class PortalRenderer
         CalculateTextureDistanceAndXPosition(renderableWall, renderableWall.Wall.MiddleTexture!);
     }
 
-    private static (int Height, float ScaledTextureHeight) CalculateScale(
+    internal static (int Height, float ScaledTextureHeight) CalculateScale(
         RenderableSector sector,
         GameTextureInfo wallTexture)
     {
@@ -1204,7 +1213,7 @@ internal unsafe abstract partial class PortalRenderer
 
     #region Calculation Helpers
 
-    private (bool RenderLower, bool RenderUpper, bool IsBasicWall) CalculateCanRenderPortalWall(ReadOnlySpan<RenderableSector> sectors, RenderableWall wall)
+    internal (bool RenderLower, bool RenderUpper, bool IsBasicWall) CalculateCanRenderPortalWall(ReadOnlySpan<RenderableSector> sectors, RenderableWall wall)
     {
         ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
         Debug.Assert(wall.Neighbor != null);
@@ -1250,7 +1259,7 @@ internal unsafe abstract partial class PortalRenderer
         }
     }
 
-    protected static (float SectorHeight, float CeilingOffset, float FloorOffset) CalculatePortalOffsets(ReadOnlySpan<RenderableSector> sectors, RenderableWall wall)
+    internal static (float SectorHeight, float CeilingOffset, float FloorOffset) CalculatePortalOffsets(ReadOnlySpan<RenderableSector> sectors, RenderableWall wall)
     {
         Debug.Assert(wall.Neighbor != null);
 
@@ -1261,5 +1270,4 @@ internal unsafe abstract partial class PortalRenderer
     }
 
     #endregion
-
 }

@@ -68,7 +68,7 @@ internal unsafe sealed class DoomRenderer : PortalRenderer
         float wallEndY = yPlaneInfo.WallEndY;
         float floorDistIncr = yPlaneInfo.FloorDistIncr;
 
-        (float sectorHeight, float ceilOffset, float floorOffset) = CalculatePortalOffsets(sectors, renderableWall.Wall);
+        (float sectorHeight, float ceilOffset, float floorOffset) = WallPass.CalculatePortalOffsets(sectors, renderableWall.Wall);
         float oneOverSectorHeight = 1f / sectorHeight;
 
         // Texture Calculations

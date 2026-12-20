@@ -6,7 +6,7 @@ using SoftwareRendererModels.RenderState;
 
 namespace RenderingEngine.Engine.Renderer;
 
-internal unsafe partial class PortalRenderer : IFrameRenderer
+internal unsafe abstract partial class PortalRenderer : IFrameRenderer
 {
     protected readonly int PixelWidth;
     protected readonly int PixelHeight;
@@ -25,6 +25,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
 
     private readonly (WallHelper A, WallHelper B) _wallHelper;
     private readonly SpriteHelper _spriteHelper;
+    private readonly WallPass _walls;
 
     // AI Assisted: single frame counter shared by both WallHelper instances so per-wall memoization
     // (RenderableWall.CacheFrame) stays meaningful regardless of which thread touched a wall last.
@@ -62,6 +63,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
 
         MemoryPool = AlignedMemoryPool.GeneratePool(width, (int)MemoryPoolBucket.Buffer + height + 1);
         Buffer = MemoryPool.GetBucketPtr(MemoryPoolBucket.Buffer);
+        _walls = new WallPass(width, MemoryPool, Context);
 
         SpriteCacheMemoryPool = DynamicAlignedMemoryPool.GeneratePool(width, (int)SpriteCachePoolBucket.RenderStatus + 1);
 
@@ -231,7 +233,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
                 _sectorRenderQueue.Add(neighborToRender);
             }
 
-            if (NewDepth() == RenderColumnStatus.FinishedRendering)
+            if (_walls.NewDepth() == RenderColumnStatus.FinishedRendering)
             {
                 break;
             }
@@ -556,7 +558,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
             pool = [];
         }
 
-        CalculateNewFloorCeiling(sectorFromX, sectorToX);
+        _walls.CalculateNewFloorCeiling(sectorFromX, sectorToX);
 
         return pool;
     }
@@ -676,7 +678,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
 
             if (sloped || wall.IsPortal)
             {
-                (float sectorHeight, float ceilOffset, float floorOffset) = CalculatePortalOffsets(sectors, wall);
+                (float sectorHeight, float ceilOffset, float floorOffset) = WallPass.CalculatePortalOffsets(sectors, wall);
 
                 float pixelsPerHeight = (wallEndY - wallStartY) / sectorHeight;
 
@@ -703,7 +705,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
             wallStartClamped[x] = upperWallIsSkybox ? wallEndYClampedInt : wallStartYClampedInt;
             wallEndClamped[x] = wallEndYClampedInt;
 
-            status |= RecalculateRenderWindow(x, true, renderStatus, ceilingStart, floorEnd, wallStartClamped, wallEndClamped);
+            status |= WallPass.RecalculateRenderWindow(x, true, renderStatus, ceilingStart, floorEnd, wallStartClamped, wallEndClamped);
 
             wallStartY += ceilDistIncr;
             wallEndY += floorDistIncr;

@@ -7,6 +7,10 @@ namespace RenderingEngine.Engine.Renderer;
 
 internal unsafe partial class PortalRenderer
 {
+    protected abstract ushort* CalculateTransparentWall(
+        ReadOnlySpan<RenderableSector> sectors,
+        RenderWindowWallSnapshot renderableWall);
+
     private void DrawWallShared(
         RenderablePortalWall renderableWall,
         GameTextureInfo textureInfo,
@@ -84,12 +88,12 @@ internal unsafe partial class PortalRenderer
 
         if (textureInfo.RenderingOptions.IsSkybox)
         {
-            CalculateDistance(renderableWall);
+            _walls.CalculateDistance(renderableWall);
             return DrawBasicSkyboxWall(player, renderableWall, usePrimaryTempBuckets);
         }
 
         // Precalculate render window and texture positions
-        PrecalculateBasicWallDistance(renderableWall);
+        _walls.PrecalculateBasicWallDistance(renderableWall);
 
         ref RenderColumnStatus statusRef = ref MemoryPool.GetBucketRef<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
         int wallFromX = renderableWall.XLeft;
@@ -145,16 +149,16 @@ internal unsafe partial class PortalRenderer
         RenderablePortalWall renderableWall,
         bool usePrimaryTempBuckets)
     {
-        (bool renderLower, bool renderUpper, bool basicWall) = CalculateCanRenderPortalWall(sectors, renderableWall.Wall);
+        (bool renderLower, bool renderUpper, bool basicWall) = _walls.CalculateCanRenderPortalWall(sectors, renderableWall.Wall);
 
-        CalculateWallClamp(renderableWall);
-        CalculatePortalClamp(renderableWall);
+        _walls.CalculateWallClamp(renderableWall);
+        _walls.CalculatePortalClamp(renderableWall);
 
         // ceiling and floor of the sector are the same
         // so no wall is drawn
         if (!renderLower && !renderUpper)
         {
-            CalculateDistance(renderableWall);
+            _walls.CalculateDistance(renderableWall);
             return true;
         }
 
@@ -166,13 +170,13 @@ internal unsafe partial class PortalRenderer
 
             if (lowerTexture.RenderingOptions.IsSkybox)
             {
-                CalculateDistance(renderableWall);
+                _walls.CalculateDistance(renderableWall);
                 DrawLowerSkyboxPortalWall(player, renderableWall, usePrimaryTempBuckets);
             }
             else
             {
-                CalculateLowerTextureYIncrement(renderableWall, lowerTexture, sectors);
-                CalculateTextureDistanceAndXPosition(renderableWall, lowerTexture);
+                _walls.CalculateLowerTextureYIncrement(renderableWall, lowerTexture, sectors);
+                _walls.CalculateTextureDistanceAndXPosition(renderableWall, lowerTexture);
                 DrawLowerPortalWall(renderableWall, usePrimaryTempBuckets);
             }
         }
@@ -183,20 +187,20 @@ internal unsafe partial class PortalRenderer
 
             if (upperTexture.RenderingOptions.IsSkybox)
             {
-                if (!renderLower) { CalculateDistance(renderableWall); }
+                if (!renderLower) { _walls.CalculateDistance(renderableWall); }
                 DrawUpperSkyboxPortalWall(player, renderableWall, usePrimaryTempBuckets);
             }
             else
             {
-                CalculateUpperTextureYIncrement(renderableWall, upperTexture);
+                _walls.CalculateUpperTextureYIncrement(renderableWall, upperTexture);
 
                 if (renderLower)
                 {
-                    CalculateTextureXPositionFromDistance(renderableWall, upperTexture);
+                    _walls.CalculateTextureXPositionFromDistance(renderableWall, upperTexture);
                 }
                 else
                 {
-                    CalculateTextureDistanceAndXPosition(renderableWall, upperTexture);
+                    _walls.CalculateTextureDistanceAndXPosition(renderableWall, upperTexture);
                 }
 
                 DrawUpperPortalWall(renderableWall, usePrimaryTempBuckets);
@@ -247,7 +251,7 @@ internal unsafe partial class PortalRenderer
         uint* wallStartClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.WallStartClamped);
         uint* wallEndClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalFromClamped);
 
-        Span<ushort> repeatedCount = DetermineMaxHorizontalRenderingDistance(renderableWall, wallStartClamped, wallEndClamped, usePrimaryTempBuckets);
+        Span<ushort> repeatedCount = _walls.DetermineMaxHorizontalRenderingDistance(renderableWall, wallStartClamped, wallEndClamped, usePrimaryTempBuckets);
 
         DrawWallShared(renderableWall, upperTexture, repeatedCount, wall.Shade, wallStartClamped, wallEndClamped);
     }
@@ -264,7 +268,7 @@ internal unsafe partial class PortalRenderer
         uint* wallStartClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalToClamped);
         uint* wallEndClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.WallEndClamped);
 
-        Span<ushort> repeatedCount = DetermineMaxHorizontalRenderingDistance(renderableWall, wallStartClamped, wallEndClamped, usePrimaryTempBuckets);
+        Span<ushort> repeatedCount = _walls.DetermineMaxHorizontalRenderingDistance(renderableWall, wallStartClamped, wallEndClamped, usePrimaryTempBuckets);
 
         DrawWallShared(renderableWall, lowerTexture, repeatedCount, wall.LowerShade, wallStartClamped, wallEndClamped);
     }
