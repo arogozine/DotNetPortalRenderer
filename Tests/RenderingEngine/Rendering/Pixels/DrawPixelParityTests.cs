@@ -12,7 +12,7 @@ public unsafe class DrawPixelParityTests
     // --- Draw ---
 
     [Fact]
-    public unsafe void Draw_OpaquePixel_SimpleAndTransparentProduceSameResult()
+    public void Draw_OpaquePixel_SimpleAndTransparentProduceSameResult()
     {
         uint[] simpleSurface = [BGRA.White.Value];
         uint[] transparentSurface = [BGRA.White.Value];
@@ -29,7 +29,7 @@ public unsafe class DrawPixelParityTests
     // --- Vector256 (no mask) ---
 
     [Fact]
-    public unsafe void DrawLine_Vector256_OpaquePixels_SimpleAndTransparentProduceSameResult()
+    public void DrawLine_Vector256_OpaquePixels_SimpleAndTransparentProduceSameResult()
     {
         int count = Vector256<uint>.Count;
         uint[] simpleSurface = new uint[count];
@@ -51,7 +51,7 @@ public unsafe class DrawPixelParityTests
     // --- Vector128 (no mask) ---
 
     [Fact]
-    public unsafe void DrawLine_Vector128_OpaquePixels_SimpleAndTransparentProduceSameResult()
+    public void DrawLine_Vector128_OpaquePixels_SimpleAndTransparentProduceSameResult()
     {
         uint[] simpleSurface = new uint[Vector128<uint>.Count];
         uint[] transparentSurface = new uint[Vector128<uint>.Count];
@@ -72,7 +72,7 @@ public unsafe class DrawPixelParityTests
     // --- Vector<uint> (no mask) ---
 
     [Fact]
-    public unsafe void DrawLine_Vector_OpaquePixels_SimpleAndTransparentProduceSameResult()
+    public void DrawLine_Vector_OpaquePixels_SimpleAndTransparentProduceSameResult()
     {
         int count = Vector<uint>.Count;
         uint[] simpleSurface = new uint[count];
@@ -93,7 +93,7 @@ public unsafe class DrawPixelParityTests
     // --- Vector256 with mask ---
 
     [Fact]
-    public unsafe void DrawLine_Vector256_WithMask_OpaquePixels_SimpleAndTransparentProduceSameResult()
+    public void DrawLine_Vector256_WithMask_OpaquePixels_SimpleAndTransparentProduceSameResult()
     {
         int count = Vector256<uint>.Count;
         uint[] simpleSurface = new uint[count];
@@ -116,7 +116,7 @@ public unsafe class DrawPixelParityTests
     // --- Vector128 with mask ---
 
     [Fact]
-    public unsafe void DrawLine_Vector128_WithMask_OpaquePixels_SimpleAndTransparentProduceSameResult()
+    public void DrawLine_Vector128_WithMask_OpaquePixels_SimpleAndTransparentProduceSameResult()
     {
         uint[] simpleSurface = new uint[Vector128<uint>.Count];
         uint[] transparentSurface = new uint[Vector128<uint>.Count];
@@ -138,7 +138,7 @@ public unsafe class DrawPixelParityTests
     // --- Vector<uint> with mask ---
 
     [Fact]
-    public unsafe void DrawLine_VectorWithMask_OpaquePixels_SimpleAndTransparentProduceSameResult()
+    public void DrawLine_VectorWithMask_OpaquePixels_SimpleAndTransparentProduceSameResult()
     {
         int count = Vector<uint>.Count;
         uint[] simpleSurface = new uint[count];

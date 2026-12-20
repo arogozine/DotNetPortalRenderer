@@ -1,3 +1,4 @@
+using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
@@ -19,18 +20,6 @@ public unsafe class ParallelRenderTests
 
     private static readonly BGRA Cyan = new(255, 255, 0);
     private static readonly BGRA Orange = new(0, 128, 255);
-
-    private static TextureInfoBuilder Solid(BGRA color) => new()
-    {
-        Texture = new DoomTexture("solid", 64, 64, Enumerable.Repeat(color, 64 * 64).ToArray()),
-        XOffset = 0,
-        YOffset = 0,
-        Alpha = 1f,
-        XScale = null,
-        YScale = null,
-        Palette = 0,
-        RenderingOptions = TextureRenderingOptions.None
-    };
 
     private static LineBuilder Wall(int id, Vector2 a, Vector2 b, BGRA color, int? neighbor = null) => new()
     {
@@ -140,12 +129,6 @@ public unsafe class ParallelRenderTests
         walls[0] = backWall;
 
         Assert.Equal(expected, new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray());
-    }
-
-    private static bool Is(uint pixel, BGRA color)
-    {
-        var p = new BGRA(pixel);
-        return Math.Abs(p.R - color.R) < 8 && Math.Abs(p.G - color.G) < 8 && Math.Abs(p.B - color.B) < 8;
     }
 
     [Fact]

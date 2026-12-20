@@ -1,4 +1,5 @@
-﻿using SoftwareRendererModels.FixedState;
+﻿using static Tests.RenderingEngine.Rendering.Mirrors.MirrorTestFactory;
+using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine;
@@ -15,68 +16,10 @@ public class MirroredSectorTableTests
 {
     private const int MirrorWallIndex = 0;
 
-    private static LineDefinition CreateLine(int id, Vector2 a, Vector2 b, int? sectorTo = null, bool mirror = false) => new()
-    {
-        Id = id,
-        PointA = new LineVector(id * 2, a),
-        PointB = new LineVector((id * 2) + 1, b),
-        SectorTo = sectorTo,
-        UpperTexture = null,
-        MiddleTexture = null,
-        LowerTexture = null,
-        UpperShade = 0,
-        LowerShade = 0,
-        IsMirror = mirror
-    };
-
-    private static SectorDefinition CreateMapSector(int id, params LineDefinition[] lines)
-    {
-        var sector = new SectorDefinition
-        {
-            Id = id,
-            Settings = MapSectorSettings.None,
-            Floor = 0,
-            Ceiling = 128,
-            FloorTexture = null!,
-            CeilingTexture = null!,
-            FloorShade = 0,
-            CeilingShade = 0
-        };
-
-        sector.Walls.AddRange(lines);
-        return sector;
-    }
-
-    /// <summary>
-    /// A room whose first wall (x = 10) is a mirror that looks back into the room, with a doorway into a second room at x = 0
-    /// </summary>
-    private static MirroredSectorTable CreateTable()
-    {
-        RenderableSector room = GameRenderStateLoader.ParseMapSector(CreateMapSector(0,
-            CreateLine(0, new Vector2(10, 0), new Vector2(10, 5), sectorTo: 0, mirror: true),
-            CreateLine(1, new Vector2(10, 5), new Vector2(0, 5)),
-            CreateLine(2, new Vector2(0, 5), new Vector2(0, 0), sectorTo: 1),
-            CreateLine(3, new Vector2(0, 0), new Vector2(10, 0))));
-
-        RenderableSector next = GameRenderStateLoader.ParseMapSector(CreateMapSector(1,
-            CreateLine(4, new Vector2(0, 5), new Vector2(-5, 5)),
-            CreateLine(5, new Vector2(-5, 5), new Vector2(-5, 0)),
-            CreateLine(6, new Vector2(-5, 0), new Vector2(0, 0)),
-            CreateLine(7, new Vector2(0, 0), new Vector2(0, 5), sectorTo: 0)));
-
-        return new MirroredSectorTable([room, next], new WallFrameBuffer(), capacity: 16);
-    }
-
-    private static void AssertClose(Vector2 expected, Vector2 actual)
-    {
-        Assert.Equal(expected.X, actual.X, 0.001f);
-        Assert.Equal(expected.Y, actual.Y, 0.001f);
-    }
-
     [Fact]
     public void RealPortal_LeadsToTheRealNeighbor()
     {
-        MirroredSectorTable table = CreateTable();
+        MirroredSectorTable table = CreateRoomPairTable();
 
         RenderableSector? neighbor = table.EnterNeighbor(table.Table[0].Walls[2]);
 
@@ -87,7 +30,7 @@ public class MirroredSectorTableTests
     [Fact]
     public void Mirror_LeadsToACopyWithItsOwnIdAndTheRealSectorRemembered()
     {
-        MirroredSectorTable table = CreateTable();
+        MirroredSectorTable table = CreateRoomPairTable();
 
         RenderableSector copy = table.EnterNeighbor(table.Table[0].Walls[MirrorWallIndex])!;
 
@@ -101,7 +44,7 @@ public class MirroredSectorTableTests
     [Fact]
     public void Copy_WallsAreReflectedAndWindingRestored()
     {
-        MirroredSectorTable table = CreateTable();
+        MirroredSectorTable table = CreateRoomPairTable();
         RenderableSector room = table.Table[0];
 
         RenderableSector copy = table.EnterNeighbor(room.Walls[MirrorWallIndex])!;
@@ -120,7 +63,7 @@ public class MirroredSectorTableTests
     [Fact]
     public void Copy_DoesNotChangeTheRealSector()
     {
-        MirroredSectorTable table = CreateTable();
+        MirroredSectorTable table = CreateRoomPairTable();
         RenderableSector room = table.Table[0];
         Vector2 before = room.Walls[2].PointA;
 
@@ -133,7 +76,7 @@ public class MirroredSectorTableTests
     [Fact]
     public void Copy_PortalsLeadToCopiesOfTheNeighborsInTheSameView()
     {
-        MirroredSectorTable table = CreateTable();
+        MirroredSectorTable table = CreateRoomPairTable();
         RenderableSector copy = table.EnterNeighbor(table.Table[0].Walls[MirrorWallIndex])!;
 
         int neighborId = copy.Walls[2].Neighbor!.Value;
@@ -150,7 +93,7 @@ public class MirroredSectorTableTests
     [Fact]
     public void SameMirrorTwice_ReturnsTheSameCopy()
     {
-        MirroredSectorTable table = CreateTable();
+        MirroredSectorTable table = CreateRoomPairTable();
 
         RenderableSector first = table.EnterNeighbor(table.Table[0].Walls[MirrorWallIndex])!;
         RenderableSector second = table.EnterNeighbor(table.Table[0].Walls[MirrorWallIndex])!;
@@ -161,7 +104,7 @@ public class MirroredSectorTableTests
     [Fact]
     public void BeginFrame_KeepsTheCopies()
     {
-        MirroredSectorTable table = CreateTable();
+        MirroredSectorTable table = CreateRoomPairTable();
         RenderableSector first = table.EnterNeighbor(table.Table[0].Walls[MirrorWallIndex])!;
 
         table.BeginFrame();
@@ -173,7 +116,7 @@ public class MirroredSectorTableTests
     [Fact]
     public void MirrorInMirror_SecondReflectionRestoresWindingAndPlace()
     {
-        MirroredSectorTable table = CreateTable();
+        MirroredSectorTable table = CreateRoomPairTable();
         RenderableSector room = table.Table[0];
         RenderableSector first = table.EnterNeighbor(room.Walls[MirrorWallIndex])!;
 
@@ -249,7 +192,7 @@ public class MirroredSectorTableTests
     [Fact]
     public void Copy_FloorAndCeilingTexturesMapBackToTheRealSector()
     {
-        MirroredSectorTable table = CreateTable();
+        MirroredSectorTable table = CreateRoomPairTable();
         RenderableSector room = table.Table[0];
 
         RenderableSector copy = table.EnterNeighbor(room.Walls[MirrorWallIndex])!;
@@ -262,7 +205,7 @@ public class MirroredSectorTableTests
     [Fact]
     public void CreateMirroredCopy_MovesBasicSpriteIntoTheView()
     {
-        MirroredSectorTable table = CreateTable();
+        MirroredSectorTable table = CreateRoomPairTable();
         _ = table.EnterNeighbor(table.Table[0].Walls[MirrorWallIndex]);
         MirrorView view = table.FrameViews[0];
 

@@ -6,9 +6,16 @@ using RenderingEngine.Rendering.Memory;
 namespace Tests.RenderingEngine.Rendering.Walls;
 
 // AI Assisted
-public class WallBunchFuzzTests(ITestOutputHelper output)
+public class WallBunchFuzzTests
 {
     private const int Width = WallTestFactory.Width;
+
+    private readonly ITestOutputHelper _output;
+
+    public WallBunchFuzzTests(ITestOutputHelper output)
+    {
+        _output = output;
+    }
 
     private static float Cross(Vector2 a, Vector2 b) => (a.X * b.Y) - (a.Y * b.X);
 
@@ -146,8 +153,8 @@ public class WallBunchFuzzTests(ITestOutputHelper output)
             }
         }
 
-        output.WriteLine($"trials={trials} violating={violatingTrials} inputOrderDependentOutput={orderDependent}");
-        output.WriteLine(firstViolation ?? "none");
+        _output.WriteLine($"trials={trials} violating={violatingTrials} inputOrderDependentOutput={orderDependent}");
+        _output.WriteLine(firstViolation ?? "none");
         Assert.Equal(0, violatingTrials);
     }
 }

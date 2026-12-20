@@ -1,4 +1,3 @@
-﻿using System.Diagnostics;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 using RenderingEngine.Geometry;
@@ -20,7 +19,6 @@ public class MathFormulaUnitTests
 
         Assert.Equal((sectorHeight, ceilingOffset, floorOffset), offsets);
     }
-
 
     [Fact]
     public void ClampAngle_ClampedAngleProducesSameSinCosAsOriginal()
@@ -51,7 +49,6 @@ public class MathFormulaUnitTests
             int expected = (int)iF;
             int fast = float.ConvertToIntegerNative<int>(iF);
 
-            Debug.WriteLine($"For {iF}: {expected} vs {fast}");
             Assert.Equal(expected, fast);
         }
     }
@@ -68,7 +65,6 @@ public class MathFormulaUnitTests
         for (int i = 0; i < 4096; i++)
         {
             uint n = (uint)r.Next(0, short.MaxValue);
-            // 30065, 28315
 
             uint mod = n % d;
             uint mod2 = FastMod(c, n, d);
@@ -78,54 +74,7 @@ public class MathFormulaUnitTests
             Assert.Equal(mod, mod2);
             Assert.Equal(mod, mod3);
             Assert.Equal(mod, mod4);
-
-            /*
-            ulong recip = (1UL << 32) / d;
-            ulong q = (recip * (ulong)n) >> 32;
-            ulong mod5 = n - d * q;
-            Assert.Equal(mod, mod5);
-            */
         }
-
-        static ulong GetFastModC(uint divisor)
-        {
-            return 1UL + ulong.MaxValue / divisor;
-        }
-
-        static uint FastMod(ulong c, uint n, uint d)
-        {
-            ulong lowbits = c * n;
-            return (uint)(((UInt128)lowbits * d) >> 64);
-        }
-
-        static uint FastMod2(ulong c, uint n, uint d)
-        {
-            ulong lowbits = c * n;
-            return (uint)Math.BigMul((ulong)lowbits, (ulong)d, out _);
-        }
-
-        static uint FastMod3(ulong c, uint n, uint d)
-        {
-            ulong lowbits = c * n;
-            return (uint)Bmi2.X64.MultiplyNoFlags(lowbits, d);
-        }
-
-        /*
-         
-    [Benchmark]
-    public void TweakedMod()
-    {
-        uint texMask = 7u;
-        uint recip = (1 << 16) / texMask + 1;
-
-        for (int i = 0; i < _data.Length; i++)
-        {
-            uint raw = _data[i];
-
-            _data[i] = raw - texMask * ((recip * raw) >> 16);
-        }
-    }
-        */
     }
 
     [Fact]
@@ -150,28 +99,44 @@ public class MathFormulaUnitTests
             for (int j = 0; j < Vector256<ulong>.Count; j++, mI++)
             {
                 uint mod = modV[mI];
-                uint mod2 = FastMod(vA[j], 7u);
+                uint mod2 = FastModLowbits(vA[j], 7u);
                 Assert.Equal(mod, mod2);
             }
 
             for (int j = 0; j < Vector256<ulong>.Count; j++, mI++)
             {
                 uint mod = modV[mI];
-                uint mod2 = FastMod(vB[j], 7u);
+                uint mod2 = FastModLowbits(vB[j], 7u);
                 Assert.Equal(mod, mod2);
             }
-
         }
+    }
 
-        static ulong GetFastModC(uint divisor)
-        {
-            return 1UL + ulong.MaxValue / divisor;
-        }
+    private static ulong GetFastModC(uint divisor)
+    {
+        return 1UL + ulong.MaxValue / divisor;
+    }
 
-        static uint FastMod(ulong lowbits, uint d)
-        {
-            return (uint)Bmi2.X64.MultiplyNoFlags(lowbits, d);
+    private static uint FastMod(ulong c, uint n, uint d)
+    {
+        ulong lowbits = c * n;
+        return (uint)(((UInt128)lowbits * d) >> 64);
+    }
 
-        }
+    private static uint FastMod2(ulong c, uint n, uint d)
+    {
+        ulong lowbits = c * n;
+        return (uint)Math.BigMul((ulong)lowbits, (ulong)d, out _);
+    }
+
+    private static uint FastMod3(ulong c, uint n, uint d)
+    {
+        ulong lowbits = c * n;
+        return (uint)Bmi2.X64.MultiplyNoFlags(lowbits, d);
+    }
+
+    private static uint FastModLowbits(ulong lowbits, uint d)
+    {
+        return (uint)Bmi2.X64.MultiplyNoFlags(lowbits, d);
     }
 }

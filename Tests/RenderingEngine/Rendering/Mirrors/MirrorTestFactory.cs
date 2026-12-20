@@ -1,5 +1,8 @@
-﻿using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.FixedState;
 using System.Numerics;
+using RenderingEngine.Loading;
+using RenderingEngine.Rendering.Memory;
+using RenderingEngine.Rendering.Mirrors;
 
 namespace Tests.RenderingEngine.Rendering.Mirrors;
 
@@ -60,5 +63,20 @@ internal static class MirrorTestFactory
             CreateLine(7, new Vector2(0, 0), new Vector2(0, 5), sectorTo: 0));
 
         return (room, next);
+    }
+
+    public static MirroredSectorTable CreateRoomPairTable(MapSectorSettings settings = MapSectorSettings.None, float? floorSlope = null, WallFrameBuffer? walls = null, int capacity = 16)
+    {
+        (SectorDefinition room, SectorDefinition next) = CreateRoomPair(settings, floorSlope);
+
+        return new MirroredSectorTable(
+            [GameRenderStateLoader.ParseMapSector(room), GameRenderStateLoader.ParseMapSector(next)],
+            walls ?? new WallFrameBuffer(), capacity);
+    }
+
+    public static void AssertClose(Vector2 expected, Vector2 actual)
+    {
+        Assert.Equal(expected.X, actual.X, 0.001f);
+        Assert.Equal(expected.Y, actual.Y, 0.001f);
     }
 }

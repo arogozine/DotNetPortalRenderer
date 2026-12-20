@@ -10,7 +10,7 @@ public unsafe class DrawSimplePixelTests
     // --- Draw ---
 
     [Fact]
-    public unsafe void Draw_WritesPixelToSurface()
+    public void Draw_WritesPixelToSurface()
     {
         uint[] surface = [BGRA.Black.Value];
         fixed (uint* ptr = surface)
@@ -19,7 +19,7 @@ public unsafe class DrawSimplePixelTests
     }
 
     [Fact]
-    public unsafe void Draw_DoesNotWriteAdjacentPixels()
+    public void Draw_DoesNotWriteAdjacentPixels()
     {
         uint[] surface = [BGRA.Red.Value, BGRA.Green.Value, BGRA.Blue.Value];
         fixed (uint* ptr = surface)
@@ -32,7 +32,7 @@ public unsafe class DrawSimplePixelTests
     // --- Vector256 (no mask) ---
 
     [Fact]
-    public unsafe void DrawLine_Vector256_WritesAllPixels()
+    public void DrawLine_Vector256_WritesAllPixels()
     {
         int count = Vector256<uint>.Count;
         uint[] surface = new uint[count];
@@ -49,7 +49,7 @@ public unsafe class DrawSimplePixelTests
     // --- Vector128 (no mask) ---
 
     [Fact]
-    public unsafe void DrawLine_Vector128_WritesAllPixels()
+    public void DrawLine_Vector128_WritesAllPixels()
     {
         uint[] surface = new uint[Vector128<uint>.Count];
         Array.Fill(surface, BGRA.Black.Value);
@@ -67,7 +67,7 @@ public unsafe class DrawSimplePixelTests
     // --- Vector<uint> (no mask) ---
 
     [Fact]
-    public unsafe void DrawLine_Vector_WritesAllPixels()
+    public void DrawLine_Vector_WritesAllPixels()
     {
         int count = Vector<uint>.Count;
         uint[] surface = new uint[count];
@@ -86,7 +86,7 @@ public unsafe class DrawSimplePixelTests
     // --- Vector256 with mask ---
 
     [Fact]
-    public unsafe void DrawLine_Vector256_WithAllZeroMask_WritesNothing()
+    public void DrawLine_Vector256_WithAllZeroMask_WritesNothing()
     {
         int count = Vector256<uint>.Count;
         uint[] surface = new uint[count];
@@ -100,7 +100,7 @@ public unsafe class DrawSimplePixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector256_WithAllOnesMask_WritesAll()
+    public void DrawLine_Vector256_WithAllOnesMask_WritesAll()
     {
         int count = Vector256<uint>.Count;
         uint[] surface = new uint[count];
@@ -114,7 +114,7 @@ public unsafe class DrawSimplePixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector256_WithAlternatingMask_WritesOnlyMaskedLanes()
+    public void DrawLine_Vector256_WithAlternatingMask_WritesOnlyMaskedLanes()
     {
         int count = Vector256<uint>.Count;
         uint[] surface = new uint[count];
@@ -136,7 +136,7 @@ public unsafe class DrawSimplePixelTests
     // --- Vector128 with mask ---
 
     [Fact]
-    public unsafe void DrawLine_Vector128_WithAllZeroMask_WritesNothing()
+    public void DrawLine_Vector128_WithAllZeroMask_WritesNothing()
     {
         uint[] surface = new uint[Vector128<uint>.Count];
         Array.Fill(surface, BGRA.White.Value);
@@ -149,7 +149,7 @@ public unsafe class DrawSimplePixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector128_WithAllOnesMask_WritesAll()
+    public void DrawLine_Vector128_WithAllOnesMask_WritesAll()
     {
         uint[] surface = new uint[Vector128<uint>.Count];
         Array.Fill(surface, BGRA.Black.Value);
@@ -165,7 +165,7 @@ public unsafe class DrawSimplePixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector128_WithAlternatingMask_WritesOnlyMaskedLanes()
+    public void DrawLine_Vector128_WithAlternatingMask_WritesOnlyMaskedLanes()
     {
         uint[] surface = new uint[Vector128<uint>.Count];
         Array.Fill(surface, BGRA.White.Value);
@@ -183,7 +183,7 @@ public unsafe class DrawSimplePixelTests
     // --- Vector<uint> with mask ---
 
     [Fact]
-    public unsafe void DrawLine_VectorWithAllZeroMask_WritesNothing()
+    public void DrawLine_VectorWithAllZeroMask_WritesNothing()
     {
         int count = Vector<uint>.Count;
         uint[] surface = new uint[count];
@@ -197,7 +197,7 @@ public unsafe class DrawSimplePixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_VectorWithAllOnesMask_WritesAll()
+    public void DrawLine_VectorWithAllOnesMask_WritesAll()
     {
         int count = Vector<uint>.Count;
         uint[] surface = new uint[count];
@@ -211,7 +211,7 @@ public unsafe class DrawSimplePixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_VectorWithAlternatingMask_WritesOnlyMaskedLanes()
+    public void DrawLine_VectorWithAlternatingMask_WritesOnlyMaskedLanes()
     {
         int count = Vector<uint>.Count;
         uint[] surface = new uint[count];

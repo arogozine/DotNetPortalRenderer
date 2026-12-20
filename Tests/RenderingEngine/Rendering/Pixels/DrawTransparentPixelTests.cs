@@ -10,7 +10,7 @@ public unsafe class DrawTransparentPixelTests
     // --- Draw ---
 
     [Fact]
-    public unsafe void Draw_TransparentPixel_LeaveSurfaceUnchanged()
+    public void Draw_TransparentPixel_LeaveSurfaceUnchanged()
     {
         uint[] surface = [BGRA.White.Value];
         fixed (uint* ptr = surface)
@@ -19,7 +19,7 @@ public unsafe class DrawTransparentPixelTests
     }
 
     [Fact]
-    public unsafe void Draw_OpaquePixel_WritesPixel()
+    public void Draw_OpaquePixel_WritesPixel()
     {
         uint[] surface = [BGRA.Black.Value];
         fixed (uint* ptr = surface)
@@ -28,7 +28,7 @@ public unsafe class DrawTransparentPixelTests
     }
 
     [Fact]
-    public unsafe void Draw_DoesNotWriteAdjacentPixels()
+    public void Draw_DoesNotWriteAdjacentPixels()
     {
         uint[] surface = [BGRA.Red.Value, BGRA.White.Value, BGRA.Blue.Value];
         fixed (uint* ptr = surface)
@@ -41,7 +41,7 @@ public unsafe class DrawTransparentPixelTests
     // --- Vector256 (no mask) ---
 
     [Fact]
-    public unsafe void DrawLine_Vector256_AllTransparent_WritesNothing()
+    public void DrawLine_Vector256_AllTransparent_WritesNothing()
     {
         int count = Vector256<uint>.Count;
         uint[] surface = new uint[count];
@@ -55,7 +55,7 @@ public unsafe class DrawTransparentPixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector256_AllOpaque_WritesAll()
+    public void DrawLine_Vector256_AllOpaque_WritesAll()
     {
         int count = Vector256<uint>.Count;
         uint[] surface = new uint[count];
@@ -69,7 +69,7 @@ public unsafe class DrawTransparentPixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector256_TransparentLanesNotWritten()
+    public void DrawLine_Vector256_TransparentLanesNotWritten()
     {
         int count = Vector256<uint>.Count;
         uint[] surface = new uint[count];
@@ -92,7 +92,7 @@ public unsafe class DrawTransparentPixelTests
     // --- Vector128 (no mask) ---
 
     [Fact]
-    public unsafe void DrawLine_Vector128_AllTransparent_WritesNothing()
+    public void DrawLine_Vector128_AllTransparent_WritesNothing()
     {
         uint[] surface = new uint[Vector128<uint>.Count];
         Array.Fill(surface, BGRA.White.Value);
@@ -105,7 +105,7 @@ public unsafe class DrawTransparentPixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector128_AllOpaque_WritesAll()
+    public void DrawLine_Vector128_AllOpaque_WritesAll()
     {
         uint[] surface = new uint[Vector128<uint>.Count];
         Array.Fill(surface, BGRA.Black.Value);
@@ -121,7 +121,7 @@ public unsafe class DrawTransparentPixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector128_TransparentLanesNotWritten()
+    public void DrawLine_Vector128_TransparentLanesNotWritten()
     {
         uint[] surface = new uint[Vector128<uint>.Count];
         Array.Fill(surface, BGRA.White.Value);
@@ -139,7 +139,7 @@ public unsafe class DrawTransparentPixelTests
     // --- Vector<uint> (no mask) ---
 
     [Fact]
-    public unsafe void DrawLine_Vector_AllTransparent_WritesNothing()
+    public void DrawLine_Vector_AllTransparent_WritesNothing()
     {
         int count = Vector<uint>.Count;
         uint[] surface = new uint[count];
@@ -153,7 +153,7 @@ public unsafe class DrawTransparentPixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector_AllOpaque_WritesAll()
+    public void DrawLine_Vector_AllOpaque_WritesAll()
     {
         int count = Vector<uint>.Count;
         uint[] surface = new uint[count];
@@ -167,7 +167,7 @@ public unsafe class DrawTransparentPixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector_TransparentLanesNotWritten()
+    public void DrawLine_Vector_TransparentLanesNotWritten()
     {
         int count = Vector<uint>.Count;
         uint[] surface = new uint[count];
@@ -191,7 +191,7 @@ public unsafe class DrawTransparentPixelTests
     // --- Vector256 with mask ---
 
     [Fact]
-    public unsafe void DrawLine_Vector256_WithMask_TransparentPixelNotWrittenEvenIfMaskEnabled()
+    public void DrawLine_Vector256_WithMask_TransparentPixelNotWrittenEvenIfMaskEnabled()
     {
         int count = Vector256<uint>.Count;
         uint[] surface = new uint[count];
@@ -205,7 +205,7 @@ public unsafe class DrawTransparentPixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector256_WithMask_OpaquePixelNotWrittenIfMaskDisabled()
+    public void DrawLine_Vector256_WithMask_OpaquePixelNotWrittenIfMaskDisabled()
     {
         int count = Vector256<uint>.Count;
         uint[] surface = new uint[count];
@@ -219,7 +219,7 @@ public unsafe class DrawTransparentPixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector256_WithMask_OpaquePixelWrittenWhereMaskEnabled()
+    public void DrawLine_Vector256_WithMask_OpaquePixelWrittenWhereMaskEnabled()
     {
         int count = Vector256<uint>.Count;
         uint[] surface = new uint[count];
@@ -239,7 +239,7 @@ public unsafe class DrawTransparentPixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector256_WithMask_TransparencyAndMaskBothRequired()
+    public void DrawLine_Vector256_WithMask_TransparencyAndMaskBothRequired()
     {
         // lane 0: opaque pixel + mask enabled   → written
         // lane 1: transparent pixel + mask enabled → not written (transparency wins)
@@ -262,7 +262,7 @@ public unsafe class DrawTransparentPixelTests
     // --- Vector128 with mask ---
 
     [Fact]
-    public unsafe void DrawLine_Vector128_WithMask_TransparentPixelNotWrittenEvenIfMaskEnabled()
+    public void DrawLine_Vector128_WithMask_TransparentPixelNotWrittenEvenIfMaskEnabled()
     {
         uint[] surface = new uint[Vector128<uint>.Count];
         Array.Fill(surface, BGRA.White.Value);
@@ -275,7 +275,7 @@ public unsafe class DrawTransparentPixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector128_WithMask_OpaquePixelWrittenWhereMaskEnabled()
+    public void DrawLine_Vector128_WithMask_OpaquePixelWrittenWhereMaskEnabled()
     {
         uint[] surface = new uint[Vector128<uint>.Count];
         Array.Fill(surface, BGRA.White.Value);
@@ -291,7 +291,7 @@ public unsafe class DrawTransparentPixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector128_WithMask_TransparencyAndMaskBothRequired()
+    public void DrawLine_Vector128_WithMask_TransparencyAndMaskBothRequired()
     {
         // lane 0: opaque + enabled   → written
         // lane 1: transparent + enabled → not written
@@ -314,7 +314,7 @@ public unsafe class DrawTransparentPixelTests
     // --- Vector<uint> with mask ---
 
     [Fact]
-    public unsafe void DrawLine_VectorWithMask_TransparentPixelNotWrittenEvenIfMaskEnabled()
+    public void DrawLine_VectorWithMask_TransparentPixelNotWrittenEvenIfMaskEnabled()
     {
         int count = Vector<uint>.Count;
         uint[] surface = new uint[count];
@@ -330,7 +330,7 @@ public unsafe class DrawTransparentPixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_VectorWithMask_OpaquePixelWrittenWhereMaskEnabled()
+    public void DrawLine_VectorWithMask_OpaquePixelWrittenWhereMaskEnabled()
     {
         int count = Vector<uint>.Count;
         uint[] surface = new uint[count];

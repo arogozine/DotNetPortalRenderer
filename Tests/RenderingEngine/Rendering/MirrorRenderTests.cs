@@ -1,4 +1,5 @@
-﻿using SoftwareRendererModels.FixedState;
+﻿using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
+using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Loading;
@@ -22,18 +23,6 @@ public unsafe class MirrorRenderTests
 
     private static readonly BGRA Cyan = new(255, 255, 0);
     private static readonly BGRA Orange = new(0, 128, 255);
-
-    private static TextureInfoBuilder Solid(BGRA color) => new()
-    {
-        Texture = new DoomTexture("solid", 64, 64, Enumerable.Repeat(color, 64 * 64).ToArray()),
-        XOffset = 0,
-        YOffset = 0,
-        Alpha = 1f,
-        XScale = null,
-        YScale = null,
-        Palette = 0,
-        RenderingOptions = TextureRenderingOptions.None
-    };
 
     // as wide as the wall, so it does not repeat: the left half of the texture is red and the right half is cyan
     private static TextureInfoBuilder TwoTone() => new()
@@ -108,12 +97,6 @@ public unsafe class MirrorRenderTests
         }
 
         return frame;
-    }
-
-    private static bool Is(uint pixel, BGRA color)
-    {
-        var p = new BGRA(pixel);
-        return Math.Abs(p.R - color.R) < 8 && Math.Abs(p.G - color.G) < 8 && Math.Abs(p.B - color.B) < 8;
     }
 
     /// <summary>

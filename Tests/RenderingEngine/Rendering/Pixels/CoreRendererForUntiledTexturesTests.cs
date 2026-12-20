@@ -5,10 +5,10 @@ using RenderingEngine.Rendering.Pixels;
 namespace Tests.RenderingEngine.Rendering.Pixels;
 
 // AI Assisted
-public unsafe class CoreRendererForUntiledTextures_DrawSimplePixel_Tests : CoreRendererTestBase
+public unsafe class CoreRendererForUntiledTexturesTests : CoreRendererTestBase
 {
     [Fact]
-    public unsafe void RenderWallColumn_FillsColumnWithTextureColor()
+    public void RenderWallColumn_FillsColumnWithTextureColor()
     {
         Span<uint> screen = ClearScreen();
 
@@ -28,7 +28,7 @@ public unsafe class CoreRendererForUntiledTextures_DrawSimplePixel_Tests : CoreR
     }
 
     [Fact]
-    public unsafe void RenderWallColumn_NoopWhenStartEqualsEnd()
+    public void RenderWallColumn_NoopWhenStartEqualsEnd()
     {
         Span<uint> screen = ClearScreen();
 
@@ -45,7 +45,7 @@ public unsafe class CoreRendererForUntiledTextures_DrawSimplePixel_Tests : CoreR
     }
 
     [Fact]
-    public unsafe void RenderWallColumn2_FillsColumnAndReturnsAdvancedTexturePosition()
+    public void RenderWallColumn2_FillsColumnAndReturnsAdvancedTexturePosition()
     {
         Span<uint> screen = ClearScreen();
         const uint incr = 1u << 16;
@@ -69,7 +69,7 @@ public unsafe class CoreRendererForUntiledTextures_DrawSimplePixel_Tests : CoreR
     }
 
     [Fact]
-    public unsafe void RenderMultipleWallLines_FillsColumnsWithTextureColor()
+    public void RenderMultipleWallLines_FillsColumnsWithTextureColor()
     {
         Span<uint> screen = ClearScreen();
         const uint count = 3;
@@ -106,7 +106,7 @@ public unsafe class CoreRendererForUntiledTextures_DrawSimplePixel_Tests : CoreR
     }
 
     [Fact]
-    public unsafe void RenderMultipleWallLinesV128_FillsColumnsWithTextureColor()
+    public void RenderMultipleWallLinesV128_FillsColumnsWithTextureColor()
     {
         if (!Vector128.IsHardwareAccelerated)
             return;
@@ -146,7 +146,7 @@ public unsafe class CoreRendererForUntiledTextures_DrawSimplePixel_Tests : CoreR
     }
 
     [Fact]
-    public unsafe void RenderMultipleWallLinesV256_FillsColumnsWithTextureColor()
+    public void RenderMultipleWallLinesV256_FillsColumnsWithTextureColor()
     {
         if (!Vector256.IsHardwareAccelerated)
             return;
@@ -186,7 +186,7 @@ public unsafe class CoreRendererForUntiledTextures_DrawSimplePixel_Tests : CoreR
     }
 
     [Fact]
-    public unsafe void RenderWall_FillsColumnsWithTextureColor()
+    public void RenderWall_FillsColumnsWithTextureColor()
     {
         Span<uint> screen = ClearScreen();
         const int spriteFromX = 0;
@@ -197,7 +197,7 @@ public unsafe class CoreRendererForUntiledTextures_DrawSimplePixel_Tests : CoreR
 
         // 4 groups of 4: count=4 < Vector256 width (8) so each group takes the V128 path,
         // guaranteeing all 16 columns are rendered on every machine.
-        AlignedMemoryPool buffers = AlignedMemoryPool.GeneratePool(colCount, RenderWallBucketCount);
+        using AlignedMemoryPool buffers = CreateWallBuffers(colCount);
         Span<ushort> repeatedCount = buffers.GetBucket<ushort>(RepeatedCountBucket)[..colCount];
         Span<uint> fromClamped = buffers.GetBucket<uint>(FromClampedBucket)[..colCount];
         Span<uint> toClamped = buffers.GetBucket<uint>(ToClampedBucket)[..colCount];
@@ -239,12 +239,12 @@ public unsafe class CoreRendererForUntiledTextures_DrawSimplePixel_Tests : CoreR
     }
 
     [Fact]
-    public unsafe void RenderWall_SkipsColumnsWithZeroCount()
+    public void RenderWall_SkipsColumnsWithZeroCount()
     {
         Span<uint> screen = ClearScreen();
         const int colCount = 3;
 
-        AlignedMemoryPool buffers = AlignedMemoryPool.GeneratePool(colCount, RenderWallBucketCount);
+        using AlignedMemoryPool buffers = CreateWallBuffers(colCount);
         Span<ushort> repeatedCount = buffers.GetBucket<ushort>(RepeatedCountBucket)[..colCount];
         Span<uint> fromClamped = buffers.GetBucket<uint>(FromClampedBucket)[..colCount];
         Span<uint> toClamped = buffers.GetBucket<uint>(ToClampedBucket)[..colCount];

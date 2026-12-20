@@ -28,7 +28,7 @@ public unsafe class DrawAlphaPixelTests
     // --- Draw ---
 
     [Fact]
-    public unsafe void Draw_TransparentPixel_LeaveSurfaceUnchanged()
+    public void Draw_TransparentPixel_LeaveSurfaceUnchanged()
     {
         uint[] surface = [BGRA.White.Value];
         fixed (uint* ptr = surface)
@@ -37,7 +37,7 @@ public unsafe class DrawAlphaPixelTests
     }
 
     [Fact]
-    public unsafe void Draw_OpaquePixel_StoresBlendedResult()
+    public void Draw_OpaquePixel_StoresBlendedResult()
     {
         BGRA dst = BGRA.White;
         BGRA src = BGRA.Red;
@@ -50,7 +50,7 @@ public unsafe class DrawAlphaPixelTests
     }
 
     [Fact]
-    public unsafe void Draw_DoesNotWriteAdjacentPixels()
+    public void Draw_DoesNotWriteAdjacentPixels()
     {
         BGRA dst = BGRA.Blue;
         BGRA src = BGRA.Green;
@@ -67,7 +67,7 @@ public unsafe class DrawAlphaPixelTests
     // --- Vector256 (no mask) ---
 
     [Fact]
-    public unsafe void DrawLine_Vector256_OpaquePixels_StoresBlendedResult()
+    public void DrawLine_Vector256_OpaquePixels_StoresBlendedResult()
     {
         int count = Vector256<uint>.Count;
         uint[] surface = new uint[count];
@@ -82,7 +82,7 @@ public unsafe class DrawAlphaPixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector256_TransparentPixels_LeaveSurfaceUnchanged()
+    public void DrawLine_Vector256_TransparentPixels_LeaveSurfaceUnchanged()
     {
         int count = Vector256<uint>.Count;
         uint[] surface = new uint[count];
@@ -98,7 +98,7 @@ public unsafe class DrawAlphaPixelTests
     // --- Vector128 (no mask) ---
 
     [Fact]
-    public unsafe void DrawLine_Vector128_OpaquePixels_StoresBlendedResult()
+    public void DrawLine_Vector128_OpaquePixels_StoresBlendedResult()
     {
         uint[] surface = new uint[Vector128<uint>.Count];
         Array.Fill(surface, BGRA.Red.Value);
@@ -112,7 +112,7 @@ public unsafe class DrawAlphaPixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector128_TransparentPixels_LeaveSurfaceUnchanged()
+    public void DrawLine_Vector128_TransparentPixels_LeaveSurfaceUnchanged()
     {
         uint[] surface = new uint[Vector128<uint>.Count];
         Array.Fill(surface, BGRA.Green.Value);
@@ -127,7 +127,7 @@ public unsafe class DrawAlphaPixelTests
     // --- Vector<uint> (no mask) ---
 
     [Fact]
-    public unsafe void DrawLine_Vector_OpaquePixels_StoresBlendedResult()
+    public void DrawLine_Vector_OpaquePixels_StoresBlendedResult()
     {
         int count = Vector<uint>.Count;
         uint[] surface = new uint[count];
@@ -142,7 +142,7 @@ public unsafe class DrawAlphaPixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector_TransparentPixels_LeaveSurfaceUnchanged()
+    public void DrawLine_Vector_TransparentPixels_LeaveSurfaceUnchanged()
     {
         int count = Vector<uint>.Count;
         uint[] surface = new uint[count];
@@ -158,7 +158,7 @@ public unsafe class DrawAlphaPixelTests
     // --- Vector256 with mask ---
 
     [Fact]
-    public unsafe void DrawLine_Vector256_WithAllZeroMask_LeaveSurfaceUnchanged()
+    public void DrawLine_Vector256_WithAllZeroMask_LeaveSurfaceUnchanged()
     {
         int count = Vector256<uint>.Count;
         uint[] surface = new uint[count];
@@ -172,7 +172,7 @@ public unsafe class DrawAlphaPixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector256_WithAllOnesMask_StoresBlendedResult()
+    public void DrawLine_Vector256_WithAllOnesMask_StoresBlendedResult()
     {
         int count = Vector256<uint>.Count;
         uint[] surface = new uint[count];
@@ -187,7 +187,7 @@ public unsafe class DrawAlphaPixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector256_WithAlternatingMask_OnlyMaskedLanesBlended()
+    public void DrawLine_Vector256_WithAlternatingMask_OnlyMaskedLanesBlended()
     {
         int count = Vector256<uint>.Count;
         uint[] surface = new uint[count];
@@ -210,7 +210,7 @@ public unsafe class DrawAlphaPixelTests
     // --- Vector128 with mask ---
 
     [Fact]
-    public unsafe void DrawLine_Vector128_WithAllZeroMask_LeaveSurfaceUnchanged()
+    public void DrawLine_Vector128_WithAllZeroMask_LeaveSurfaceUnchanged()
     {
         uint[] surface = new uint[Vector128<uint>.Count];
         Array.Fill(surface, BGRA.Red.Value);
@@ -223,7 +223,7 @@ public unsafe class DrawAlphaPixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_Vector128_WithAlternatingMask_OnlyMaskedLanesBlended()
+    public void DrawLine_Vector128_WithAlternatingMask_OnlyMaskedLanesBlended()
     {
         uint[] surface = new uint[Vector128<uint>.Count];
         Array.Fill(surface, BGRA.Red.Value);
@@ -242,7 +242,7 @@ public unsafe class DrawAlphaPixelTests
     // --- Vector<uint> with mask ---
 
     [Fact]
-    public unsafe void DrawLine_VectorWithAllZeroMask_LeaveSurfaceUnchanged()
+    public void DrawLine_VectorWithAllZeroMask_LeaveSurfaceUnchanged()
     {
         int count = Vector<uint>.Count;
         uint[] surface = new uint[count];
@@ -256,7 +256,7 @@ public unsafe class DrawAlphaPixelTests
     }
 
     [Fact]
-    public unsafe void DrawLine_VectorWithAlternatingMask_OnlyMaskedLanesBlended()
+    public void DrawLine_VectorWithAlternatingMask_OnlyMaskedLanesBlended()
     {
         int count = Vector<uint>.Count;
         uint[] surface = new uint[count];

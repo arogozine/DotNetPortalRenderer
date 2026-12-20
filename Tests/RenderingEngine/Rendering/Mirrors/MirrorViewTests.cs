@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using static Tests.RenderingEngine.Rendering.Mirrors.MirrorTestFactory;
+using System.Numerics;
 using RenderingEngine.Rendering.Mirrors;
 
 namespace Tests.RenderingEngine.Rendering.Mirrors;
@@ -6,12 +7,6 @@ namespace Tests.RenderingEngine.Rendering.Mirrors;
 // AI Assisted
 public class MirrorViewTests
 {
-    private static void AssertClose(Vector2 expected, Vector2 actual)
-    {
-        Assert.Equal(expected.X, actual.X, 0.001f);
-        Assert.Equal(expected.Y, actual.Y, 0.001f);
-    }
-
     private static MirrorView CreateView(Vector2 a, Vector2 b, MirrorView? parent = null)
     {
         Matrix3x2 transform = MirrorView.CreateReflection(a, b, parent?.Transform ?? Matrix3x2.Identity);

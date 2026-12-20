@@ -8,11 +8,11 @@ using RenderingEngine.Rendering.Pixels;
 namespace Tests.RenderingEngine.Rendering.Pixels;
 
 // AI Assisted
-public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRendererTestBase
+public unsafe class CoreRendererForPowTexturesTests : CoreRendererTestBase
 {
     private readonly uint[] _tiledTexture;
 
-    public CoreRendererForPowTextures_DrawSimplePixel_Tests()
+    public CoreRendererForPowTexturesTests()
     {
         _tiledTexture = new uint[TextureWidth * TextureHeight];
         for (int i = 0; i < _tiledTexture.Length; i++)
@@ -20,7 +20,7 @@ public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRende
     }
 
     [Fact]
-    public unsafe void RenderWallColumn_FillsColumnWithTextureColor()
+    public void RenderWallColumn_FillsColumnWithTextureColor()
     {
         Span<uint> screen = ClearScreen();
 
@@ -44,7 +44,7 @@ public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRende
     }
 
     [Fact]
-    public unsafe void RenderWallColumn_NoopWhenStartEqualsEnd()
+    public void RenderWallColumn_NoopWhenStartEqualsEnd()
     {
         Span<uint> screen = ClearScreen();
 
@@ -65,7 +65,7 @@ public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRende
     }
 
     [Fact]
-    public unsafe void RenderWallColumn2_FillsColumnAndReturnsAdvancedTexturePosition()
+    public void RenderWallColumn2_FillsColumnAndReturnsAdvancedTexturePosition()
     {
         Span<uint> screen = ClearScreen();
 
@@ -94,7 +94,7 @@ public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRende
     }
 
     [Fact]
-    public unsafe void RenderMultipleWallLines_FillsColumnsWithTextureColor()
+    public void RenderMultipleWallLines_FillsColumnsWithTextureColor()
     {
         Span<uint> screen = ClearScreen();
 
@@ -132,7 +132,7 @@ public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRende
     }
 
     [Fact]
-    public unsafe void RenderMultipleWallLinesV128_FillsColumnsWithTextureColor()
+    public void RenderMultipleWallLinesV128_FillsColumnsWithTextureColor()
     {
         if (!Vector128.IsHardwareAccelerated)
             return;
@@ -173,7 +173,7 @@ public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRende
     }
 
     [Fact]
-    public unsafe void RenderMultipleWallLinesV256_FillsColumnsWithTextureColor()
+    public void RenderMultipleWallLinesV256_FillsColumnsWithTextureColor()
     {
         if (!Vector256.IsHardwareAccelerated)
             return;
@@ -214,7 +214,7 @@ public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRende
     }
 
     [Fact]
-    public unsafe void RenderWall_FillsColumnsWithTextureColor()
+    public void RenderWall_FillsColumnsWithTextureColor()
     {
         Span<uint> screen = ClearScreen();
 
@@ -226,7 +226,7 @@ public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRende
 
         // 4 groups of 4: count=4 < Vector256 width (8) so each group takes the V128 path,
         // guaranteeing all 16 columns are rendered on every machine.
-        AlignedMemoryPool buffers = AlignedMemoryPool.GeneratePool(colCount, RenderWallBucketCount);
+        using AlignedMemoryPool buffers = CreateWallBuffers(colCount);
         Span<ushort> repeatedCount = buffers.GetBucket<ushort>(RepeatedCountBucket)[..colCount];
         Span<uint> fromClamped = buffers.GetBucket<uint>(FromClampedBucket)[..colCount];
         Span<uint> toClamped = buffers.GetBucket<uint>(ToClampedBucket)[..colCount];
@@ -268,12 +268,12 @@ public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRende
     }
 
     [Fact]
-    public unsafe void RenderWall_SkipsColumnsWithZeroCount()
+    public void RenderWall_SkipsColumnsWithZeroCount()
     {
         Span<uint> screen = ClearScreen();
         const int colCount = 3;
 
-        AlignedMemoryPool buffers = AlignedMemoryPool.GeneratePool(colCount, RenderWallBucketCount);
+        using AlignedMemoryPool buffers = CreateWallBuffers(colCount);
         Span<ushort> repeatedCount = buffers.GetBucket<ushort>(RepeatedCountBucket)[..colCount];
         Span<uint> fromClamped = buffers.GetBucket<uint>(FromClampedBucket)[..colCount];
         Span<uint> toClamped = buffers.GetBucket<uint>(ToClampedBucket)[..colCount];
@@ -310,7 +310,7 @@ public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRende
     }
 
     [Fact]
-    public unsafe void RenderWallColumn_TilesY()
+    public void RenderWallColumn_TilesY()
     {
         Span<uint> screen = ClearScreen();
         const uint x = 5;
@@ -336,7 +336,7 @@ public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRende
     }
 
     [Fact]
-    public unsafe void RenderWallColumn2_TilesY()
+    public void RenderWallColumn2_TilesY()
     {
         Span<uint> screen = ClearScreen();
         const uint x = 10;
@@ -364,7 +364,7 @@ public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRende
     }
 
     [Fact]
-    public unsafe void RenderMultipleWallLines_TilesY()
+    public void RenderMultipleWallLines_TilesY()
     {
         Span<uint> screen = ClearScreen();
         const uint count = 3;
@@ -404,7 +404,7 @@ public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRende
     }
 
     [Fact]
-    public unsafe void RenderMultipleWallLinesV128_TilesY()
+    public void RenderMultipleWallLinesV128_TilesY()
     {
         if (!Vector128.IsHardwareAccelerated)
             return;
@@ -447,7 +447,7 @@ public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRende
     }
 
     [Fact]
-    public unsafe void RenderMultipleWallLinesV256_TilesY()
+    public void RenderMultipleWallLinesV256_TilesY()
     {
         if (!Vector256.IsHardwareAccelerated)
             return;
@@ -490,7 +490,7 @@ public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRende
     }
 
     [Fact]
-    public unsafe void RenderWall_TilesY()
+    public void RenderWall_TilesY()
     {
         Span<uint> screen = ClearScreen();
         const int spriteFromX = 0;
@@ -500,7 +500,7 @@ public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRende
         const uint endY = 228; // 128 rows = 2 × TextureHeight
 
         // 4 groups of 4 → V128 path, which does not write back textureYLoc.
-        AlignedMemoryPool buffers = AlignedMemoryPool.GeneratePool(colCount, RenderWallBucketCount);
+        using AlignedMemoryPool buffers = CreateWallBuffers(colCount);
         Span<ushort> repeatedCount = buffers.GetBucket<ushort>(RepeatedCountBucket)[..colCount];
         Span<uint> fromClamped = buffers.GetBucket<uint>(FromClampedBucket)[..colCount];
         Span<uint> toClamped = buffers.GetBucket<uint>(ToClampedBucket)[..colCount];
@@ -545,7 +545,7 @@ public unsafe class CoreRendererForPowTextures_DrawSimplePixel_Tests : CoreRende
     }
 
     [Fact]
-    public unsafe void RenderSkybox_StaggeredLanes_RendersTopSharedAndBottomRegionsPerLane()
+    public void RenderSkybox_StaggeredLanes_RendersTopSharedAndBottomRegionsPerLane()
     {
         // Exercises the AVX2 masked-gather path in RenderColumnAngleTop/Bottom by staggering
         // wall bounds per lane so min_t != max_t and min_b != max_b within the vector group.

@@ -9,6 +9,7 @@ public abstract class CoreRendererTestBase
     protected const int ScreenHeight = 360;
     protected const int TextureWidth = 64;
     protected const int TextureHeight = 64;
+    protected const int UniqueTextureSize = 64; // power-of-2; width and height are equal
     // BGRA: A=255, R=0, G=255, B=0
     protected const uint GreenPixel = 0xFF00FF00u;
 
@@ -30,6 +31,18 @@ public abstract class CoreRendererTestBase
         Texture = new uint[TextureWidth * TextureHeight];
         Array.Fill(Texture, GreenPixel);
     }
+
+    protected static uint[] CreateUniqueTexture()
+    {
+        // Column-major layout: index = col * UniqueTextureSize + row. Values are 1-based to distinguish from cleared (0) screen.
+        var texture = new uint[UniqueTextureSize * UniqueTextureSize];
+        for (int i = 0; i < texture.Length; i++)
+            texture[i] = (uint)(i + 1);
+        return texture;
+    }
+
+    protected static AlignedMemoryPool CreateWallBuffers(int colCount) =>
+        AlignedMemoryPool.GeneratePool(colCount, RenderWallBucketCount);
 
     protected Span<uint> ClearScreen()
     {

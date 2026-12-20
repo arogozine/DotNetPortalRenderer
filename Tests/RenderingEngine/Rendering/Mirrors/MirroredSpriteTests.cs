@@ -1,4 +1,5 @@
-﻿using SoftwareRendererModels.FixedState;
+﻿using static Tests.RenderingEngine.Rendering.Mirrors.MirrorTestFactory;
+using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
@@ -115,12 +116,6 @@ public class MirroredSpriteTests
             Texture = Texture()
         }
     };
-
-    private static void AssertClose(Vector2 expected, Vector2 actual)
-    {
-        Assert.Equal(expected.X, actual.X, 0.001f);
-        Assert.Equal(expected.Y, actual.Y, 0.001f);
-    }
 
     [Fact]
     public void CreateMirroredCopy_WallSprite_ReflectsBothEndsAndFlips()

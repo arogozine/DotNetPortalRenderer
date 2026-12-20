@@ -1,4 +1,5 @@
-﻿using SoftwareRendererModels.FixedState;
+﻿using static Tests.RenderingEngine.Rendering.Mirrors.MirrorTestFactory;
+using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using RenderingEngine.Loading;
 using RenderingEngine.Rendering.Memory;
@@ -9,19 +10,10 @@ namespace Tests.RenderingEngine.Rendering.Mirrors;
 // AI Assisted
 public class MirroredSectorTableResetTests
 {
-    private static MirroredSectorTable CreateTable(int capacity, WallFrameBuffer? walls = null)
-    {
-        (SectorDefinition room, SectorDefinition next) = MirrorTestFactory.CreateRoomPair();
-
-        return new MirroredSectorTable(
-            [GameRenderStateLoader.ParseMapSector(room), GameRenderStateLoader.ParseMapSector(next)],
-            walls ?? new WallFrameBuffer(), capacity);
-    }
-
     [Fact]
     public void BeginFrame_WhenTheTableIsMostlyFull_DropsTheCopies()
     {
-        MirroredSectorTable table = CreateTable(capacity: 2);
+        MirroredSectorTable table = CreateRoomPairTable(capacity: 2);
         RenderableSector first = table.EnterNeighbor(table.Table[0].Walls[0])!;
         Assert.NotNull(table.Table[3]);
 
@@ -35,7 +27,7 @@ public class MirroredSectorTableResetTests
     [Fact]
     public void BeginFrame_AfterAReset_RestartsViewIdsAndFrameBookkeeping()
     {
-        MirroredSectorTable table = CreateTable(capacity: 2);
+        MirroredSectorTable table = CreateRoomPairTable(capacity: 2);
         _ = table.EnterNeighbor(table.Table[0].Walls[0]);
         MirrorView before = table.FrameViews[0];
 
@@ -52,7 +44,7 @@ public class MirroredSectorTableResetTests
     public void BeginFrame_AfterAReset_CopiesAreUsableAgain()
     {
         // a copy's mirror reserves a slot for the next reflection, so the doorway copy needs a third one
-        MirroredSectorTable table = CreateTable(capacity: 3);
+        MirroredSectorTable table = CreateRoomPairTable(capacity: 3);
         _ = table.EnterNeighbor(table.Table[0].Walls[0]);
         table.BeginFrame();
 
@@ -67,7 +59,7 @@ public class MirroredSectorTableResetTests
     [Fact]
     public void BeginFrame_BelowThePressureLimit_KeepsTheCopies()
     {
-        MirroredSectorTable table = CreateTable(capacity: 16);
+        MirroredSectorTable table = CreateRoomPairTable(capacity: 16);
         RenderableSector first = table.EnterNeighbor(table.Table[0].Walls[0])!;
 
         table.BeginFrame();
