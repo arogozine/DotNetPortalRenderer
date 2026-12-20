@@ -5,7 +5,7 @@ namespace SoftwareRendererModels.RenderState;
 
 /// <summary>
 /// AI Assisted: the state of one sprite in one view. Written every frame by the sprite helper and read by the sprite draw path.
-/// Kept in <see cref="RenderingEngine.Memory.SpriteFrameBuffer"/>, not on the sprite, so the sprite can be shared.
+/// Kept in <see cref="RenderingEngine.Rendering.Memory.SpriteFrameBuffer"/>, not on the sprite, so the sprite can be shared.
 /// </summary>
 public struct SpriteFrame
 {

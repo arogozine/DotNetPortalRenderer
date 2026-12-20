@@ -1,5 +1,4 @@
-﻿using RenderingEngine.Engine;
-using SoftwareRendererModels.FixedState;
+﻿using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 

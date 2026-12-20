@@ -1,0 +1,132 @@
+﻿using BuildAssetLoader;
+using BuildAssetLoader.Map;
+using BuildAssetLoader.Texture;
+using Tooling;
+using SoftwareRendererModels.FixedState;
+
+namespace RenderingEngine.Loading.Build;
+
+internal static class GrpReader
+{
+    public static MapDefinition LoadBuildMap(GrpFile grp, string mapName, Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames, AssetStore assets)
+    {
+        var maps = BuildFileParser.ExtractMapFiles(grp);
+
+        MapFile? map = maps.FirstOrDefault(x => x.MapName.Equals(mapName, StringComparison.InvariantCultureIgnoreCase));
+
+        if (map is null)
+        {
+            AsyncLogger.Default.AddLog(LogSeverity.Error, $"Map '{mapName}' not found in GRP file");
+            AsyncLogger.Default.WaitSync();
+            Environment.Exit(1);
+        }
+
+        return BuildMapConverter.ExtractBuildMap(map, spriteToAngleFrames, assets);
+    }
+
+    public static void ExtractAllTextures(GrpFile grp, PaletteFile paletteFile, LookupFile lookupFile, AssetStore assets)
+    {
+        List<ArtFile> artFiles = BuildFileParser.ExtractArtFiles(grp);
+        Dictionary<string, BuildTextureImporter.TextureInfo> textures = BuildTextureImporter.ExtractTextures(artFiles);
+
+        ReadOnlySpan<BGRA> pal = BuildTextureImporter.ToBGRA(MemoryMarshal.Cast<byte, RGB>(paletteFile.Palette));
+
+        // Shades for Palette 0
+        for (int i = 0; i < paletteFile.PalLookups.Length; i++)
+        {
+            Span<byte> lookup = paletteFile.PalLookups[i];
+
+            BGRA[] palette = new BGRA[lookup.Length];
+
+            for (int j = 0; j < lookup.Length; j++)
+            {
+                byte palIndex = lookup[j];
+
+                // 255th index is used for transparency
+                if (palIndex == byte.MaxValue)
+                {
+                    palette[j] = BGRA.Transparent;
+                }
+                else
+                {
+                    palette[j] = pal[palIndex];
+                }
+            }
+
+            assets.Palettes.AddPalette(0, i, palette);
+        }
+
+        // Lookup Palettes
+        for (int s = 0; s < lookupFile.PaletteSwapTables.Length; s++)
+        {
+            // full black
+            if (s == 3)
+            {
+                Span<byte> lookup = paletteFile.PalLookups[0];
+
+                BGRA[] palette = new BGRA[lookup.Length];
+
+                for (int j = 0; j < lookup.Length; j++)
+                {
+                    byte palIndex = lookup[j];
+
+                    // 255th index is used for transparency
+                    if (palIndex == byte.MaxValue)
+                    {
+                        palette[j] = BGRA.Transparent;
+                    }
+                    else
+                    {
+                        palette[j] = BGRA.Black;
+                    }
+                }
+
+                for (int i = 0; i < paletteFile.PalLookups.Length; i++)
+                {
+                    assets.Palettes.AddPalette(s + 1, i, palette);
+                }
+
+                continue;
+            }
+
+            // Shades
+            for (int i = 0; i < paletteFile.PalLookups.Length; i++)
+            {
+                Span<byte> swapTable = lookupFile.PaletteSwapTables[s];
+                Span<byte> lookup0 = paletteFile.PalLookups[i];
+
+                Span<byte> lookup = new byte[swapTable.Length];
+
+                for (int x = 0; x < lookup.Length; x++)
+                {
+                    lookup[x] = swapTable[lookup0[x]];
+                }
+
+                BGRA[] palette = new BGRA[lookup.Length];
+
+                for (int j = 0; j < lookup.Length; j++)
+                {
+                    byte palIndex = lookup[j];
+
+                    // 255th index is used for transparency
+                    if (palIndex == byte.MaxValue)
+                    {
+                        palette[j] = BGRA.Transparent;
+                    }
+                    else
+                    {
+                        palette[j] = pal[palIndex];
+                    }
+                }
+
+                assets.Palettes.AddPalette(s + 1, i, palette);
+            }
+        }
+
+        foreach ((string name, var info) in textures)
+        {
+            assets.Add(name, new BuildTexture(name, info.Width, info.Height, info.Data, assets.Palettes));
+        }
+    }
+
+}

@@ -1,6 +1,6 @@
 ﻿using System.Runtime.CompilerServices;
 using BenchmarkDotNet.Attributes;
-using RenderingEngine.Engine;
+using RenderingEngine.Geometry;
 // using BenchmarkDotNet.Running;
 
 namespace Benchmark.Benchmarks;

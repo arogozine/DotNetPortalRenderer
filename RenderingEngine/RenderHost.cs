@@ -1,5 +1,3 @@
-using SoftwareRendererModels;
-
 namespace RenderingEngine;
 
 /// <summary>

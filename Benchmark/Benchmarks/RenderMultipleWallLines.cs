@@ -1,9 +1,8 @@
-using RenderingEngine.Engine.Renderer.CoreRenderingMethods;
 using BenchmarkDotNet.Attributes;
-using RenderingEngine.Engine;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using Tooling;
+using RenderingEngine.Rendering.Pixels;
 
 namespace Benchmark.Benchmarks;
 

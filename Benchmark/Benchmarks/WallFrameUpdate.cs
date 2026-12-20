@@ -1,10 +1,10 @@
 using BenchmarkDotNet.Attributes;
-using RenderingEngine.Engine;
-using RenderingEngine.MapLoader;
-using RenderingEngine.Memory;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
+using RenderingEngine.Loading;
+using RenderingEngine.Rendering.Memory;
+using RenderingEngine.Rendering.Walls;
 
 namespace Benchmark.Benchmarks;
 

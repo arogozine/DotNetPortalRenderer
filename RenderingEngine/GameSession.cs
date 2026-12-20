@@ -1,10 +1,9 @@
 using SoftwareRendererModels;
-using RenderingEngine.Engine;
-using RenderingEngine.MapLoader;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using SoftwareRendererModels.GameState;
-using System.Diagnostics;
+using RenderingEngine.Loading;
+using RenderingEngine.Simulation;
 
 namespace RenderingEngine;
 

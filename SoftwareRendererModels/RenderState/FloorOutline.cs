@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 namespace SoftwareRendererModels.RenderState;
 
 /// <summary>
-/// AI Assisted: the clipped and projected outline of one floor sprite in one view. Kept in <see cref="RenderingEngine.Memory.SpriteFrameBuffer"/>, next to its <see cref="SpriteFrame"/>.
+/// AI Assisted: the clipped and projected outline of one floor sprite in one view. Kept in <see cref="RenderingEngine.Rendering.Memory.SpriteFrameBuffer"/>, next to its <see cref="SpriteFrame"/>.
 /// </summary>
 public struct FloorOutline
 {
