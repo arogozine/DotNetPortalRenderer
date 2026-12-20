@@ -3,7 +3,6 @@ using RenderingEngine.MapLoader;
 using Tooling;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
-using System.Runtime.ExceptionServices;
 
 namespace RenderingEngine.Engine.Renderer;
 
@@ -33,6 +32,8 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
 
     private readonly RenderThreadState _threadStateA;
     private readonly RenderThreadState _threadStateB;
+    private readonly RenderWorker _worker;
+    private bool _disposed;
 
     // Doesn't change per frame
     private PlayerFrame? _playerStateSnapshot;
@@ -57,6 +58,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
 
         _threadStateA = new RenderThreadState { UsePrimaryTempBuckets = true };
         _threadStateB = new RenderThreadState { UsePrimaryTempBuckets = false };
+        _worker = new RenderWorker(RenderQueuedSectorsOnWorker);
 
         MemoryPool = AlignedMemoryPool.GeneratePool(width, (int)MemoryPoolBucket.Buffer + height + 1);
         Buffer = MemoryPool.GetBucketPtr(MemoryPoolBucket.Buffer);
@@ -261,7 +263,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
     /// <summary>
     /// Process one queued sector: cull/sort its walls, compute its render window, and draw its
     /// floor/ceiling/walls, appending any resulting portal walls to <paramref name="state"/>'s output list.
-    /// Called from both thread A (inline) and thread B (<see cref="ConcurrentWorkerLoop"/>) against their
+    /// Called from both thread A (inline) and thread B (<see cref="RenderQueuedSectorsOnWorker"/>) against their
     /// own <see cref="RenderThreadState"/>, never against each other's.
     /// AI Assisted: needs no lock because <see cref="SectorQueuePartitioner"/> keeps a sector object on one thread per depth,
     /// and a sector only writes the cached state of its own walls.
@@ -308,7 +310,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
     /// <summary>
     /// Draw all current sectors (one wall at a time) and return the next set of portal walls to drawn.
     /// Splits <see cref="_sectorRenderQueue"/> across thread A (this thread, inline) and thread B (the
-    /// dedicated <see cref="ConcurrentWorkerLoop"/> worker) via <see cref="PartitionSectorQueue"/>.
+    /// dedicated <see cref="RenderWorker"/>) via <see cref="PartitionSectorQueue"/>.
     /// </summary>
     /// <param name="player">Player information</param>
     /// <returns>Set of portal walls to render next</returns>
@@ -325,7 +327,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
 
         if (useWorker)
         {
-            StartWorker();
+            _worker.Start();
         }
 
         try
@@ -341,13 +343,13 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
             // AI Assisted: the worker shares the buffers and pools, so it has to finish even when this thread fails
             if (useWorker)
             {
-                _parallelRenderingDoneSemaphore.Wait();
+                _worker.Wait();
             }
         }
 
         if (useWorker)
         {
-            _workerFailure?.Throw();
+            _worker.ThrowIfFailed();
         }
 
         _threadStateA.NeighborsForDepth.AddRange(_threadStateB.NeighborsForDepth);
@@ -485,13 +487,6 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
 
     }
 
-    private readonly SemaphoreSlim _concurrentWorkAvailableSemaphore = new(0, 1);
-    private readonly SemaphoreSlim _parallelRenderingDoneSemaphore = new(0, 1);
-    private Thread? _worker;
-    private ExceptionDispatchInfo? _workerFailure;
-    private volatile bool _stopWorker;
-    private bool _disposed;
-
     private Span<RenderablePortalWall> RenderSector(
         PlayerFrame player,
         RenderableSector sector,
@@ -566,49 +561,15 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
         return pool;
     }
     
-    // AI Assisted: the worker is created on first use
-    private void StartWorker()
+    // AI Assisted: runs on the worker thread. Sectors in the second queue are rendered with their own thread state.
+    private void RenderQueuedSectorsOnWorker()
     {
-        if (_worker is null)
+        ReadOnlySpan<RenderableSector> sectors = _mirrors.Table;
+        Span<NeighborsToRender> queueB = CollectionsMarshal.AsSpan(_threadStateB.SectorQueue);
+
+        for (int s = 0; s < queueB.Length; s++)
         {
-            _worker = new Thread(ConcurrentWorkerLoop) { IsBackground = true, Name = "Render Worker" };
-            _worker.Start();
-        }
-
-        _workerFailure = null;
-        _ = _concurrentWorkAvailableSemaphore.Release();
-    }
-
-    // AI Assisted: failures are handed to the thread that draws the frame
-    private void ConcurrentWorkerLoop()
-    {
-        while (true)
-        {
-            _concurrentWorkAvailableSemaphore.Wait();
-
-            if (_stopWorker)
-            {
-                return;
-            }
-
-            try
-            {
-                ReadOnlySpan<RenderableSector> sectors = _mirrors.Table;
-                Span<NeighborsToRender> queueB = CollectionsMarshal.AsSpan(_threadStateB.SectorQueue);
-
-                for (int s = 0; s < queueB.Length; s++)
-                {
-                    ProcessSectorEntry(queueB[s], _playerStateSnapshot!, sectors, _threadStateB);
-                }
-            }
-            catch (Exception ex)
-            {
-                _workerFailure = ExceptionDispatchInfo.Capture(ex);
-            }
-            finally
-            {
-                _ = _parallelRenderingDoneSemaphore.Release();
-            }
+            ProcessSectorEntry(queueB[s], _playerStateSnapshot!, sectors, _threadStateB);
         }
     }
 
@@ -836,14 +797,6 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
 
         _disposed = true;
 
-        if (_worker is not null)
-        {
-            _stopWorker = true;
-            _ = _concurrentWorkAvailableSemaphore.Release();
-            _worker.Join();
-        }
-
-        _concurrentWorkAvailableSemaphore.Dispose();
-        _parallelRenderingDoneSemaphore.Dispose();
+        _worker.Dispose();
     }
 }
