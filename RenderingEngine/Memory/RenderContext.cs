@@ -21,6 +21,12 @@ internal sealed class RenderContext
 
     public readonly QuickArrayPool<RenderableWall> RotatedWallArrayPool = new();
 
+    // AI Assisted: per-view state of the sprites, see SpriteFrameBuffer
+    public readonly SpriteFrameBuffer SpriteFrames = new();
+
+    // AI Assisted: per-view state of the walls, see WallFrameBuffer
+    public readonly WallFrameBuffer WallFrames = new();
+
     /// <summary>
     /// AI Assisted: copies of sprites for the mirrored views
     /// </summary>
@@ -49,6 +55,7 @@ internal sealed class RenderContext
         MirroredWallSprite.Reset();
         MirroredFloorSprite.Reset();
         MirroredSpriteArrayPool.ClearAndOptimize();
+        SpriteFrames.ResetCopies();
         RenderablePortalWall.ClearAndOptimize();
         RenderablePortalWallPool.Reset();
     }
@@ -56,7 +63,6 @@ internal sealed class RenderContext
     private static void ClearMirroredFloorSprite(RenderableFloorSprite s)
     {
         s.Sprite = null!;
-        s.PointCount = 0;
     }
 
     private static void ClearSnapshot(RenderWindowSpriteSnapshot s)

@@ -47,7 +47,7 @@ internal static class PlayerMovement
             player.Sector = sectorId.Value;
             RenderableSector newSector = sectors[sectorId.Value];
 
-            (z, _) = SlopeMath.CalculateZAtPoint(newSector, new Vector2(x, y), true);
+            (z, _) = SlopeMath.CalculateZAtPoint(newSector, new Vector2(x, y));
             z += EngineConstants.PlayerHeight;
         }
 
@@ -82,7 +82,7 @@ internal static class PlayerMovement
 
     private static float SnapPlayerZ(float x, float y, float z, RenderableSector sector)
     {
-        (float sectorFloor, _) = SlopeMath.CalculateZAtPoint(sector, new Vector2(x, y), true);
+        (float sectorFloor, _) = SlopeMath.CalculateZAtPoint(sector, new Vector2(x, y));
 
         if (z < sectorFloor || sector.Settings.Sloped)
         {

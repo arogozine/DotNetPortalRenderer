@@ -24,18 +24,19 @@ internal sealed class SectorInSectorComparer : IComparer<RenderableSector>
         return 0;
     }
 
+    // AI Assisted
     public static bool IsSectorInSector(RenderableSector a, RenderableSector b)
     {
         for (int i = 0; i < a.Walls.Length; i++)
         {
             RenderableWall wall = a.Walls[i];
 
-            if (!Geometry2D.IsPointInPolygon(b.Walls, wall.R1))
+            if (!Geometry2D.IsPointInPolygon(b.Walls, wall.PointA))
             {
                 return false;
             }
 
-            if (!Geometry2D.IsPointInPolygon(b.Walls, wall.R2))
+            if (!Geometry2D.IsPointInPolygon(b.Walls, wall.PointB))
             {
                 return false;
             }

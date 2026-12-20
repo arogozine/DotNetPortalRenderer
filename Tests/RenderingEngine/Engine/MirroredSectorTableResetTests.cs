@@ -1,4 +1,5 @@
 ﻿using RenderingEngine.Engine;
+using RenderingEngine.Memory;
 using RenderingEngine.MapLoader;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
@@ -8,13 +9,13 @@ namespace Tests.RenderingEngine.Engine;
 // AI Assisted
 public class MirroredSectorTableResetTests
 {
-    private static MirroredSectorTable CreateTable(int capacity)
+    private static MirroredSectorTable CreateTable(int capacity, WallFrameBuffer? walls = null)
     {
         (SectorDefinition room, SectorDefinition next) = MirrorTestFactory.CreateRoomPair();
 
         return new MirroredSectorTable(
             [GameRenderStateLoader.ParseMapSector(room), GameRenderStateLoader.ParseMapSector(next)],
-            GameRenderStateLoader.ParseMapSector, capacity);
+            walls ?? new WallFrameBuffer(), capacity);
     }
 
     [Fact]

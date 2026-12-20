@@ -1,4 +1,5 @@
-﻿using SoftwareRendererModels.RenderState;
+﻿using RenderingEngine.Memory;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
 namespace RenderingEngine.Engine;
@@ -12,16 +13,16 @@ internal static class WallComparer
     private const float OnLineDistance = 1f / 64f;
 
     /// <returns>Negative if x is in front, positive if y is in front, zero if collinear or crossing</returns>
-    public static int Compare(RenderableWall x, RenderableWall y)
+    public static int Compare(RenderableWall x, RenderableWall y, WallFrameBuffer walls)
     {
         // does y lie wholly on one side of x's line?
-        if (TryGetSide(x, y, out bool yOnCameraSide))
+        if (TryGetSide(x, y, walls, out bool yOnCameraSide))
         {
             return yOnCameraSide ? 1 : -1;
         }
 
         // does x lie wholly on one side of y's line?
-        if (TryGetSide(y, x, out bool xOnCameraSide))
+        if (TryGetSide(y, x, walls, out bool xOnCameraSide))
         {
             return xOnCameraSide ? -1 : 1;
         }
@@ -29,15 +30,17 @@ internal static class WallComparer
         return 0;
     }
 
-    private static bool TryGetSide(RenderableWall line, RenderableWall wall, out bool onCameraSide)
+    private static bool TryGetSide(RenderableWall line, RenderableWall wall, WallFrameBuffer walls, out bool onCameraSide)
     {
-        Vector2 origin = line.R1;
-        Vector2 direction = line.R2 - origin;
+        ref WallFrame lineFrame = ref walls.For(line);
+        ref WallFrame wallFrame = ref walls.For(wall);
+        Vector2 origin = lineFrame.R1;
+        Vector2 direction = lineFrame.R2 - origin;
 
         // AI Assisted: a cross product is the distance from the line scaled by the line's length
         float onLine = OnLineDistance * OnLineDistance * direction.LengthSquared();
-        float sideA = SnapToLine(Cross(direction, wall.R1 - origin), onLine);
-        float sideB = SnapToLine(Cross(direction, wall.R2 - origin), onLine);
+        float sideA = SnapToLine(Cross(direction, wallFrame.R1 - origin), onLine);
+        float sideB = SnapToLine(Cross(direction, wallFrame.R2 - origin), onLine);
 
         // a point on the line takes the side of the other point
         if (sideA == 0f)

@@ -14,7 +14,11 @@ public class MirroredSpriteTests
     // sin 0, cos 1: a map point (x, y) is seen at screen x = -y with depth x
     private static readonly PlayerFrame Player = WallTestFactory.CreatePlayer();
 
-    private static SpriteHelper Helper() => new(WallTestFactory.Width, WallTestFactory.Height, new AssetStore(), new RenderContext());
+    private readonly RenderContext _context = new();
+
+    private SpriteHelper Helper() => new(WallTestFactory.Width, WallTestFactory.Height, new AssetStore(), _context);
+
+    private ref SpriteFrame F(RenderableSprite sprite) => ref _context.SpriteFrames.For(sprite);
 
     private static MirrorView Reflect(float x, MirrorView? parent = null) =>
         new(parent is null ? 1 : 2, parent,
@@ -35,6 +39,7 @@ public class MirroredSpriteTests
     // AI Assisted: a thing sprite with two views, facing east and west. Starts showing the west tile.
     private static RenderableBasicSprite AnimatedBasicSprite(GameTexture eastTile, GameTexture westTile) => new()
     {
+        Index = 2,
         Sprite = new SpriteDefinition
         {
             Id = 2,
@@ -63,6 +68,7 @@ public class MirroredSpriteTests
 
     private static RenderableWallSprite WallSprite(int sectorId = 0) => new()
     {
+        Index = 1,
         Sprite = new WallSprite
         {
             Id = 1,
@@ -78,6 +84,7 @@ public class MirroredSpriteTests
 
     private static RenderableFloorSprite FloorSprite() => new()
     {
+        Index = 2,
         Sprite = new FloorSprite
         {
             Id = 2,
@@ -95,6 +102,7 @@ public class MirroredSpriteTests
 
     private static RenderableBasicSprite BasicSprite(int id, int sectorId, Vector2 location) => new()
     {
+        Index = id,
         Sprite = new SpriteDefinition
         {
             Id = id,
@@ -120,9 +128,9 @@ public class MirroredSpriteTests
         RenderableSprite copy = Helper().CreateMirroredCopy(sprite, Player, Reflect(10));
 
         Assert.IsType<RenderableWallSprite>(copy);
-        AssertClose(new Vector2(-1, 16), copy.R1);
-        AssertClose(new Vector2(-3, 16), copy.R2);
-        Assert.True(copy.Flipped);
+        AssertClose(new Vector2(-1, 16), F(copy).R1);
+        AssertClose(new Vector2(-3, 16), F(copy).R2);
+        Assert.True(F(copy).Flipped);
     }
 
     [Fact]
@@ -132,11 +140,11 @@ public class MirroredSpriteTests
 
         var copy = Assert.IsType<RenderableFloorSprite>(Helper().CreateMirroredCopy(sprite, Player, Reflect(10)));
 
-        AssertClose(new Vector2(-1, 17), copy.R1);
-        AssertClose(new Vector2(-3, 17), copy.R2);
-        AssertClose(new Vector2(-3, 15), copy.R3);
-        AssertClose(new Vector2(-1, 15), copy.R4);
-        Assert.True(copy.Flipped);
+        AssertClose(new Vector2(-1, 17), F(copy).R1);
+        AssertClose(new Vector2(-3, 17), F(copy).R2);
+        AssertClose(new Vector2(-3, 15), F(copy).R3);
+        AssertClose(new Vector2(-1, 15), F(copy).R4);
+        Assert.True(F(copy).Flipped);
     }
 
     [Fact]
@@ -147,8 +155,8 @@ public class MirroredSpriteTests
 
         RenderableSprite copy = Helper().CreateMirroredCopy(sprite, Player, second);
 
-        AssertClose(new Vector2(-2, 24), copy.Rotated);
-        Assert.False(copy.Flipped);
+        AssertClose(new Vector2(-2, 24), F(copy).Rotated);
+        Assert.False(F(copy).Flipped);
     }
 
     [Fact]
@@ -160,7 +168,7 @@ public class MirroredSpriteTests
 
         Assert.NotSame(sprite, copy);
         Assert.Same(sprite.Sprite, copy.Sprite);
-        Assert.False(sprite.Flipped);
+        Assert.False(F(sprite).Flipped);
         Assert.Equal(new Vector2(4, 1), sprite.Sprite.PointA);
     }
 
@@ -174,11 +182,11 @@ public class MirroredSpriteTests
 
         RenderableSprite copy = Helper().CreateMirroredCopy(sprite, eastOfSprite, Reflect(20));
 
-        Assert.Same(eastTile, copy.Texture.Texture);
-        Assert.True(copy.Length > 0f);
-        Assert.Equal(sprite.Length, copy.Length);
-        Assert.Equal(sprite.PointA, copy.PointA);
-        Assert.Equal(sprite.PointB, copy.PointB);
+        Assert.Same(eastTile, F(copy).Texture.Texture);
+        Assert.True(F(copy).Length > 0f);
+        Assert.Equal(F(sprite).Length, F(copy).Length);
+        Assert.Equal(F(sprite).PointA, F(copy).PointA);
+        Assert.Equal(F(sprite).PointB, F(copy).PointB);
         Assert.Same(westTile, sprite.Sprite.Texture.Texture);
     }
 

@@ -1,4 +1,5 @@
 ﻿using RenderingEngine.Engine;
+using RenderingEngine.Memory;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
@@ -9,27 +10,33 @@ public class WallPlaneTests
 {
     private const int Width = WallTestFactory.Width;
 
+    private readonly RenderContext _context = new();
+
+    private ref WallFrame F(RenderableWall wall) => ref _context.WallFrames.For(wall);
+
+    private RenderableWall Rotate(RenderableWall wall) => WallTestFactory.Rotate(wall, _context.WallFrames);
+
     private static float ScreenXToWorldX(float screenX, float depth) => (screenX - (Width / 2f)) / (Width / 2f) * depth;
 
-    private static RenderableWall[] BuildChain(RenderableSector sector, params Vector2[] points)
+    private RenderableWall[] BuildChain(RenderableSector sector, params Vector2[] points)
     {
         var walls = new RenderableWall[points.Length - 1];
 
         for (int i = 0; i < walls.Length; i++)
         {
-            walls[i] = WallTestFactory.Rotate(WallTestFactory.CreateWall(sector, i, points[i], points[i + 1]));
+            walls[i] = Rotate(WallTestFactory.CreateWall(sector, i, points[i], points[i + 1]));
         }
 
         return walls;
     }
 
-    private static void CalculatePlanes(RenderableWall[] walls)
+    private void CalculatePlanes(RenderableWall[] walls)
     {
-        WallHelper helper = WallTestFactory.CreateHelper();
+        WallHelper helper = WallTestFactory.CreateHelper(_context);
 
         foreach (RenderableWall wall in walls)
         {
-            helper.CalculateWallPlane(wall, 0f, 0f);
+            helper.CalculateWallPlane(wall, ref F(wall), 0f, 0f);
         }
     }
 
@@ -52,17 +59,17 @@ public class WallPlaneTests
 
         foreach (RenderableWall wall in walls)
         {
-            Assert.True(wall.IntersectsView);
+            Assert.True(F(wall).IntersectsView);
 
-            for (int x = wall.XLeft; x <= wall.XRight; x++)
+            for (int x = F(wall).XLeft; x <= F(wall).XRight; x++)
             {
                 owners[x]++;
             }
         }
 
         Assert.All(owners, count => Assert.Equal(1, count));
-        Assert.Equal(0, walls[0].XLeft);
-        Assert.Equal(Width - 1, walls[^1].XRight);
+        Assert.Equal(0, F(walls[0]).XLeft);
+        Assert.Equal(Width - 1, F(walls[^1]).XRight);
     }
 
     [Fact]
@@ -77,9 +84,9 @@ public class WallPlaneTests
 
         for (int i = 0; i < walls.Length - 1; i++)
         {
-            Assert.True(walls[i].IntersectsView && walls[i + 1].IntersectsView);
-            Assert.True(walls[i].XRight < walls[i + 1].XLeft);
-            Assert.Equal(walls[i].XRight + 1, walls[i + 1].XLeft);
+            Assert.True(F(walls[i]).IntersectsView && F(walls[i + 1]).IntersectsView);
+            Assert.True(F(walls[i]).XRight < F(walls[i + 1]).XLeft);
+            Assert.Equal(F(walls[i]).XRight + 1, F(walls[i + 1]).XLeft);
         }
     }
 
@@ -87,40 +94,40 @@ public class WallPlaneTests
     public void CalculateWallPlane_WallNarrowerThanAColumn_DoesNotIntersectView()
     {
         RenderableSector sector = WallTestFactory.CreateSector();
-        RenderableWall wall = WallTestFactory.Rotate(WallTestFactory.CreateWall(sector, 0,
+        RenderableWall wall = Rotate(WallTestFactory.CreateWall(sector, 0,
             new Vector2(ScreenXToWorldX(320.2f, 10f), 10f), new Vector2(ScreenXToWorldX(320.7f, 10f), 10f)));
 
         CalculatePlanes([wall]);
 
-        Assert.False(wall.IntersectsView);
+        Assert.False(F(wall).IntersectsView);
     }
 
     [Fact]
     public void CalculateWallPlane_WallSpanningOneColumnCentre_OwnsExactlyThatColumn()
     {
         RenderableSector sector = WallTestFactory.CreateSector();
-        RenderableWall wall = WallTestFactory.Rotate(WallTestFactory.CreateWall(sector, 0,
+        RenderableWall wall = Rotate(WallTestFactory.CreateWall(sector, 0,
             new Vector2(ScreenXToWorldX(320.5f, 10f), 10f), new Vector2(ScreenXToWorldX(321.5f, 10f), 10f)));
 
         CalculatePlanes([wall]);
 
-        Assert.True(wall.IntersectsView);
-        Assert.Equal(321, wall.XLeft);
-        Assert.Equal(321, wall.XRight);
+        Assert.True(F(wall).IntersectsView);
+        Assert.Equal(321, F(wall).XLeft);
+        Assert.Equal(321, F(wall).XRight);
     }
 
     [Fact]
     public void CalculateWallPlane_WallBeyondViewEdges_ClampsToScreen()
     {
         RenderableSector sector = WallTestFactory.CreateSector();
-        RenderableWall wall = WallTestFactory.Rotate(WallTestFactory.CreateWall(sector, 0,
+        RenderableWall wall = Rotate(WallTestFactory.CreateWall(sector, 0,
             new Vector2(-40f, 10f), new Vector2(40f, 10f)));
 
         CalculatePlanes([wall]);
 
-        Assert.True(wall.IntersectsView);
-        Assert.Equal(0, wall.XLeft);
-        Assert.Equal(Width - 1, wall.XRight);
+        Assert.True(F(wall).IntersectsView);
+        Assert.Equal(0, F(wall).XLeft);
+        Assert.Equal(Width - 1, F(wall).XRight);
     }
 
     [Fact]
@@ -129,14 +136,14 @@ public class WallPlaneTests
         RenderableSector sector = WallTestFactory.CreateSector();
         var a = new Vector2(-5f, 8f);
         var b = new Vector2(5f, 16f);
-        RenderableWall wall = WallTestFactory.Rotate(WallTestFactory.CreateWall(sector, 0, a, b));
+        RenderableWall wall = Rotate(WallTestFactory.CreateWall(sector, 0, a, b));
 
         CalculatePlanes([wall]);
 
-        Assert.True(wall.IntersectsView);
+        Assert.True(F(wall).IntersectsView);
 
-        AssertOnWallAtColumn(wall.C1, wall.XLeft, a, b);
-        AssertOnWallAtColumn(wall.C2, wall.XRight, a, b);
+        AssertOnWallAtColumn(F(wall).C1, F(wall).XLeft, a, b);
+        AssertOnWallAtColumn(F(wall).C2, F(wall).XRight, a, b);
 
         static void AssertOnWallAtColumn(Vector2 point, int column, Vector2 a, Vector2 b)
         {

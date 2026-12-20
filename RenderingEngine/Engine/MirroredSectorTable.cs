@@ -1,4 +1,6 @@
-﻿using SoftwareRendererModels.FixedState;
+﻿using RenderingEngine.Memory;
+using RenderingEngine.MapLoader;
+using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
@@ -22,17 +24,17 @@ internal sealed class MirroredSectorTable
     private readonly RenderableSector[] _table;
     private readonly (MirrorView View, int SectorId)[] _slots;
     private readonly Dictionary<(int ViewId, int SectorId), int> _slotOf = [];
-    private readonly Func<SectorDefinition, RenderableSector> _createSector;
+    private readonly WallFrameBuffer _walls;
     private readonly MirrorViewRegistry _views = new();
     private readonly MirroredViewSprites _sprites = new();
     private int _used;
 
-    public MirroredSectorTable(RenderableSector[] realSectors, Func<SectorDefinition, RenderableSector> createSector,
+    public MirroredSectorTable(RenderableSector[] realSectors, WallFrameBuffer walls,
         int capacity = EngineConstants.MaxMirroredSectors)
     {
         _real = realSectors;
         _realCount = realSectors.Length;
-        _createSector = createSector;
+        _walls = walls;
         _table = new RenderableSector[_realCount + capacity];
         _slots = new (MirrorView, int)[capacity];
 
@@ -131,6 +133,7 @@ internal sealed class MirroredSectorTable
         Array.Clear(_slots, 0, _used);
         _slotOf.Clear();
         _views.Clear();
+        _walls.ResetCopies();
         _used = 0;
     }
 
@@ -183,7 +186,7 @@ internal sealed class MirroredSectorTable
             copy.Walls.Add(MirrorLine(line, view, flipped, sectorId));
         }
 
-        RenderableSector sector = _createSector(copy);
+        RenderableSector sector = GameRenderStateLoader.ParseMapSector(copy, _walls.AcquireCopy);
         _table[slot] = sector;
 
         return sector;

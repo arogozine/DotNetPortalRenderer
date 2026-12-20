@@ -11,6 +11,7 @@ internal unsafe abstract partial class PortalRenderer
     private void CalculateUpperTextureYIncrement(RenderablePortalWall portalWall, GameTextureInfo textureInfo)
     {
         RenderableWall wall = portalWall.Wall;
+        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
 
         float textureStart = textureInfo.YOffset << 16;
 
@@ -26,7 +27,7 @@ internal unsafe abstract partial class PortalRenderer
         int wallFromX = portalWall.XLeft;
         int wallToX = portalWall.XRight;
 
-        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(wall, offset);
+        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in wallFrame, offset);
         float wallStartY = yPlaneInfo.WallStartY;
         float ceilDistIncr = yPlaneInfo.CeilDistIncr;
         float wallEndY = yPlaneInfo.WallEndY;
@@ -142,6 +143,7 @@ internal unsafe abstract partial class PortalRenderer
         }
 
         RenderableWall wall = portalWall.Wall;
+        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
 
         int textureStart = textureInfo.YOffset << 16;
 
@@ -158,7 +160,7 @@ internal unsafe abstract partial class PortalRenderer
         int wallFromX = portalWall.XLeft;
         int wallToX = portalWall.XRight;
 
-        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(wall, offset);
+        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in wallFrame, offset);
         float wallStartY = yPlaneInfo.WallStartY;
         float ceilDistIncr = yPlaneInfo.CeilDistIncr;
         float wallEndY = yPlaneInfo.WallEndY;
@@ -173,6 +175,7 @@ internal unsafe abstract partial class PortalRenderer
     private void CalculateLowerTextureYIncrementForSwappedWalls(RenderablePortalWall portalWall, GameTextureInfo textureInfo, ReadOnlySpan<RenderableSector> sectors)
     {
         RenderableWall wall = portalWall.Wall;
+        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
 
         int textureStart = textureInfo.YOffset << 16;
 
@@ -183,8 +186,8 @@ internal unsafe abstract partial class PortalRenderer
         int* textureYIncrement = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.TextureYIncrement);
 
         RenderableSector neighborSector = sectors[wall.Neighbor!.Value];
-        (float floorZ_a, float _) = SlopeMath.CalculateZAtPoint(neighborSector, portalWall.Wall.PointA, true);
-        (float floorZ_b, float _) = SlopeMath.CalculateZAtPoint(neighborSector, portalWall.Wall.PointB, true);
+        (float floorZ_a, float _) = SlopeMath.CalculateZAtPoint(neighborSector, portalWall.Wall.PointA);
+        (float floorZ_b, float _) = SlopeMath.CalculateZAtPoint(neighborSector, portalWall.Wall.PointB);
 
 
         int neighborFloor = (int)MathF.Max(floorZ_a, floorZ_b);
@@ -201,7 +204,7 @@ internal unsafe abstract partial class PortalRenderer
         int textureHeightShifted = textureHeight << 16;
 
         float scale = lowerSectorHeight / (float)sectorHeight;
-        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(wall, wallFromXOffset, scale);
+        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in wallFrame, wallFromXOffset, scale);
         float wallStartY = yPlaneInfo.WallStartY;
         float ceilDistIncr = yPlaneInfo.CeilDistIncr;
         float wallEndY = yPlaneInfo.WallEndY;
@@ -355,11 +358,12 @@ internal unsafe abstract partial class PortalRenderer
         float* distance = MemoryPool.GetBucketPtr<float>(MemoryPoolBucket.Distance);
 
         RenderableWall wall = renderableWall.Wall;
+        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
 
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
 
-        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wall, PixelWidth, wallFromX);
+        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wallFrame.R1, wallFrame.R2, PixelWidth, wallFromX);
 
         int length = wallToX - wallFromX;
 
@@ -428,6 +432,7 @@ internal unsafe abstract partial class PortalRenderer
         int width = PixelWidth;
 
         RenderableWall wall = renderableWall.Wall;
+        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
 
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
@@ -439,7 +444,7 @@ internal unsafe abstract partial class PortalRenderer
 
         if (textureInfo.XScale is { } xScale)
         {
-            float wallLength = wall.Length;
+            float wallLength = wallFrame.Length;
             xScale = xScale / wallLength * textureWidth;
         }
         else
@@ -447,12 +452,12 @@ internal unsafe abstract partial class PortalRenderer
             xScale = 1f;
         }
 
-        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wall, width, wallFromX);
+        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wallFrame.R1, wallFrame.R2, width, wallFromX);
 
         bool flipX = textureInfo.RenderingOptions.HasFlag(TextureRenderingOptions.MirrorX);
 
-        float rX = flipX ? wall.R2.X : wall.R1.X;
-        float rY = flipX ? wall.R2.Y : wall.R1.Y;
+        float rX = flipX ? wallFrame.R2.X : wallFrame.R1.X;
+        float rY = flipX ? wallFrame.R2.Y : wallFrame.R1.Y;
 
         if (SharedHelpers.IsPowerOfTwo(textureWidth))
         {
@@ -611,6 +616,7 @@ internal unsafe abstract partial class PortalRenderer
         int width = PixelWidth;
 
         RenderableWall wall = renderableWall.Wall;
+        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
 
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
@@ -622,7 +628,7 @@ internal unsafe abstract partial class PortalRenderer
 
         if (textureInfo.XScale is { } xScale)
         {
-            float wallLength = wall.Length;
+            float wallLength = wallFrame.Length;
             xScale = xScale / wallLength * textureWidth;
         }
         else
@@ -630,12 +636,12 @@ internal unsafe abstract partial class PortalRenderer
             xScale = 1f;
         }
 
-        (float cameraRay, float cameraWidthIncr, _, _, _) = WallProjection.CalculateCameraRay(wall, width, wallFromX);
+        (float cameraRay, float cameraWidthIncr, _, _, _) = WallProjection.CalculateCameraRay(wallFrame.R1, wallFrame.R2, width, wallFromX);
 
         bool flipX = textureInfo.RenderingOptions.HasFlag(TextureRenderingOptions.MirrorX);
 
-        float rX = flipX ? wall.R2.X : wall.R1.X;
-        float rY = flipX ? wall.R2.Y : wall.R1.Y;
+        float rX = flipX ? wallFrame.R2.X : wallFrame.R1.X;
+        float rY = flipX ? wallFrame.R2.Y : wallFrame.R1.Y;
 
         if (SharedHelpers.IsPowerOfTwo(textureWidth))
         {
@@ -1198,8 +1204,9 @@ internal unsafe abstract partial class PortalRenderer
 
     #region Calculation Helpers
 
-    private static (bool RenderLower, bool RenderUpper, bool IsBasicWall) CalculateCanRenderPortalWall(ReadOnlySpan<RenderableSector> sectors, RenderableWall wall)
+    private (bool RenderLower, bool RenderUpper, bool IsBasicWall) CalculateCanRenderPortalWall(ReadOnlySpan<RenderableSector> sectors, RenderableWall wall)
     {
+        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
         Debug.Assert(wall.Neighbor != null);
 
         RenderableSector sector = wall.Sector;
@@ -1211,11 +1218,11 @@ internal unsafe abstract partial class PortalRenderer
 
         if (wallSloped)
         {
-            (float floorZ_a, float ceilingZ_a) = SlopeMath.CalculateZAtPoint(sector, wall.R1); // AI Assisted
-            (float floorZ_b, float ceilingZ_b) = SlopeMath.CalculateZAtPoint(sector, wall.R2); // AI Assisted
+            (float floorZ_a, float ceilingZ_a) = SlopeMath.CalculateZAtRotatedPoint(sector, wallFrame.R1, Context.WallFrames); // AI Assisted
+            (float floorZ_b, float ceilingZ_b) = SlopeMath.CalculateZAtRotatedPoint(sector, wallFrame.R2, Context.WallFrames); // AI Assisted
 
-            (float p_floorZ_a, float p_ceilingZ_a) = SlopeMath.CalculateZAtPoint(neighborSector, wall.R1, wall.NeighborSlopeRef1, wall.NeighborSlopeRef2);
-            (float p_floorZ_b, float p_ceilingZ_b) = SlopeMath.CalculateZAtPoint(neighborSector, wall.R2, wall.NeighborSlopeRef1, wall.NeighborSlopeRef2);
+            (float p_floorZ_a, float p_ceilingZ_a) = SlopeMath.CalculateZAtPoint(neighborSector, wallFrame.R1, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);
+            (float p_floorZ_b, float p_ceilingZ_b) = SlopeMath.CalculateZAtPoint(neighborSector, wallFrame.R2, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);
 
             (sectorHeight, ceilOffset, floorOffset) = SlopeMath.CalculatePortalOffsets(floorZ_a, ceilingZ_a, p_floorZ_a, p_ceilingZ_a); // AI Assisted
 

@@ -18,7 +18,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
         init
         {
             _sectors = value;
-            _mirrors = new MirroredSectorTable(value, GameRenderStateLoader.ParseMapSector); // AI Assisted
+            _mirrors = new MirroredSectorTable(value, Context.WallFrames); // AI Assisted
         }
     }
 
@@ -276,7 +276,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
 
         WallHelper wallHelper = state.UsePrimaryTempBuckets ? _wallHelper.A : _wallHelper.B;
 
-        WallHelper.CalculateNeighborSlopeReferences(player, sectors, sector); // AI Assisted
+        _wallHelper.A.CalculateNeighborSlopeReferences(player, sectors, sector); // AI Assisted
 
         // 1. Filter out walls outside the player's view and sort them closest to furthest
         walls = wallHelper.DetermineWallsToRender(sector, parentWalls, sectorInfo, player, _frame); // AI Assisted
@@ -619,6 +619,8 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
         int sectorFromX, int sectorToX,
         List<RenderablePortalWall> renderableWalls)
     {
+        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
+        int wallXLeft = wallFrame.XLeft;
         Debug.Assert(wall is not null);
 
         Span<RenderColumnStatus> renderStatus = MemoryPool.GetBucket<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
@@ -643,9 +645,9 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
         Span<int> ceilingStart = MemoryPool.GetBucket<int>(MemoryPoolBucket.CeilingStart);
         Span<int> floorEnd = MemoryPool.GetBucket<int>(MemoryPoolBucket.FloorEnd);
         
-        int offset = wallFromX > wall.XLeft ? wallFromX - wall.XLeft : 0;
+        int offset = wallFromX > wallFrame.XLeft ? wallFromX - wallFrame.XLeft : 0;
 
-        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo2(sectors, wall, offset);
+        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo2(sectors, wall, in wallFrame, offset);
         float wallStartY = yPlaneInfo.WallStartY;
         float ceilDistIncr = yPlaneInfo.CeilDistIncr;
         float wallEndY = yPlaneInfo.WallEndY;
@@ -764,7 +766,7 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
         void AddFragment(int fromX, int toX)
         {
             RenderablePortalWall rw = Context.RenderablePortalWallPool.GetOrCreate();
-            rw.Initialize(wall, fromX, toX, fromX - wall.XLeft, status);
+            rw.Initialize(wall, fromX, toX, fromX - wallXLeft, status);
             renderableWalls.Add(rw);
 
             wallStatus |= status;
@@ -772,14 +774,15 @@ internal unsafe partial class PortalRenderer : IFrameRenderer
         }
     }
 
-    private static (bool CanRender, int WallFromX, int WallToX) SetWallToCalculate(
+    private (bool CanRender, int WallFromX, int WallToX) SetWallToCalculate(
         ReadOnlySpan<RenderColumnStatus> status,
         int sectorFromX, int sectorToX,
         RenderableWall wall)
     {
+        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
         // clamp to sector window
-        int wallFromX = Math.Max(sectorFromX, wall.XLeft);
-        int wallToX = Math.Min(sectorToX, wall.XRight);
+        int wallFromX = Math.Max(sectorFromX, wallFrame.XLeft);
+        int wallToX = Math.Min(sectorToX, wallFrame.XRight);
 
         int i, j;
 

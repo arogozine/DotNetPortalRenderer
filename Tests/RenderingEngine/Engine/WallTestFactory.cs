@@ -1,4 +1,5 @@
 ﻿using RenderingEngine.Engine;
+using RenderingEngine.MapLoader;
 using RenderingEngine.Memory;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
@@ -32,14 +33,14 @@ internal static class WallTestFactory
 
     public static RenderableWall AddWall(RenderableSector sector, int index, Vector2 pointA, Vector2 pointB, int? sectorTo = null)
     {
-        RenderableWall wall = CreateWall(sector, index, pointA, pointB, sectorTo);
+        RenderableWall wall = CreateWall(sector, index, pointA, pointB, sectorTo, index: index);
         sector.Walls[index] = wall;
         return wall;
     }
 
     public static PlayerFrame CreatePlayer() => new() { Sin = 0f, Cos = 1f, X = 0f, Y = 0f, Z = 0f };
 
-    public static RenderableWall CreateWall(RenderableSector sector, int id, Vector2 pointA, Vector2 pointB, int? sectorTo = null, bool mirror = false)
+    public static RenderableWall CreateWall(RenderableSector sector, int id, Vector2 pointA, Vector2 pointB, int? sectorTo = null, bool mirror = false, int? index = null)
     {
         var line = new LineDefinition
         {
@@ -55,18 +56,19 @@ internal static class WallTestFactory
             IsMirror = mirror
         };
 
-        return new RenderableWall { Line = line, Sector = sector };
+        return new RenderableWall { Line = line, Sector = sector, Index = index ?? GameRenderStateLoader.NextMapWallIndex() };
     }
 
     /// <summary>
     /// Camera at the origin looking along +Y, so world and rotated coordinates are identical
     /// </summary>
-    public static RenderableWall Rotate(RenderableWall wall)
+    public static RenderableWall Rotate(RenderableWall wall, WallFrameBuffer walls)
     {
-        wall.R1 = wall.PointA;
-        wall.R2 = wall.PointB;
+        ref WallFrame frame = ref walls.For(wall);
+        frame.R1 = wall.PointA;
+        frame.R2 = wall.PointB;
         return wall;
     }
 
-    public static WallHelper CreateHelper() => new(Width, Height, new RenderContext());
+    public static WallHelper CreateHelper(RenderContext context) => new(Width, Height, context);
 }

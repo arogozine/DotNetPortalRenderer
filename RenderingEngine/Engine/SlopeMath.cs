@@ -1,3 +1,4 @@
+using RenderingEngine.Memory;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
@@ -39,27 +40,29 @@ internal static class SlopeMath
         intersectionY = lineDirectionY * t;
     }
 
-    internal static (Vector3 Point1, Vector3 Normal) CalculatePlaneNormalCeil(RenderableSector sector)
+    internal static (Vector3 Point1, Vector3 Normal) CalculatePlaneNormalCeil(RenderableSector sector, WallFrameBuffer walls)
     {
-        return CalculatePlaneNormal(sector, true);
+        return CalculatePlaneNormal(sector, true, walls);
     }
 
-    internal static (Vector3 Point1, Vector3 Normal) CalculatePlaneNormalFloor(RenderableSector sector)
+    internal static (Vector3 Point1, Vector3 Normal) CalculatePlaneNormalFloor(RenderableSector sector, WallFrameBuffer walls)
     {
-        return CalculatePlaneNormal(sector, false);
+        return CalculatePlaneNormal(sector, false, walls);
     }
 
-    internal static (Vector3 Point1, Vector3 Normal) CalculatePlaneNormal(RenderableSector sector, bool calcCeil)
+    internal static (Vector3 Point1, Vector3 Normal) CalculatePlaneNormal(RenderableSector sector, bool calcCeil, WallFrameBuffer walls)
     {
         // We need 3 points, with at least two distinct values for Z
         // We take point 1 and point 2 from the first wall (wall that is the "hinge"/start for the slope)
         // Then we search for a 3rd point that has a unique Z
 
         RenderableWall wall0 = sector.Walls[0];
+        ref WallFrame wall0Frame = ref walls.For(wall0);
         RenderableWall wall1 = sector.Walls[1];
+        ref WallFrame wall1Frame = ref walls.For(wall1);
 
-        Vector2 p1 = wall0.R1;
-        Vector2 p2 = wall1.R1;
+        Vector2 p1 = wall0Frame.R1;
+        Vector2 p2 = wall1Frame.R1;
         Vector2 p3 = p2;
 
         // AI Assisted: mirrored copies hold transformed coordinates, so "equal" has to allow for rounding
@@ -73,6 +76,7 @@ internal static class SlopeMath
         for (int i = 2; i < sector.Walls.Length && p3z == height; i++)
         {
             RenderableWall wallI = sector.Walls[i];
+            ref WallFrame wallIFrame = ref walls.For(wallI);
 
             if (sameX && MathF.Abs(wallI.PointA.X - wall0.PointA.X) < tolerance)
             {
@@ -84,8 +88,8 @@ internal static class SlopeMath
                 continue;
             }
 
-            p3 = wallI.R1;
-            (float floorZ, float ceilZ) = CalculateZAtPoint(sector, wallI.PointA, true);
+            p3 = wallIFrame.R1;
+            (float floorZ, float ceilZ) = CalculateZAtPoint(sector, wallI.PointA);
 
             p3z = calcCeil ? ceilZ : floorZ;
         }
@@ -149,25 +153,37 @@ internal static class SlopeMath
         return true;
     }
 
-    internal static (float FloorZ, float CeilingZ) CalculateZAtPoint(RenderableSector sector, Vector2 point, bool useNonRotatedCoordinates = false)
+    /// <summary>
+    /// AI Assisted: slope heights at <paramref name="point"/> relative to the first line of the sector, in map coordinates
+    /// </summary>
+    internal static (float FloorZ, float CeilingZ) CalculateZAtPoint(RenderableSector sector, Vector2 point)
     {
-        float ceilZ = sector.Ceiling;
-        float floorZ = sector.Floor;
-        float floorSlope = sector.FloorSlope ?? 0f;
-        float ceilingSlope = sector.CeilingSlope ?? 0f;
-
-        if (floorSlope == 0f && ceilingSlope == 0f)
+        if (IsFlat(sector))
         {
-            return (floorZ, ceilZ);
+            return (sector.Floor, sector.Ceiling);
         }
 
-        // PointA and PointB of first line
         RenderableWall firstWall = sector.Walls[0];
-        Vector2 pointA = useNonRotatedCoordinates ? firstWall.PointA : firstWall.R1;
-        Vector2 pointB = useNonRotatedCoordinates ? firstWall.PointB : firstWall.R2;
 
-        return CalculateZAtPoint(sector, point, pointA, pointB);
+        return CalculateZAtPoint(sector, point, firstWall.PointA, firstWall.PointB);
     }
+
+    /// <summary>
+    /// AI Assisted: slope heights at <paramref name="point"/> relative to the first line of the sector, in the rotated space of the current view
+    /// </summary>
+    internal static (float FloorZ, float CeilingZ) CalculateZAtRotatedPoint(RenderableSector sector, Vector2 point, WallFrameBuffer walls)
+    {
+        if (IsFlat(sector))
+        {
+            return (sector.Floor, sector.Ceiling);
+        }
+
+        ref WallFrame firstWallFrame = ref walls.For(sector.Walls[0]);
+
+        return CalculateZAtPoint(sector, point, firstWallFrame.R1, firstWallFrame.R2);
+    }
+
+    private static bool IsFlat(RenderableSector sector) => (sector.FloorSlope ?? 0f) == 0f && (sector.CeilingSlope ?? 0f) == 0f;
 
     /// <summary>
     /// AI Assisted: slope heights at <paramref name="point"/> relative to an explicit reference line,
@@ -219,10 +235,11 @@ internal static class SlopeMath
         public required float CeilZIncrement { get; init; }
     }
 
-    internal static (float floorZ_a, float ceilingZ_a, float floorZ_b, float ceilingZ_b) CalculateSlopedFloorCeiling(RenderableSector sector, RenderableWall parentWall)
+    internal static (float floorZ_a, float ceilingZ_a, float floorZ_b, float ceilingZ_b) CalculateSlopedFloorCeiling(RenderableSector sector, RenderableWall parentWall, WallFrameBuffer walls)
     {
-        (float floorZ_a, float ceilingZ_a) = CalculateZAtPoint(sector, parentWall.C1);
-        (float floorZ_b, float ceilingZ_b) = CalculateZAtPoint(sector, parentWall.C2);
+        ref WallFrame parentWallFrame = ref walls.For(parentWall);
+        (float floorZ_a, float ceilingZ_a) = CalculateZAtRotatedPoint(sector, parentWallFrame.C1, walls);
+        (float floorZ_b, float ceilingZ_b) = CalculateZAtRotatedPoint(sector, parentWallFrame.C2, walls);
 
         return (floorZ_a, ceilingZ_a, floorZ_b, ceilingZ_b);
     }

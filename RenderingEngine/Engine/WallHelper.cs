@@ -18,6 +18,7 @@ internal sealed class WallHelper
     private readonly float _halfWidth;
     private readonly float _halfHeight;
     private readonly bool[] _visibility;
+    private WallEnds[] _ends = new WallEnds[32]; // AI Assisted
 
     private WallBunch[] _bunches = new WallBunch[32]; // AI Assisted
     private RenderableWall[] _chained = new RenderableWall[32]; // AI Assisted
@@ -68,7 +69,7 @@ internal sealed class WallHelper
         return CullWallsBasedOnVisibility(OrderByClosestBunch(bunches, rotatedWalls.Length));
     }
 
-    private static Span<RenderableWall> CullWallsOutsideOfWindow(Span<RenderableWall> rotatedWalls, NeighborsToRender sectorInfo)
+    private Span<RenderableWall> CullWallsOutsideOfWindow(Span<RenderableWall> rotatedWalls, NeighborsToRender sectorInfo)
     {
         // if the horizontal window is smaller than [0..width] (ex, a portal far away)
         // we can cull all walls that won't show up to increase performance significantly
@@ -87,8 +88,9 @@ internal sealed class WallHelper
         for (int i = 0; i < rotatedWalls.Length; i++)
         {
             RenderableWall wall = rotatedWalls[i];
+            ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
 
-            if (WithinInclusive(wall.XLeft, xLeft, xRight) || WithinInclusive(wall.XRight, xLeft, xRight) || WithinInclusive(xLeft, wall.XLeft, wall.XRight) || WithinInclusive(xRight, wall.XLeft, wall.XRight))
+            if (WithinInclusive(wallFrame.XLeft, xLeft, xRight) || WithinInclusive(wallFrame.XRight, xLeft, xRight) || WithinInclusive(xLeft, wallFrame.XLeft, wallFrame.XRight) || WithinInclusive(xRight, wallFrame.XLeft, wallFrame.XRight))
             {
                 rotatedWalls[j] = wall;
                 j++;
@@ -111,8 +113,9 @@ internal sealed class WallHelper
         for (int i = 0; i < orderedWalls.Length; i++)
         {
             RenderableWall wall = orderedWalls[i];
-            int xLeft = wall.XLeft;
-            int xRight = wall.XRight;
+            ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
+            int xLeft = wallFrame.XLeft;
+            int xRight = wallFrame.XRight;
 
             int xRightExclusive = Math.Min(xRight + 1, _width);
             Span<bool> subspan = visibility[xLeft..xRightExclusive];
@@ -129,53 +132,91 @@ internal sealed class WallHelper
         return orderedWalls[..j];
     }
 
+    /// <summary>
+    /// AI Assisted: rotates each wall of the sector relative to the player, then keeps the walls that are in front of the player and
+    /// cross the view. Each wall's frame is looked up once for all of these steps. Order is kept.
+    /// </summary>
     public Span<RenderableWall> CalculateRotatedWallsRelativeToPlayer(RenderableSector sector, PlayerFrame player, int frame)
-    {
-        Span<RenderableWall> rotatedWalls = RotateSectorWallsRelativeToPlayer(sector, player, frame);
-
-        rotatedWalls = FilterOutWallsBehindPlayer(rotatedWalls);
-        CalculateWallPlanes(rotatedWalls, player, frame);
-        rotatedWalls = FilterOutWallsOutsideView(rotatedWalls);
-
-        return rotatedWalls;
-    }
-
-    public Span<RenderableWall> RotateSectorWallsRelativeToPlayer(RenderableSector sector, PlayerFrame player, int frame)
     {
         ReadOnlySpan<RenderableWall> walls = sector.Walls;
         Span<RenderableWall> rotatedWalls = _context.RotatedWallArrayPool.Request(walls.Length);
+        int count = 0;
 
-        Debug.Assert(rotatedWalls.Length == walls.Length);
-
-        float pSin = player.Sin;
-        float pCos = player.Cos;
-        float px = player.X;
-        float py = player.Y;
-
-        // Rotate relative to player
         for (int i = 0; i < walls.Length; i++)
         {
             RenderableWall wall = walls[i];
+            ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
 
-            RotateWallIfNeeded(wall, frame, pSin, pCos, px, py);
-            rotatedWalls[i] = wall;
+            RotateWallIfNeeded(wall, ref wallFrame, frame, player);
+
+            if (IsBehindPlayer(wall, in wallFrame))
+            {
+                continue;
+            }
+
+            CalculateWallPlaneIfNeeded(wall, ref wallFrame, frame, player);
+
+            if (!IsInView(in wallFrame))
+            {
+                continue;
+            }
+
+            rotatedWalls[count] = wall;
+            count++;
         }
 
-        return rotatedWalls;
+        return rotatedWalls[..count];
     }
 
-    private static void RotateWallIfNeeded(RenderableWall wallToRotate, int frame, float pSin, float pCos, float px, float py)
+    private static void RotateWallIfNeeded(RenderableWall wall, ref WallFrame wallFrame, int frame, PlayerFrame player)
     {
-        if (wallToRotate.HasCachedState(frame, WallCacheState.Rotated))
+        if (wallFrame.HasCachedState(frame, WallCacheState.Rotated))
         {
             return;
         }
 
-        wallToRotate.R1 = wallToRotate.PointA;
-        wallToRotate.R2 = wallToRotate.PointB;
+        wallFrame.R1 = wall.PointA;
+        wallFrame.R2 = wall.PointB;
 
-        _ = RotateWall(wallToRotate, pSin, pCos, px, py);
-        wallToRotate.SetCachedState(frame, WallCacheState.Rotated);
+        RotateFrame(ref wallFrame, player.Sin, player.Cos, player.X, player.Y);
+        wallFrame.SetCachedState(frame, WallCacheState.Rotated);
+    }
+
+    private void CalculateWallPlaneIfNeeded(RenderableWall wall, ref WallFrame wallFrame, int frame, PlayerFrame player)
+    {
+        if (!wallFrame.HasCachedState(frame, WallCacheState.PlaneCalculated))
+        {
+            CalculateWallPlane(wall, ref wallFrame, player.Z, player.Yaw);
+
+            wallFrame.SetCachedState(frame, WallCacheState.PlaneCalculated);
+        }
+    }
+
+    /// <summary>
+    /// AI Assisted: In 2.5D Game Engines, walls are culled when both points are behind the player, both points are beside the render cone,
+    /// or the wall faces away from the player. See https://theforceengine.github.io/2020/05/16/DFRender1.html
+    /// </summary>
+    private static bool IsBehindPlayer(RenderableWall wall, in WallFrame wallFrame)
+    {
+        (float x1, float y1) = wallFrame.R1;
+        (float x2, float y2) = wallFrame.R2;
+
+        if (y1 <= 0f && y2 <= 0f)
+        {
+            return true;
+        }
+
+        if ((x1 < -y1 && x2 < -y2) || (x1 > y1 && x2 > y2))
+        {
+            return true;
+        }
+
+        return !wall.TwoSided && x2 * y1 < y2 * x1;
+    }
+
+    private static bool IsInView(in WallFrame wallFrame)
+    {
+        return wallFrame.IntersectsView && wallFrame.YLeftFloor >= wallFrame.YLeftCeil;
     }
 
     /// <summary>
@@ -183,7 +224,7 @@ internal sealed class WallHelper
     /// reference line in the space this sector renders in
     /// The slope math reads these copies instead of the neighbor's own rotated walls.
     /// </summary>
-    public static void CalculateNeighborSlopeReferences(PlayerFrame player,
+    public void CalculateNeighborSlopeReferences(PlayerFrame player,
         ReadOnlySpan<RenderableSector> sectors,
         RenderableSector sector)
     {
@@ -197,6 +238,7 @@ internal sealed class WallHelper
         for (int i = 0; i < sector.Walls.Length; i++)
         {
             RenderableWall wall = sector.Walls[i];
+            ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
 
             if (!wall.IsPortal || wall.Neighbor == sector.Id)
             {
@@ -211,8 +253,8 @@ internal sealed class WallHelper
             }
 
             RenderableWall reference = n.Walls[0];
-            wall.NeighborSlopeRef1 = Geometry2D.RotateVertex(reference.PointA, pSin, pCos, px, py);
-            wall.NeighborSlopeRef2 = Geometry2D.RotateVertex(reference.PointB, pSin, pCos, px, py);
+            wallFrame.NeighborSlopeRef1 = Geometry2D.RotateVertex(reference.PointA, pSin, pCos, px, py);
+            wallFrame.NeighborSlopeRef2 = Geometry2D.RotateVertex(reference.PointB, pSin, pCos, px, py);
         }
     }
 
@@ -250,8 +292,15 @@ internal sealed class WallHelper
             int capacity = (int)BitOperations.RoundUpToPowerOf2((uint)count);
             _bunches = new WallBunch[capacity];
             _chained = new RenderableWall[capacity];
+            _ends = new WallEnds[capacity];
             _successors = new int[capacity];
             _hasPredecessor = new bool[capacity];
+        }
+
+        Span<WallEnds> ends = _ends.AsSpan(0, count);
+        for (int i = 0; i < count; i++)
+        {
+            ends[i] = new WallEnds(in _context.WallFrames.For(walls[i]));
         }
 
         Span<int> successors = _successors.AsSpan(0, count);
@@ -262,11 +311,11 @@ internal sealed class WallHelper
         // sector walls are not guaranteed to be in loop order, so search for each successor
         for (int i = 0; i < count; i++)
         {
-            RenderableWall wall = walls[i];
+            ref readonly WallEnds wall = ref ends[i];
 
             for (int n = 0; n < count; n++)
             {
-                RenderableWall next = walls[n];
+                ref readonly WallEnds next = ref ends[n];
 
                 if (n != i && !hasPredecessor[n] && Vector2.DistanceSquared(wall.R2, next.R1) < 1e-6f && // AI Assisted: tolerance for mirrored copies
                      next.XLeft > wall.XRight)
@@ -297,7 +346,7 @@ internal sealed class WallHelper
                 last = w;
             }
 
-            _bunches[bunchCount++] = new WallBunch(start, length - start, walls[i].XLeft, walls[last].XRight);
+            _bunches[bunchCount++] = new WallBunch(start, length - start, ends[i].XLeft, ends[last].XRight);
         }
 
         // XLeft never decreases along a chain and a cycle would need it to, except for zero width walls
@@ -309,7 +358,7 @@ internal sealed class WallHelper
             }
 
             _chained[length] = walls[i];
-            _bunches[bunchCount++] = new WallBunch(length++, 1, walls[i].XLeft, walls[i].XRight);
+            _bunches[bunchCount++] = new WallBunch(length++, 1, ends[i].XLeft, ends[i].XRight);
         }
 
         return _bunches.AsSpan(0, bunchCount);
@@ -395,8 +444,8 @@ internal sealed class WallHelper
         }
 
         return a.XLeft >= b.XLeft ?
-            WallComparer.Compare(_chained[a.Start], FindWallAtColumn(b, a.XLeft)) :
-            WallComparer.Compare(FindWallAtColumn(a, b.XLeft), _chained[b.Start]);
+            WallComparer.Compare(_chained[a.Start], FindWallAtColumn(b, a.XLeft), _context.WallFrames) :
+            WallComparer.Compare(FindWallAtColumn(a, b.XLeft), _chained[b.Start], _context.WallFrames);
     }
 
     // AI Assisted
@@ -405,7 +454,7 @@ internal sealed class WallHelper
         int last = bunch.Start + bunch.Count - 1;
         int i = bunch.Start;
 
-        while (i < last && _chained[i].XRight < x)
+        while (i < last && _context.WallFrames.For(_chained[i]).XRight < x)
         {
             i++;
         }
@@ -413,104 +462,19 @@ internal sealed class WallHelper
         return _chained[i];
     }
 
-    public static Span<RenderableWall> FilterOutWallsBehindPlayer(Span<RenderableWall> walls)
-    {
-        int j = 0;
-
-        for (int i = 0; i < walls.Length; i++)
-        {
-            RenderableWall wall = walls[i];
-
-            (float x1, float y1) = wall.R1;
-            (float x2, float y2) = wall.R2;
-
-            // In 2.5D Game Engines,
-            // 1. Cull walls where both points are behind the player
-            // 2. Cull walls where both points are to the right or to the left of the render cone
-            // 3. Backface culling
-            // See https://theforceengine.github.io/2020/05/16/DFRender1.html
-
-            // wall fully behind the player
-            if (y1 <= 0f && y2 <= 0f)
-            {
-                continue;
-            }
-
-            if ((x1 < -y1 && x2 < -y2) || (x1 > y1 && x2 > y2))
-            {
-                continue;
-            }
-
-            if (!wall.TwoSided && x2 * y1 < y2 * x1)
-            {
-                continue;
-            }
-
-            walls[j] = wall;
-            j++;
-        }
-
-        return walls[..j];
-    }
-
-    public void CalculateWallPlanes(scoped ReadOnlySpan<RenderableWall> walls, PlayerFrame player, int frame)
-    {
-        float pz = player.Z;
-        float yaw = player.Yaw;
-
-        for (int i = 0; i < walls.Length; i++)
-        {
-            RenderableWall wall = walls[i];
-
-            if (!wall.HasCachedState(frame, WallCacheState.PlaneCalculated))
-            {
-                CalculateWallPlane(wall, pz, yaw);
-
-                wall.SetCachedState(frame, WallCacheState.PlaneCalculated);
-            }
-        }
-    }
-
-    private static Span<RenderableWall> FilterOutWallsOutsideView(Span<RenderableWall> walls)
-    {
-        // we remove walls that do not intersect the view
-
-        int j = 0;
-
-        for (int i = 0; i < walls.Length; i++)
-        {
-            RenderableWall wall = walls[i];
-
-            if (!wall.IntersectsView)
-            {
-                continue;
-            }
-
-            if (wall.YLeftFloor < wall.YLeftCeil)
-            {
-                continue;
-            }
-
-            walls[j] = wall;
-            j++;
-        }
-
-        return walls[..j];
-    }
-
-    public void CalculateWallPlane(RenderableWall wall, float pz, float yaw)
+    public void CalculateWallPlane(RenderableWall wall, ref WallFrame wallFrame, float pz, float yaw)
     {
         // calculate the x, y for the wall on the screen for both points
-        float rx1 = wall.R1.X;
-        float ry1 = wall.R1.Y;
-        float rx2 = wall.R2.X;
-        float ry2 = wall.R2.Y;
+        float rx1 = wallFrame.R1.X;
+        float ry1 = wallFrame.R1.Y;
+        float rx2 = wallFrame.R2.X;
+        float ry2 = wallFrame.R2.Y;
 
         Vector2 xProjV = new Vector2(_halfWidth) - new Vector2(rx1, rx2) / new Vector2(ry1, ry2) * _scale; // AI Assisted
         float xLeft = xProjV.X;
         float xRight = xProjV.Y;
 
-        wall.IntersectsView = false;
+        wallFrame.IntersectsView = false;
 
         // part of the wall is in the back
         if (ry1 <= 0f || ry2 <= 0f)
@@ -535,7 +499,7 @@ internal sealed class WallHelper
                 xLeft = 0;
                 xRight = _width - 1;
 
-                wall.IntersectsView = true;
+                wallFrame.IntersectsView = true;
                 // wall.Flipped = true;
             }
             else if (intersectsL || intersectsR)
@@ -563,7 +527,7 @@ internal sealed class WallHelper
                 // despite one the wall going behind the player's view
                 // player's view doesn't intersect at corners
                 // we assume wall can't be drawn
-                wall.IntersectsView = false;
+                wallFrame.IntersectsView = false;
                 return;
             }
         }
@@ -572,7 +536,7 @@ internal sealed class WallHelper
 
         if (xLeft >= xRight)
         {
-            wall.IntersectsView = false;
+            wallFrame.IntersectsView = false;
             return;
         }
 
@@ -583,19 +547,19 @@ internal sealed class WallHelper
 
         if (xRightInt < xLeftInt)
         {
-            wall.IntersectsView = false;
+            wallFrame.IntersectsView = false;
             return;
         }
 
-        wall.IntersectsView = true;
+        wallFrame.IntersectsView = true;
         WallProjection.ProjectEndpointsToColumns(_width, xLeftInt, xRightInt, ref rx1, ref ry1, ref rx2, ref ry2);
 
-        wall.C1 = new(rx1, ry1);
-        wall.C2 = new(rx2, ry2);
-        wall.AvgDepth = (ry1 + ry2) * 0.5f; // AI Assisted
+        wallFrame.C1 = new(rx1, ry1);
+        wallFrame.C2 = new(rx2, ry2);
+        wallFrame.AvgDepth = (ry1 + ry2) * 0.5f; // AI Assisted
 
-        wall.XLeft = xLeftInt;
-        wall.XRight = xRightInt;
+        wallFrame.XLeft = xLeftInt;
+        wallFrame.XRight = xRightInt;
 
         float sectorCeil = wall.Sector.Ceiling - pz;
         float sectorFloor = wall.Sector.Floor - pz;
@@ -611,34 +575,34 @@ internal sealed class WallHelper
 
         Vector128<int> xyzwV = Vector128.ConvertToInt32Native(flatPlaneV.AsVector128());
 
-        wall.YLeftCeil = xyzwV[0];
-        wall.YLeftFloor = xyzwV[1];
-        wall.YRightCeil = xyzwV[2];
-        wall.YRightFloor = xyzwV[3];
+        wallFrame.YLeftCeil = xyzwV[0];
+        wallFrame.YLeftFloor = xyzwV[1];
+        wallFrame.YRightCeil = xyzwV[2];
+        wallFrame.YRightFloor = xyzwV[3];
 
         // a sector with no floor/ceiling slope produces a sloped plane identical to the flat one. AI Assisted
         bool sectorSloped = wall.Sector.FloorSlope.HasValue || wall.Sector.CeilingSlope.HasValue;
 
         if (sectorSloped)
         {
-            (float yFloorA, float yCeilA, float yFloorB, float yCeilB) = SlopeMath.CalculateSlopedFloorCeiling(wall.Sector, wall);
+            (float yFloorA, float yCeilA, float yFloorB, float yCeilB) = SlopeMath.CalculateSlopedFloorCeiling(wall.Sector, wall, _context.WallFrames);
 
             Vector4 slopedNumeratorV = new(yCeilA - pz, yFloorA - pz, yCeilB - pz, yFloorB - pz);
             Vector4 slopedPlaneV = halfHeightV - (slopedNumeratorV / denomV - yawV) * heightV; // AI Assisted
 
             xyzwV = Vector128.ConvertToInt32Native(slopedPlaneV.AsVector128());
 
-            wall.YLeftCeilSloped = xyzwV[0];
-            wall.YLeftFloorSloped = xyzwV[1];
-            wall.YRightCeilSloped = xyzwV[2];
-            wall.YRightFloorSloped = xyzwV[3];
+            wallFrame.YLeftCeilSloped = xyzwV[0];
+            wallFrame.YLeftFloorSloped = xyzwV[1];
+            wallFrame.YRightCeilSloped = xyzwV[2];
+            wallFrame.YRightFloorSloped = xyzwV[3];
         }
         else
         {
-            wall.YLeftCeilSloped = wall.YLeftCeil;
-            wall.YLeftFloorSloped = wall.YLeftFloor;
-            wall.YRightCeilSloped = wall.YRightCeil;
-            wall.YRightFloorSloped = wall.YRightFloor;
+            wallFrame.YLeftCeilSloped = wallFrame.YLeftCeil;
+            wallFrame.YLeftFloorSloped = wallFrame.YLeftFloor;
+            wallFrame.YRightCeilSloped = wallFrame.YRightCeil;
+            wallFrame.YRightFloorSloped = wallFrame.YRightFloor;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -649,21 +613,44 @@ internal sealed class WallHelper
         }
     }
 
-    public static RenderableWall RotateWall(RenderableWall wall, float psin, float pcos, float px, float py)
+    public RenderableWall RotateWall(RenderableWall wall, float psin, float pcos, float px, float py)
     {
-        Debug.Assert(wall.R1 == wall.PointA);
-        Debug.Assert(wall.R2 == wall.PointB);
+        ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
+        Debug.Assert(wallFrame.R1 == wall.PointA);
+        Debug.Assert(wallFrame.R2 == wall.PointB);
 
-        Vector2 p1 = wall.R1;
-        Vector2 p2 = wall.R2;
-
-        wall.Length = Vector2.Distance(p1, p2);
-
-        // rotate vertex points to face 'up' from player at (0, 0)
-        wall.R1 = Geometry2D.RotateVertex(p1, psin, pcos, px, py);
-        wall.R2 = Geometry2D.RotateVertex(p2, psin, pcos, px, py);
+        RotateFrame(ref wallFrame, psin, pcos, px, py);
 
         return wall;
+    }
+
+    private static void RotateFrame(ref WallFrame wallFrame, float psin, float pcos, float px, float py)
+    {
+        Vector2 p1 = wallFrame.R1;
+        Vector2 p2 = wallFrame.R2;
+
+        wallFrame.Length = Vector2.Distance(p1, p2);
+
+        // rotate vertex points to face 'up' from player at (0, 0)
+        wallFrame.R1 = Geometry2D.RotateVertex(p1, psin, pcos, px, py);
+        wallFrame.R2 = Geometry2D.RotateVertex(p2, psin, pcos, px, py);
+    }
+
+    // AI Assisted: the frame values the bunch search reads, copied once per call
+    private readonly struct WallEnds
+    {
+        public readonly Vector2 R1;
+        public readonly Vector2 R2;
+        public readonly int XLeft;
+        public readonly int XRight;
+
+        public WallEnds(in WallFrame frame)
+        {
+            R1 = frame.R1;
+            R2 = frame.R2;
+            XLeft = frame.XLeft;
+            XRight = frame.XRight;
+        }
     }
 
     // AI Assisted

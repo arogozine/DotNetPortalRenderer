@@ -54,14 +54,15 @@ internal unsafe sealed class DoomRenderer : PortalRenderer
         // RenderOutline(wallStart, wallEnd, BGRA.Red, BGRA.Green);//, renderableWall.XLeft, renderableWall.XRight);
 
         RenderableWall wall = renderableWall.Wall;
+        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
         int wallFromXOffset = renderableWall.Offset;
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
 
-        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wall, width, wallFromX);
+        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wallFrame.R1, wallFrame.R2, width, wallFromX);
 
 
-        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(wall, wallFromXOffset);
+        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in wallFrame, wallFromXOffset);
         float wallStartY = yPlaneInfo.WallStartY;
         float ceilDistIncr = yPlaneInfo.CeilDistIncr;
         float wallEndY = yPlaneInfo.WallEndY;
@@ -114,7 +115,7 @@ internal unsafe sealed class DoomRenderer : PortalRenderer
             int floorEnd = wallEnd[x];
             int ceilingStart = wallStart[x];
 
-            (float distance, float fromToYdist) = WallProjection.CalculateDistance(wall, cameraRay, t1, d2y, d2x);
+            (float distance, float fromToYdist) = WallProjection.CalculateDistance(wallFrame.R1, cameraRay, t1, d2y, d2x);
 
             if (fromToYdist > dist)
             {

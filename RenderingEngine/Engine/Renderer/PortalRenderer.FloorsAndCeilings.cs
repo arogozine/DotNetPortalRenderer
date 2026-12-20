@@ -551,8 +551,8 @@ internal partial class PortalRenderer
         {
             if (slopeFloor is { } slopeFloorBoolean)
             {
-                (var planePoint, var planeNormal) = slopeFloorBoolean ? SlopeMath.CalculatePlaneNormalFloor(sector)
-                    : SlopeMath.CalculatePlaneNormalCeil(sector);
+                (var planePoint, var planeNormal) = slopeFloorBoolean ? SlopeMath.CalculatePlaneNormalFloor(sector, Context.WallFrames)
+                    : SlopeMath.CalculatePlaneNormalCeil(sector, Context.WallFrames);
 
                 // Convert scalar plane data into vectors
                 nX = Vector.Create(planeNormal.X);

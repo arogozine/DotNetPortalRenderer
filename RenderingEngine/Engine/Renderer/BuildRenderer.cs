@@ -43,14 +43,15 @@ internal unsafe sealed class BuildRenderer : PortalRenderer
         Span<int> wallEnd = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WallEnd)[offset..];
 
         RenderableWall wall = renderableWall.Wall;
+        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
         int wallFromXOffset = renderableWall.Offset;
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
 
-        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wall, width, wallFromX);
+        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wallFrame.R1, wallFrame.R2, width, wallFromX);
 
 
-        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(wall, wallFromXOffset);
+        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in wallFrame, wallFromXOffset);
         float wallStartY = yPlaneInfo.WallStartY;
         float ceilDistIncr = yPlaneInfo.CeilDistIncr;
         float wallEndY = yPlaneInfo.WallEndY;
@@ -77,7 +78,7 @@ internal unsafe sealed class BuildRenderer : PortalRenderer
         RenderableSector sector = wall.Sector;
         (float xScale, float yScale) = (textureInfo.XScale!.Value, textureInfo.YScale!.Value);
         yScale = (sector.Ceiling - sector.Floor) * yScale;
-        xScale = xScale / wall.Length * texture.Width;
+        xScale = xScale / wallFrame.Length * texture.Width;
 
         int* textureXLocationPtr = this.MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.TextureXLocation);
         uint* textureYLocationPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.StartingYTexturePosition);
@@ -104,7 +105,7 @@ internal unsafe sealed class BuildRenderer : PortalRenderer
             int floorEndY = wallEnd[x];
             int ceilingStartY = wallStart[x];
 
-            (float distanceY, float fromToYdist) = WallProjection.CalculateDistance(wall, cameraRay, t1, d2y, d2x);
+            (float distanceY, float fromToYdist) = WallProjection.CalculateDistance(wallFrame.R1, cameraRay, t1, d2y, d2x);
 
             if (fromToYdist > distance)
             {

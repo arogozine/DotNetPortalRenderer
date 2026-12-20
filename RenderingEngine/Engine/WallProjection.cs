@@ -7,13 +7,13 @@ namespace RenderingEngine.Engine;
 internal static class WallProjection
 {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static (float CameraRay, float CameraRayIncr, float t1, float d2y, float d2x) CalculateCameraRay(IWallLike wall, int width, int wallFromX)
+    internal static (float CameraRay, float CameraRayIncr, float t1, float d2y, float d2x) CalculateCameraRay(Vector2 r1, Vector2 r2, int width, int wallFromX)
     {
         float cameraWidthIncr = 2.0f / width;
-        float rx1 = wall.R1.X;
-        float ry1 = wall.R1.Y;
-        float d2x = wall.R2.X - rx1;
-        float d2y = wall.R2.Y - ry1;
+        float rx1 = r1.X;
+        float ry1 = r1.Y;
+        float d2x = r2.X - rx1;
+        float d2y = r2.Y - ry1;
         float t1 = MathF.FusedMultiplyAdd(rx1, d2y, -ry1 * d2x);
         float cameraRay = -1f;
         cameraRay += cameraWidthIncr * wallFromX;
@@ -23,7 +23,7 @@ internal static class WallProjection
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static (float TextureLocation, float FromToYDist) CalculateDistance(
-        IWallLike sprite,
+        Vector2 r1,
         float cameraRay,
         float t1, float d2y, float d2x)
     {
@@ -31,8 +31,8 @@ internal static class WallProjection
         float fromToYDist = t1 / denominator;
         float fromToXDist = fromToYDist * cameraRay;
 
-        float distX = fromToXDist - sprite.R1.X;
-        float distY = fromToYDist - sprite.R1.Y;
+        float distX = fromToXDist - r1.X;
+        float distY = fromToYDist - r1.Y;
 
         float textureXLocation = MathF.Sqrt(distX * distX + distY * distY);
 
@@ -69,20 +69,20 @@ internal static class WallProjection
     }
 
     internal static RenderablePlaneInfo CalculateLeftWallYPlaneInfo2(
-        ReadOnlySpan<RenderableSector> sectors, RenderableWall wall, int wallFromXOffset)
+        ReadOnlySpan<RenderableSector> sectors, RenderableWall wall, in WallFrame wallFrame, int wallFromXOffset)
     {
-        float wallLengthX = Math.Max(wall.XRight - wall.XLeft, 1); // AI Assisted
-        float wallStartY = wall.YLeftCeil;
-        float ceilDistIncr = (wall.YRightCeil - wallStartY) / wallLengthX;
+        float wallLengthX = Math.Max(wallFrame.XRight - wallFrame.XLeft, 1); // AI Assisted
+        float wallStartY = wallFrame.YLeftCeil;
+        float ceilDistIncr = (wallFrame.YRightCeil - wallStartY) / wallLengthX;
 
-        float wallEndY = wall.YLeftFloor;
-        float floorDistIncr = (wall.YRightFloor - wallEndY) / wallLengthX;
+        float wallEndY = wallFrame.YLeftFloor;
+        float floorDistIncr = (wallFrame.YRightFloor - wallEndY) / wallLengthX;
 
-        float wallStartYSloped = wall.YLeftCeilSloped;
-        float ceilDistIncrSloped = (wall.YRightCeilSloped - wallStartYSloped) / wallLengthX;
+        float wallStartYSloped = wallFrame.YLeftCeilSloped;
+        float ceilDistIncrSloped = (wallFrame.YRightCeilSloped - wallStartYSloped) / wallLengthX;
 
-        float wallEndYSloped = wall.YLeftFloorSloped;
-        float floorDistIncrSloped = (wall.YRightFloorSloped - wallEndYSloped) / wallLengthX;
+        float wallEndYSloped = wallFrame.YLeftFloorSloped;
+        float floorDistIncrSloped = (wallFrame.YRightFloorSloped - wallEndYSloped) / wallLengthX;
 
 
         float? portalFromStartY = null, portalToStartY = null;
@@ -103,11 +103,11 @@ internal static class WallProjection
             // starting slope
             {
 
-                (float p_floorZ_a, float p_ceilingZ_a) = CalculateZAtPoint(neighborSector!, wall.C1, wall.NeighborSlopeRef1, wall.NeighborSlopeRef2);
-                (float p_floorZ_b, float p_ceilingZ_b) = CalculateZAtPoint(neighborSector!, wall.C2, wall.NeighborSlopeRef1, wall.NeighborSlopeRef2);
+                (float p_floorZ_a, float p_ceilingZ_a) = CalculateZAtPoint(neighborSector!, wallFrame.C1, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);
+                (float p_floorZ_b, float p_ceilingZ_b) = CalculateZAtPoint(neighborSector!, wallFrame.C2, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);
 
-                float pixelsPerHeightStart = (wall.YLeftFloor - wall.YLeftCeil) / sectorHeight;
-                float pixelsPerHeightEnd = (wall.YRightFloor - wall.YRightCeil) / sectorHeight;
+                float pixelsPerHeightStart = (wallFrame.YLeftFloor - wallFrame.YLeftCeil) / sectorHeight;
+                float pixelsPerHeightEnd = (wallFrame.YRightFloor - wallFrame.YRightCeil) / sectorHeight;
 
                 float ceilOffsetStart = p_ceilingZ_a - sector.Ceiling;
                 float floorOffsetStart = p_floorZ_a - sector.Floor;
@@ -121,10 +121,10 @@ internal static class WallProjection
                 float ceilPixelOffsetEnd = pixelsPerHeightEnd * ceilOffsetEnd;
                 float floorPixelOffsetEnd = pixelsPerHeightEnd * floorOffsetEnd;
 
-                portalFromStartY = wall.YLeftCeil - ceilPixelOffsetStart;
-                portalToStartY = wall.YLeftFloor - floorPixelOffsetStart;
-                portalFromEndY = wall.YRightCeil - ceilPixelOffsetEnd;
-                portalToEndY = wall.YRightFloor - floorPixelOffsetEnd;
+                portalFromStartY = wallFrame.YLeftCeil - ceilPixelOffsetStart;
+                portalToStartY = wallFrame.YLeftFloor - floorPixelOffsetStart;
+                portalFromEndY = wallFrame.YRightCeil - ceilPixelOffsetEnd;
+                portalToEndY = wallFrame.YRightFloor - floorPixelOffsetEnd;
             }
 
             portalFromIncr = (portalFromEndY - portalFromStartY.Value) / wallLengthX;
@@ -170,14 +170,14 @@ internal static class WallProjection
         };
     }
 
-    internal static RenderablePlaneInfo CalculateLeftWallYPlaneInfo(RenderableWall wall, int wallFromXOffset, float scale)
+    internal static RenderablePlaneInfo CalculateLeftWallYPlaneInfo(in WallFrame wallFrame, int wallFromXOffset, float scale)
     {
-        float wallLengthX = Math.Max(wall.XRight - wall.XLeft, 1); // AI Assisted
-        float wallStartY = wall.YLeftCeil * scale;
-        float ceilDistIncr = (wall.YRightCeil * scale - wallStartY) / wallLengthX;
+        float wallLengthX = Math.Max(wallFrame.XRight - wallFrame.XLeft, 1); // AI Assisted
+        float wallStartY = wallFrame.YLeftCeil * scale;
+        float ceilDistIncr = (wallFrame.YRightCeil * scale - wallStartY) / wallLengthX;
 
-        float wallEndY = wall.YLeftFloor * scale;
-        float floorDistIncr = (wall.YRightFloor * scale - wallEndY) / wallLengthX;
+        float wallEndY = wallFrame.YLeftFloor * scale;
+        float floorDistIncr = (wallFrame.YRightFloor * scale - wallEndY) / wallLengthX;
 
         if (wallFromXOffset != 0)
         {
@@ -198,14 +198,14 @@ internal static class WallProjection
         };
     }
 
-    internal static RenderablePlaneInfo CalculateLeftWallYPlaneInfo(RenderableWall wall, int wallFromXOffset)
+    internal static RenderablePlaneInfo CalculateLeftWallYPlaneInfo(in WallFrame wallFrame, int wallFromXOffset)
     {
-        float wallLengthX = Math.Max(wall.XRight - wall.XLeft, 1); // AI Assisted
-        float wallStartY = wall.YLeftCeil;
-        float ceilDistIncr = (wall.YRightCeil - wallStartY) / wallLengthX;
+        float wallLengthX = Math.Max(wallFrame.XRight - wallFrame.XLeft, 1); // AI Assisted
+        float wallStartY = wallFrame.YLeftCeil;
+        float ceilDistIncr = (wallFrame.YRightCeil - wallStartY) / wallLengthX;
 
-        float wallEndY = wall.YLeftFloor;
-        float floorDistIncr = (wall.YRightFloor - wallEndY) / wallLengthX;
+        float wallEndY = wallFrame.YLeftFloor;
+        float floorDistIncr = (wallFrame.YRightFloor - wallEndY) / wallLengthX;
 
         if (wallFromXOffset != 0)
         {
@@ -226,7 +226,7 @@ internal static class WallProjection
         };
     }
 
-    internal static RenderablePlaneInfo CalculateLeftWallYPlaneInfo(IWallLike sprite, int wallFromXOffset)
+    internal static RenderablePlaneInfo CalculateLeftWallYPlaneInfo(in SpriteFrame sprite, int wallFromXOffset)
     {
         float wallLengthX = sprite.XRight - sprite.XLeft;
         float wallStartY = sprite.YLeftCeil;

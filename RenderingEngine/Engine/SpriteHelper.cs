@@ -20,6 +20,8 @@ internal sealed class SpriteHelper
 
     private readonly AssetStore _assets;
     private readonly RenderContext _context;
+    private readonly SpriteFrameBuffer _frames;
+    private SpriteDepthKey[] _depthKeys = new SpriteDepthKey[32];
 
     // AI Assisted
     public SpriteHelper(int width, int height, AssetStore assets, RenderContext context)
@@ -28,6 +30,7 @@ internal sealed class SpriteHelper
         this._height = height;
         _assets = assets;
         _context = context;
+        _frames = context.SpriteFrames;
     }
 
     public Span<RenderableSprite> GetSpritesForPlayer(PlayerFrame player, Span<RenderableSprite> sprites,
@@ -80,33 +83,58 @@ internal sealed class SpriteHelper
         for (int i = 0; i < rotatedSprites.Length; i++)
         {
             RenderableSprite sprite = rotatedSprites[i];
+            ref SpriteFrame frame = ref _frames.For(sprite);
 
             RenderableSector sector = sectors[sprite.SectorId];
             float yCeil = sector.Ceiling - pz + sprite.Height;
             float yFloor = sector.Floor - pz + sprite.Height;
 
-            sprite.SortHeight = MathF.Abs(yFloor);
+            frame.SortHeight = MathF.Abs(yFloor);
 
             if (sprite is RenderableFloorSprite floorSprite)
             {
-                CalculateFloorPlane(floorSprite, yFloor, yaw);
+                CalculateFloorPlane(floorSprite, ref frame, ref _frames.Outline(floorSprite), yFloor, yaw);
             }
             else if (sprite is RenderableWallSprite renderableWall)
             {
-                CalculateSpritePlane(renderableWall, yCeil, yFloor, yaw);
+                CalculateSpritePlane(renderableWall, ref frame, yCeil, yFloor, yaw);
             }
             else if (sprite is RenderableBasicSprite renderableSprite)
             {
-                CalculateSpritePlane(renderableSprite, yCeil, yFloor, yaw);
+                CalculateSpritePlane(renderableSprite, ref frame, yCeil, yFloor, yaw);
             }
         }
 
         FilterOutNonIntersectingSprites(ref rotatedSprites);
         AssignDistance(rotatedSprites);
 
-        ArraySortHelper.Sort(rotatedSprites, SpriteComparer.Instance);
+        SortByDepth(rotatedSprites);
 
         return rotatedSprites;
+    }
+
+    // AI Assisted: far to near, then by height, read from the frames once per sprite
+    private void SortByDepth(Span<RenderableSprite> sprites)
+    {
+        if (_depthKeys.Length < sprites.Length)
+        {
+            Array.Resize(ref _depthKeys, sprites.Length);
+        }
+
+        Span<SpriteDepthKey> keys = _depthKeys.AsSpan(0, sprites.Length);
+
+        for (int i = 0; i < sprites.Length; i++)
+        {
+            ref SpriteFrame frame = ref _frames.For(sprites[i]);
+            keys[i] = new SpriteDepthKey(frame.Rotated.Y, frame.SortHeight, sprites[i]);
+        }
+
+        ArraySortHelper.Sort(keys, SpriteComparer.Instance);
+
+        for (int i = 0; i < sprites.Length; i++)
+        {
+            sprites[i] = keys[i].Sprite;
+        }
     }
 
     private readonly List<RenderableSprite> _sprites = [];
@@ -133,12 +161,13 @@ internal sealed class SpriteHelper
 
         bool WithinDepth(RenderableSprite sprite, Span<float> maxDepth, Span<float> minDepth)
         {
-            float distanceMin = sprite.DistanceMin;
-            float distanceMax = sprite.DistanceMax;
+            ref SpriteFrame frame = ref _frames.For(sprite);
+            float distanceMin = frame.DistanceMin;
+            float distanceMax = frame.DistanceMax;
 
             if (!minDepth.IsEmpty)
             {
-                for (int x = sprite.XLeft; x <= sprite.XRight; x++)
+                for (int x = frame.XLeft; x <= frame.XRight; x++)
                 {
                     float minDepthX = minDepth[x];
                     float maxDepthX = maxDepth[x];
@@ -158,7 +187,7 @@ internal sealed class SpriteHelper
                 return false;
             }
 
-            for (int x = sprite.XLeft; x <= sprite.XRight; x++)
+            for (int x = frame.XLeft; x <= frame.XRight; x++)
             {
                 if (maxDepth[x] >= distanceMin || maxDepth[x] >= distanceMax)
                 {
@@ -170,7 +199,7 @@ internal sealed class SpriteHelper
         }
     }
 
-    public static Span<RenderableSprite> FilterOutSpritesBehindPlayer(Span<RenderableSprite> rotatedSprites)
+    public Span<RenderableSprite> FilterOutSpritesBehindPlayer(Span<RenderableSprite> rotatedSprites)
     {
         // in-place sort out sprites and trim the span
 
@@ -179,9 +208,10 @@ internal sealed class SpriteHelper
         for (int i = 0; i < rotatedSprites.Length; i++)
         {
             RenderableSprite sprite = rotatedSprites[i];
+            ref SpriteFrame frame = ref _frames.For(sprite);
 
-            (float x1, float y1) = sprite.R1;
-            (float x2, float y2) = sprite.R2;
+            (float x1, float y1) = frame.R1;
+            (float x2, float y2) = frame.R2;
 
             // Similar to Walls
             // 1. We cull sprites that are behind the player
@@ -190,8 +220,8 @@ internal sealed class SpriteHelper
 
             if (sprite is RenderableFloorSprite floorSprite)
             {
-                (float x3, float y3) = floorSprite.R3;
-                (float x4, float y4) = floorSprite.R4;
+                (float x3, float y3) = frame.R3;
+                (float x4, float y4) = frame.R4;
 
                 if (y1 <= 0f && y2 <= 0f && y3 <= 0f && y4 <= 0f)
                 {
@@ -217,7 +247,7 @@ internal sealed class SpriteHelper
                 }
 
                 if ((sprite is RenderableWallSprite wallSprite) && wallSprite.TwoSided == false &&
-                    (sprite.Flipped ? (x2 * y1 < y2 * x1) : (x2 * y1 > y2 * x1)))
+                    (frame.Flipped ? (x2 * y1 < y2 * x1) : (x2 * y1 > y2 * x1)))
                 {
                     continue;
                 }
@@ -260,25 +290,26 @@ internal sealed class SpriteHelper
         for (int i = 0; i < rotatedSprites.Length; i++)
         {
             RenderableSprite sprite = rotatedSprites[i];
+            ref SpriteFrame frame = ref _frames.For(sprite);
 
-            if (!IntersectsView(sprite))
+            if (!IntersectsView(in frame))
             {
                 continue;
             }
 
-            if (sprite is IWallLike wallLikeSprite)
+            if (sprite is RenderableWallSprite or RenderableBasicSprite)
             {
-                if (wallLikeSprite.YLeftCeil == wallLikeSprite.YLeftFloor || wallLikeSprite.YRightCeil == wallLikeSprite.YRightFloor)
+                if (frame.YLeftCeil == frame.YLeftFloor || frame.YRightCeil == frame.YRightFloor)
                 {
                     continue;
                 }
 
-                if (wallLikeSprite.YLeftFloor < 0 && wallLikeSprite.YRightFloor < 0)
+                if (frame.YLeftFloor < 0 && frame.YRightFloor < 0)
                 {
                     continue;
                 }
 
-                if (wallLikeSprite.YLeftCeil > this._height && wallLikeSprite.YRightCeil > this._height)
+                if (frame.YLeftCeil > this._height && frame.YRightCeil > this._height)
                 {
                     continue;
                 }
@@ -292,14 +323,14 @@ internal sealed class SpriteHelper
 
         return;
 
-        bool IntersectsView(RenderableSprite s)
+        bool IntersectsView(in SpriteFrame frame)
         {
-            if (!s.IntersectsView)
+            if (!frame.IntersectsView)
             {
                 return false;
             }
 
-            return ((0 <= s.XLeft) && (s.XLeft <= this._width)) || ((0 <= s.XRight) && (s.XRight <= this._width));
+            return ((0 <= frame.XLeft) && (frame.XLeft <= this._width)) || ((0 <= frame.XRight) && (frame.XRight <= this._width));
         }
     }
 
@@ -321,29 +352,30 @@ internal sealed class SpriteHelper
         for (int j = 0; j < sprites.Length; j++)
         {
             RenderableSprite sprite = sprites[j];
+            ref SpriteFrame frame = ref _frames.For(sprite);
 
             if (sprite is RenderableBasicSprite basicSprite)
             {
-                sprite.DistanceMin = CalculateDistance(basicSprite);
-                sprite.DistanceMax = sprite.DistanceMin;
+                frame.DistanceMin = CalculateDistance(in frame);
+                frame.DistanceMax = frame.DistanceMin;
             }
             else if (sprite is RenderableWallSprite wallSprite)
             {
-                (sprite.DistanceMin, sprite.DistanceMax) = CalculateDistanceForWallSprite(wallSprite);
+                (frame.DistanceMin, frame.DistanceMax) = CalculateDistanceForWallSprite(in frame);
             }
             else if (sprite is RenderableFloorSprite floorSprite)
             {
-                (sprite.DistanceMin, sprite.DistanceMax) = CalculateDistanceForFloorSprite(floorSprite);
+                (frame.DistanceMin, frame.DistanceMax) = CalculateDistanceForFloorSprite(in _frames.Outline(floorSprite));
             }
         }
 
         return;
 
-        static float CalculateDistance(RenderableBasicSprite sprite)
+        float CalculateDistance(in SpriteFrame frame)
         {
-            (float textureWidth, _) = sprite.Texture.GetScaledDimensions();
+            (float textureWidth, _) = frame.Texture.GetScaledDimensions();
 
-            float ry = sprite.Rotated.Y;
+            float ry = frame.Rotated.Y;
 
             float d2x = textureWidth;
             float t1 = -ry * d2x;
@@ -351,10 +383,10 @@ internal sealed class SpriteHelper
             return t1 / -textureWidth;
         }
 
-        (float DistanceMin, float DistanceMax) CalculateDistanceForWallSprite(RenderableWallSprite sprite)
+        (float DistanceMin, float DistanceMax) CalculateDistanceForWallSprite(in SpriteFrame frame)
         {
-            float fromToYDistA = CalculateDistance2(sprite.R1, sprite.R2, sprite.XLeft);
-            float fromToYDistB = CalculateDistance2(sprite.R1, sprite.R2, sprite.XRight);
+            float fromToYDistA = CalculateDistance2(frame.R1, frame.R2, frame.XLeft);
+            float fromToYDistB = CalculateDistance2(frame.R1, frame.R2, frame.XRight);
 
             float distanceMin = MathF.Min(fromToYDistA, fromToYDistB);
             float distanceMax = MathF.Max(fromToYDistA, fromToYDistB);
@@ -362,14 +394,14 @@ internal sealed class SpriteHelper
             return (distanceMin, distanceMax);
         }
 
-        static (float DistanceMin, float DistanceMax) CalculateDistanceForFloorSprite(RenderableFloorSprite sprite)
+        static (float DistanceMin, float DistanceMax) CalculateDistanceForFloorSprite(in FloorOutline outline)
         {
             float distanceMin = float.MaxValue;
             float distanceMax = float.MinValue;
 
-            for (int i = 0; i < sprite.PointCount; i++)
+            for (int i = 0; i < outline.PointCount; i++)
             {
-                float depth = sprite.ClippedPoints[i].Y;
+                float depth = outline.ClippedPoints[i].Y;
                 distanceMin = MathF.Min(distanceMin, depth);
                 distanceMax = MathF.Max(distanceMax, depth);
             }
@@ -394,7 +426,7 @@ internal sealed class SpriteHelper
 
     /// <summary>
     /// AI Assisted: a copy of <paramref name="s"/> moved into <paramref name="view"/> and rotated relative to the player.
-    /// The copies come from object pools.
+    /// The copies come from object pools, and their view state from the frame buffer's copy arena.
     /// </summary>
     public RenderableSprite CreateMirroredCopy(RenderableSprite s, PlayerFrame player, MirrorView view)
     {
@@ -406,21 +438,26 @@ internal sealed class SpriteHelper
 
         DetermineAngle(s, player);
 
-        bool flipped = view.Flipped ? !s.Flipped : s.Flipped;
+        ref SpriteFrame source = ref _frames.For(s);
+        bool flipped = view.Flipped ? !source.Flipped : source.Flipped;
         Vector2 rotated = Rotate(s.Location);
 
         if (s is RenderableFloorSprite floorSprite)
         {
             RenderableFloorSprite copy = _context.MirroredFloorSprite.GetOrCreate();
             copy.Sprite = s.Sprite;
-            copy.CopyViewFrom(s);
-            copy.Rotated = rotated;
-            copy.R1 = Rotate(floorSprite.PointA);
-            copy.R2 = Rotate(floorSprite.PointB);
-            copy.R3 = Rotate(floorSprite.PointC);
-            copy.R4 = Rotate(floorSprite.PointD);
-            copy.Flipped = flipped;
-            copy.IntersectsView = false;
+            copy.SectorId = s.SectorId;
+            copy.Index = _frames.AcquireCopy();
+
+            ref SpriteFrame frame = ref _frames.For(copy);
+            frame.CopyViewFrom(in source);
+            frame.Rotated = rotated;
+            frame.R1 = Rotate(source.PointA);
+            frame.R2 = Rotate(source.PointB);
+            frame.R3 = Rotate(floorSprite.PointC);
+            frame.R4 = Rotate(floorSprite.PointD);
+            frame.Flipped = flipped;
+            frame.IntersectsView = false;
             return copy;
         }
 
@@ -428,25 +465,33 @@ internal sealed class SpriteHelper
         {
             RenderableWallSprite copy = _context.MirroredWallSprite.GetOrCreate();
             copy.Sprite = s.Sprite;
-            copy.CopyViewFrom(s);
-            copy.Rotated = rotated;
-            copy.R1 = Rotate(s.PointA);
-            copy.R2 = Rotate(s.PointB);
-            copy.Flipped = flipped;
-            copy.IntersectsView = false;
+            copy.SectorId = s.SectorId;
+            copy.Index = _frames.AcquireCopy();
+
+            ref SpriteFrame frame = ref _frames.For(copy);
+            frame.CopyViewFrom(in source);
+            frame.Rotated = rotated;
+            frame.R1 = Rotate(source.PointA);
+            frame.R2 = Rotate(source.PointB);
+            frame.Flipped = flipped;
+            frame.IntersectsView = false;
             return copy;
         }
 
         RenderableBasicSprite basicCopy = _context.MirroredBasicSprite.GetOrCreate();
-        float textureWidth = s.Texture.Width * (s.Texture.XScale ?? 1f);
+        float textureWidth = source.Texture.Width * (source.Texture.XScale ?? 1f);
 
         basicCopy.Sprite = s.Sprite;
-        basicCopy.CopyViewFrom(s);
-        basicCopy.Rotated = rotated;
-        basicCopy.R1 = new Vector2(rotated.X - textureWidth / 2, rotated.Y);
-        basicCopy.R2 = new Vector2(rotated.X + textureWidth / 2, rotated.Y);
-        basicCopy.Flipped = flipped;
-        basicCopy.IntersectsView = false;
+        basicCopy.SectorId = s.SectorId;
+        basicCopy.Index = _frames.AcquireCopy();
+
+        ref SpriteFrame basicFrame = ref _frames.For(basicCopy);
+        basicFrame.CopyViewFrom(in source);
+        basicFrame.Rotated = rotated;
+        basicFrame.R1 = new Vector2(rotated.X - textureWidth / 2, rotated.Y);
+        basicFrame.R2 = new Vector2(rotated.X + textureWidth / 2, rotated.Y);
+        basicFrame.Flipped = flipped;
+        basicFrame.IntersectsView = false;
         return basicCopy;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -487,7 +532,8 @@ internal sealed class SpriteHelper
 
         void RotateSprite(RenderableSprite s)
         {
-            GameTextureInfo texture = s.Texture;
+            ref SpriteFrame frame = ref _frames.For(s);
+            GameTextureInfo texture = frame.Texture;
 
             Vector2 rotated = RotateVertex(s.Location);
 
@@ -495,27 +541,27 @@ internal sealed class SpriteHelper
 
             if (s is RenderableFloorSprite floorSprite)
             {
-                Vector2 r1 = Geometry2D.RotateVertex(floorSprite.PointA, pSin, pCos, px, py);
-                Vector2 r2 = Geometry2D.RotateVertex(floorSprite.PointB, pSin, pCos, px, py);
+                Vector2 r1 = Geometry2D.RotateVertex(frame.PointA, pSin, pCos, px, py);
+                Vector2 r2 = Geometry2D.RotateVertex(frame.PointB, pSin, pCos, px, py);
                 Vector2 r3 = Geometry2D.RotateVertex(floorSprite.PointC, pSin, pCos, px, py);
                 Vector2 r4 = Geometry2D.RotateVertex(floorSprite.PointD, pSin, pCos, px, py);
 
-                floorSprite.Rotated = rotated;
-                floorSprite.R1 = r1;
-                floorSprite.R2 = r2;
-                floorSprite.R3 = r3;
-                floorSprite.R4 = r4;
-                floorSprite.Flipped = false;
+                frame.Rotated = rotated;
+                frame.R1 = r1;
+                frame.R2 = r2;
+                frame.R3 = r3;
+                frame.R4 = r4;
+                frame.Flipped = false;
             }
             else if (s is RenderableWallSprite wallSprite)
             {
-                Vector2 r1 = RotateVertex(s.PointA);
-                Vector2 r2 = RotateVertex(s.PointB);
+                Vector2 r1 = RotateVertex(frame.PointA);
+                Vector2 r2 = RotateVertex(frame.PointB);
 
-                wallSprite.Rotated = rotated;
-                wallSprite.R1 = r1;
-                wallSprite.R2 = r2;
-                wallSprite.Flipped = false;
+                frame.Rotated = rotated;
+                frame.R1 = r1;
+                frame.R2 = r2;
+                frame.Flipped = false;
             }
             else
             {
@@ -529,9 +575,9 @@ internal sealed class SpriteHelper
                 Vector2 r1 = new(rx1, ry1);
                 Vector2 r2 = new(rx2, ry2);
 
-                s.Rotated = rotated;
-                s.R1 = r1;
-                s.R2 = r2;
+                frame.Rotated = rotated;
+                frame.R1 = r1;
+                frame.R2 = r2;
             }
         }
 
@@ -544,7 +590,7 @@ internal sealed class SpriteHelper
     }
 
     // AI Assisted
-    private static void DetermineAngle(RenderableSprite s, PlayerFrame player)
+    private void DetermineAngle(RenderableSprite s, PlayerFrame player)
     {
         SpriteDefinition sprite = s.Sprite;
 
@@ -557,20 +603,22 @@ internal sealed class SpriteHelper
         float dx = player.X - mx;
         float dy = player.Y - my;
 
+        ref SpriteFrame frame = ref _frames.For(s);
+
         // the view is chosen by where the player stands relative to where the sprite faces
-        s.AngleToPlayer = MathFormulas.ClampAngle(MathF.Atan2(dy, dx) - sprite.Facing);
+        frame.AngleToPlayer = MathFormulas.ClampAngle(MathF.Atan2(dy, dx) - sprite.Facing);
 
         TextureAngle[][] frames = animation.AnimationToAngleToTexture;
-        TextureAngle selectedAngle = SelectView(frames[SelectFrame(frames.Length, animation.FrameSeconds, player.AnimationSeconds)], s.AngleToPlayer);
+        TextureAngle selectedAngle = SelectView(frames[SelectFrame(frames.Length, animation.FrameSeconds, player.AnimationSeconds)], frame.AngleToPlayer);
 
         // two views can share a tile and differ only by the mirroring
-        s.Flipped = selectedAngle.Flipped;
+        frame.Flipped = selectedAngle.Flipped;
 
-        if (s.Texture.Texture != selectedAngle.Texture)
+        if (frame.Texture.Texture != selectedAngle.Texture)
         {
-            s.ShowTile(selectedAngle.Texture);
+            s.ShowTile(ref frame, selectedAngle.Texture);
 
-            (float width, _) = s.Texture.GetScaledDimensions();
+            (float width, _) = frame.Texture.GetScaledDimensions();
 
             (float x, float y) = sprite.Location;
 
@@ -579,7 +627,9 @@ internal sealed class SpriteHelper
             float ry1 = y;
             float ry2 = y;
 
-            s.SetExtent(width, new Vector2(rx1, ry1), new Vector2(rx2, ry2));
+            frame.Length = width;
+            frame.PointA = new Vector2(rx1, ry1);
+            frame.PointB = new Vector2(rx2, ry2);
         }
     }
 
@@ -619,14 +669,14 @@ internal sealed class SpriteHelper
 
     #region Calculate Plane
 
-    public void CalculateSpritePlane(RenderableBasicSprite sprite, float yCeil, float yFloor, float yaw)
+    public void CalculateSpritePlane(RenderableBasicSprite sprite, ref SpriteFrame frame, float yCeil, float yFloor, float yaw)
     {
-        GameTextureInfo textureInfo = sprite.Texture;
+        GameTextureInfo textureInfo = frame.Texture;
         GameTexture texture = _assets.GetTexture(textureInfo);
         float textureHeight = texture.Height * (textureInfo.YScale ?? 1f);
 
-        (float rx1, float ry1) = sprite.R1;
-        (float rx2, float ry2) = sprite.R2;
+        (float rx1, float ry1) = frame.R1;
+        (float rx2, float ry2) = frame.R2;
 
         float yLeftCeil, yLeftFloor, yRightCeil, yRightFloor;
         float scale = _width * -EngineConstants.HeightToWidthRatio;
@@ -644,9 +694,9 @@ internal sealed class SpriteHelper
             (rx1, rx2) = (rx2, rx1);
             (ry1, ry2) = (ry2, ry1);
 
-            (sprite.R1, sprite.R2) = (sprite.R2, sprite.R1);
+            (frame.R1, frame.R2) = (frame.R2, frame.R1);
 
-            // sprite.Flipped = true;
+            // frame.Flipped = true;
         }
 
         // part of the wall is in the back
@@ -672,8 +722,8 @@ internal sealed class SpriteHelper
                 xLeft = 0;
                 xRight = _width - 1;
 
-                sprite.IntersectsView = true;
-                sprite.Flipped = !sprite.Flipped;
+                frame.IntersectsView = true;
+                frame.Flipped = !frame.Flipped;
             }
             else if (intersectsL || intersectsR)
             {
@@ -693,21 +743,21 @@ internal sealed class SpriteHelper
                     xRight = halfWidth - rx2 / ry2 * scale;
                 }
 
-                sprite.Flipped = !sprite.Flipped;
+                frame.Flipped = !frame.Flipped;
             }
             else
             {
                 // despite one the wall going behind the player's view
                 // player's view doesn't intersect at corners
                 // we assume wall can't be drawn
-                sprite.IntersectsView = false;
+                frame.IntersectsView = false;
                 return;
             }
         }
 
         if (xLeft == xRight)
         {
-            sprite.IntersectsView = false;
+            frame.IntersectsView = false;
             return;
         }
 
@@ -721,14 +771,14 @@ internal sealed class SpriteHelper
             (rx1, rx2) = (rx2, rx1);
             (ry1, ry2) = (ry2, ry1);
 
-            (sprite.R1, sprite.R2) = (sprite.R2, sprite.R1);
+            (frame.R1, frame.R2) = (frame.R2, frame.R1);
 
-            sprite.Flipped = !sprite.Flipped;
+            frame.Flipped = !frame.Flipped;
         }
 
-        sprite.IntersectsView |= WallProjection.CalculatePlaneIntersectionsForWall(_width, xLeft, xRight, ref rx1, ref ry1, ref rx2, ref ry2);
+        frame.IntersectsView |= WallProjection.CalculatePlaneIntersectionsForWall(_width, xLeft, xRight, ref rx1, ref ry1, ref rx2, ref ry2);
 
-        if (sprite.IntersectsView)
+        if (frame.IntersectsView)
         {
             yCeil = yFloor + textureHeight;
             yLeftCeil = halfHeight - (yCeil / ry1 - yaw) * _height;
@@ -739,12 +789,12 @@ internal sealed class SpriteHelper
             // sprite.C1 = new(rx1, ry1);
             // sprite.C2 = new(rx2, ry2);
 
-            sprite.XLeft = float.ConvertToIntegerNative<int>(xLeft);
-            sprite.XRight = float.ConvertToIntegerNative<int>(xRight);
-            sprite.YLeftCeil = float.ConvertToIntegerNative<int>(yLeftCeil);
-            sprite.YLeftFloor = float.ConvertToIntegerNative<int>(yLeftFloor);
-            sprite.YRightCeil = float.ConvertToIntegerNative<int>(yRightCeil);
-            sprite.YRightFloor = float.ConvertToIntegerNative<int>(yRightFloor);
+            frame.XLeft = float.ConvertToIntegerNative<int>(xLeft);
+            frame.XRight = float.ConvertToIntegerNative<int>(xRight);
+            frame.YLeftCeil = float.ConvertToIntegerNative<int>(yLeftCeil);
+            frame.YLeftFloor = float.ConvertToIntegerNative<int>(yLeftFloor);
+            frame.YRightCeil = float.ConvertToIntegerNative<int>(yRightCeil);
+            frame.YRightFloor = float.ConvertToIntegerNative<int>(yRightFloor);
         }
 
         return;
@@ -757,14 +807,14 @@ internal sealed class SpriteHelper
         }
     }
 
-    public void CalculateSpritePlane(RenderableWallSprite sprite, float yCeil, float yFloor, float yaw)
+    public void CalculateSpritePlane(RenderableWallSprite sprite, ref SpriteFrame frame, float yCeil, float yFloor, float yaw)
     {
-        GameTextureInfo textureInfo = sprite.Texture;
+        GameTextureInfo textureInfo = frame.Texture;
         GameTexture texture = _assets.GetTexture(textureInfo);
         float textureHeight = texture.Height * (textureInfo.YScale ?? 1f);
 
-        (float rx1, float ry1) = sprite.R1;
-        (float rx2, float ry2) = sprite.R2;
+        (float rx1, float ry1) = frame.R1;
+        (float rx2, float ry2) = frame.R2;
 
         float yLeftCeil, yLeftFloor, yRightCeil, yRightFloor;
         float scale = _width * -EngineConstants.HeightToWidthRatio;
@@ -782,9 +832,9 @@ internal sealed class SpriteHelper
             (rx1, rx2) = (rx2, rx1);
             (ry1, ry2) = (ry2, ry1);
 
-            (sprite.R1, sprite.R2) = (sprite.R2, sprite.R1);
+            (frame.R1, frame.R2) = (frame.R2, frame.R1);
 
-            sprite.Flipped = true;
+            frame.Flipped = true;
         }
 
         // part of the wall is in the back
@@ -810,8 +860,8 @@ internal sealed class SpriteHelper
                 xLeft = 0;
                 xRight = _width - 1;
 
-                sprite.IntersectsView = true;
-                //sprite.Flipped = true;
+                frame.IntersectsView = true;
+                //frame.Flipped = true;
             }
             else if (intersectsL || intersectsR)
             {
@@ -831,28 +881,28 @@ internal sealed class SpriteHelper
                     xRight = halfWidth - rx2 / ry2 * scale;
                 }
 
-                //sprite.Flipped = true;
+                //frame.Flipped = true;
             }
             else
             {
                 // despite one the wall going behind the player's view
                 // player's view doesn't intersect at corners
                 // we assume wall can't be drawn
-                sprite.IntersectsView = false;
+                frame.IntersectsView = false;
                 return;
             }
         }
 
         if (xLeft == xRight)
         {
-            sprite.IntersectsView = false;
+            frame.IntersectsView = false;
             return;
         }
 
         Clamp(ref xLeft, ref xRight);
 
         {
-            sprite.Flipped = sprite.Flipped ? rx2 * ry1 < ry2 * rx1 : rx2 * ry1 > ry2 * rx1;
+            frame.Flipped = frame.Flipped ? rx2 * ry1 < ry2 * rx1 : rx2 * ry1 > ry2 * rx1;
         }
 
         // order left to right
@@ -863,14 +913,14 @@ internal sealed class SpriteHelper
             (rx1, rx2) = (rx2, rx1);
             (ry1, ry2) = (ry2, ry1);
 
-            (sprite.R1, sprite.R2) = (sprite.R2, sprite.R1);
+            (frame.R1, frame.R2) = (frame.R2, frame.R1);
 
-            //sprite.Flipped = !sprite.Flipped;
+            //frame.Flipped = !frame.Flipped;
         }
 
-        sprite.IntersectsView |= WallProjection.CalculatePlaneIntersectionsForWall(_width, xLeft, xRight, ref rx1, ref ry1, ref rx2, ref ry2);
+        frame.IntersectsView |= WallProjection.CalculatePlaneIntersectionsForWall(_width, xLeft, xRight, ref rx1, ref ry1, ref rx2, ref ry2);
 
-        if (sprite.IntersectsView)
+        if (frame.IntersectsView)
         {
             yCeil = yFloor + textureHeight;
             yLeftCeil = halfHeight - (yCeil / ry1 - yaw) * _height;
@@ -881,12 +931,12 @@ internal sealed class SpriteHelper
             // sprite.C1 = new(rx1, ry1);
             // sprite.C2 = new(rx2, ry2);
 
-            sprite.XLeft = float.ConvertToIntegerNative<int>(xLeft);
-            sprite.XRight = float.ConvertToIntegerNative<int>(xRight);
-            sprite.YLeftCeil = float.ConvertToIntegerNative<int>(yLeftCeil);
-            sprite.YLeftFloor = float.ConvertToIntegerNative<int>(yLeftFloor);
-            sprite.YRightCeil = float.ConvertToIntegerNative<int>(yRightCeil);
-            sprite.YRightFloor = float.ConvertToIntegerNative<int>(yRightFloor);
+            frame.XLeft = float.ConvertToIntegerNative<int>(xLeft);
+            frame.XRight = float.ConvertToIntegerNative<int>(xRight);
+            frame.YLeftCeil = float.ConvertToIntegerNative<int>(yLeftCeil);
+            frame.YLeftFloor = float.ConvertToIntegerNative<int>(yLeftFloor);
+            frame.YRightCeil = float.ConvertToIntegerNative<int>(yRightCeil);
+            frame.YRightFloor = float.ConvertToIntegerNative<int>(yRightFloor);
         }
 
         return;
@@ -900,10 +950,10 @@ internal sealed class SpriteHelper
     }
 
     // AI Assisted: clips the floor quad to the view frustum in camera space, then projects the clipped polygon.
-    public void CalculateFloorPlane(RenderableFloorSprite sprite, float yFloor, float yaw)
+    public void CalculateFloorPlane(RenderableFloorSprite sprite, ref SpriteFrame frame, ref FloorOutline outline, float yFloor, float yaw)
     {
-        sprite.IntersectsView = false;
-        sprite.PointCount = 0;
+        frame.IntersectsView = false;
+        outline.PointCount = 0;
 
         if (MathF.Abs(yFloor) < EdgeOnEpsilon)
         {
@@ -916,14 +966,14 @@ internal sealed class SpriteHelper
             return;
         }
 
-        Span<Vector2> source = stackalloc Vector2[RenderableFloorSprite.MaxPoints];
-        Span<Vector2> target = stackalloc Vector2[RenderableFloorSprite.MaxPoints];
+        Span<Vector2> source = stackalloc Vector2[FloorOutline.MaxPoints];
+        Span<Vector2> target = stackalloc Vector2[FloorOutline.MaxPoints];
 
         // ring order of the rectangle: A, B, D, C
-        source[0] = sprite.R1;
-        source[1] = sprite.R2;
-        source[2] = sprite.R4;
-        source[3] = sprite.R3;
+        source[0] = frame.R1;
+        source[1] = frame.R2;
+        source[2] = frame.R4;
+        source[3] = frame.R3;
 
         int count = 4;
 
@@ -944,9 +994,6 @@ internal sealed class SpriteHelper
         float maxX = _width - 1f;
         float maxY = _height - 1f;
 
-        Vector2[] clippedPoints = sprite.ClippedPoints;
-        Vector2[] screenPoints = sprite.ScreenPoints;
-
         float minScreenX = float.MaxValue;
         float maxScreenX = float.MinValue;
 
@@ -958,8 +1005,8 @@ internal sealed class SpriteHelper
             float screenX = Math.Clamp(halfWidth - p.X / depth * scale, 0f, maxX);
             float screenY = Math.Clamp(halfHeight - (yFloor / depth - yaw) * _height, 0f, maxY);
 
-            clippedPoints[i] = p;
-            screenPoints[i] = new Vector2(screenX, screenY);
+            outline.ClippedPoints[i] = p;
+            outline.ScreenPoints[i] = new Vector2(screenX, screenY);
 
             minScreenX = MathF.Min(minScreenX, screenX);
             maxScreenX = MathF.Max(maxScreenX, screenX);
@@ -974,10 +1021,10 @@ internal sealed class SpriteHelper
             return;
         }
 
-        sprite.PointCount = count;
-        sprite.XLeft = xLeft;
-        sprite.XRight = xRight;
-        sprite.IntersectsView = true;
+        outline.PointCount = count;
+        frame.XLeft = xLeft;
+        frame.XRight = xRight;
+        frame.IntersectsView = true;
 
         return;
 

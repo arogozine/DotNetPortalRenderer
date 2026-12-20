@@ -126,6 +126,7 @@ internal unsafe partial class PortalRenderer
     {
         RenderableWall wall = renderableWall.Wall;
         GameTextureInfo textureInfo = wall.MiddleTexture!;
+        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
 
@@ -135,7 +136,7 @@ internal unsafe partial class PortalRenderer
 
         RenderableSector sector = wall.Sector;
 
-        DrawSpriteShared(sector, renderableWall.Wall, repeatedCount, wallFromX, wallToX, false, textureInfo);
+        DrawSpriteShared(sector, renderableWall.Wall.Shade, wallFrame.Flipped, repeatedCount, wallFromX, wallToX, false, textureInfo);
     }
 
     private bool DrawPortalWall(

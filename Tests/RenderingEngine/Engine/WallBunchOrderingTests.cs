@@ -1,4 +1,5 @@
 using RenderingEngine.Engine;
+using RenderingEngine.Memory;
 using SoftwareRendererModels;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
@@ -33,7 +34,7 @@ public class WallBunchOrderingTests
         var entry = new NeighborsToRender();
         entry.Initialize(sector);
 
-        RenderableWall[] ordered = WallTestFactory.CreateHelper()
+        RenderableWall[] ordered = WallTestFactory.CreateHelper(new RenderContext())
             .DetermineWallsToRender(sector, [], entry, new PlayerFrame { Sin = 1f, Cos = 0f, X = 0f, Y = 0f, Z = 0f }, frame: 1)
             .ToArray();
 

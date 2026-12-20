@@ -131,6 +131,7 @@ internal partial class PortalRenderer
 
     private unsafe void DrawSprite(ReadOnlySpan<RenderableSector> sectors, RenderableBasicSprite sprite, RenderWindowSpriteSnapshot renderableWall)
     {
+        ref SpriteFrame frame = ref Context.SpriteFrames.For(sprite);
         uint* textureXLocationPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureXLocation);
         uint* textureYLocationPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.StartingYTexturePosition);
         uint* textureYIncrementPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureYIncrement);
@@ -144,7 +145,7 @@ internal partial class PortalRenderer
         Span<int> wallStartSpan = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WallStart)[bufferOffset..];
         Span<int> wallEndSpan = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WallEnd)[bufferOffset..];
 
-        GameTextureInfo texture = sprite.Texture;
+        GameTextureInfo texture = frame.Texture;
 
         int width = PixelWidth;
         int textureHeight = texture.Height;
@@ -154,21 +155,21 @@ internal partial class PortalRenderer
 
         RenderableSector sector = sectors[sprite.SectorId];
 
-        float rx1 = sprite.R1.X;
+        float rx1 = frame.R1.X;
 
-        int spriteFromX = sprite.XLeft;
-        int spriteToX = sprite.XRight;
+        int spriteFromX = frame.XLeft;
+        int spriteToX = frame.XRight;
 
-        int spriteStartY = sprite.YLeftCeil;
-        int spriteEndY = sprite.YLeftFloor;
+        int spriteStartY = frame.YLeftCeil;
+        int spriteEndY = frame.YLeftFloor;
 
-        float fromToYDist = sprite.DistanceMin;
+        float fromToYDist = frame.DistanceMin;
 
         float cameraRay = -1f * EngineConstants.CameraPlaneX + cameraWidthIncr * spriteFromX;
 
         Debug.Assert(renderableWall.XLeft <= spriteFromX);
 
-        float textureLen = texture.Width / sprite.Length;
+        float textureLen = texture.Width / frame.Length;
         int length = spriteToX - spriteFromX;
 
         for (int x = spriteFromX; x <= spriteToX; x++, cameraRay += cameraWidthIncr)
@@ -218,11 +219,12 @@ internal partial class PortalRenderer
 
         _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCountPtr, length + 1);
 
-        DrawSpriteShared(sector, sprite, repeatedCountPtr, spriteFromX, spriteToX, true, texture);
+        DrawSpriteShared(sector, sprite.Shade, frame.Flipped, repeatedCountPtr, spriteFromX, spriteToX, true, texture);
     }
 
     private unsafe void DrawWallSprite(ReadOnlySpan<RenderableSector> sectors, RenderableWallSprite sprite, RenderWindowSpriteSnapshot renderableWall)
     {
+        ref SpriteFrame frame = ref Context.SpriteFrames.For(sprite);
         uint* textureXLocationPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureXLocation);
         uint* textureYLocationPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.StartingYTexturePosition);
         uint* textureYIncrementPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureYIncrement);
@@ -236,7 +238,7 @@ internal partial class PortalRenderer
         Span<int> wallStart = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WallStart)[bufferOffset..];
         Span<int> wallEnd = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WallEnd)[bufferOffset..];
 
-        GameTextureInfo texture = sprite.Texture;
+        GameTextureInfo texture = frame.Texture;
 
         int width = PixelWidth;
         int textureHeight = texture.Height;
@@ -244,13 +246,13 @@ internal partial class PortalRenderer
 
         RenderableSector sector = sectors[sprite.SectorId];
 
-        int xLeft = sprite.XLeft;
-        int xRight = sprite.XRight;
+        int xLeft = frame.XLeft;
+        int xRight = frame.XRight;
 
         int spriteFromX = xLeft;
         int spriteToX = xRight;
 
-        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(sprite, 0);
+        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in frame, 0);
         float spriteStartY = yPlaneInfo.WallStartY;
         float ceilDistIncr = yPlaneInfo.CeilDistIncr;
         float spriteEndY = yPlaneInfo.WallEndY;
@@ -260,9 +262,9 @@ internal partial class PortalRenderer
 
         int xOffset = 0;
 
-        float xScale = texture.Width / sprite.Length;
+        float xScale = texture.Width / frame.Length;
 
-        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(sprite, width, spriteFromX);
+        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(frame.R1, frame.R2, width, spriteFromX);
 
         int length = spriteToX - spriteFromX;
 
@@ -288,7 +290,7 @@ internal partial class PortalRenderer
                 continue;
             }
 
-            (float textureXLocation, float fromToYdist) = WallProjection.CalculateDistance(sprite, cameraRay, t1, d2y, d2x);
+            (float textureXLocation, float fromToYdist) = WallProjection.CalculateDistance(frame.R1, cameraRay, t1, d2y, d2x);
 
             if ((int)distance[x] < (int)fromToYdist)
             {
@@ -321,12 +323,13 @@ internal partial class PortalRenderer
 
         _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCountPtr, length + 1);
 
-        DrawSpriteShared(sector, sprite, repeatedCountPtr, spriteFromX, spriteToX, false, texture);
+        DrawSpriteShared(sector, sprite.Shade, frame.Flipped, repeatedCountPtr, spriteFromX, spriteToX, false, texture);
     }
 
     private unsafe void DrawSpriteShared(
         RenderableSector sector,
-        IWallLike sprite,
+        short? shade,
+        bool flipped,
         ushort* repeatedCount,
         int spriteFromX, int spriteToX,
         bool renderHorizontally,
@@ -421,12 +424,12 @@ internal partial class PortalRenderer
                 transform |= TextureTransform.FlippedX;
             }
 
-            if (sprite.Flipped)
+            if (flipped)
             {
                 transform ^= TextureTransform.FlippedX;
             }
 
-            return ref Textures.GetBinaryRef<uint>(texture.Texture, texture.Palette, sprite.Shade ?? sector.FloorShade,
+            return ref Textures.GetBinaryRef<uint>(texture.Texture, texture.Palette, shade ?? sector.FloorShade,
                 transform);
         }
     }
@@ -437,10 +440,12 @@ internal partial class PortalRenderer
         RenderableFloorSprite sprite,
         RenderWindowSpriteSnapshot renderableWall)
     {
+        ref SpriteFrame frame = ref Context.SpriteFrames.For(sprite);
+        ref FloorOutline outline = ref Context.SpriteFrames.Outline(sprite);
         RenderableSector sector = sectors[sprite.SectorId];
 
-        (float xScale, float yScale) = sprite.Texture.GetScale();
-        (int from, int to) = (sprite.XLeft, sprite.XRight);
+        (float xScale, float yScale) = frame.Texture.GetScale();
+        (int from, int to) = (frame.XLeft, frame.XRight);
 
         float yFloor = sector.Floor - player.Z + sprite.Height;
 
@@ -463,7 +468,7 @@ internal partial class PortalRenderer
         spriteWindowTop[from..(to + 1)].Fill(int.MaxValue);
         spriteWindowBottom[from..(to + 1)].Fill(int.MinValue);
 
-        GameTextureInfo texture = sprite.Texture;
+        GameTextureInfo texture = frame.Texture;
         bool translucent = texture.RenderingOptions.HasFlag(TextureRenderingOptions.Translucent);
 
         int textureWidth = texture.Width;
@@ -490,14 +495,14 @@ internal partial class PortalRenderer
             rSinV = Vector.Create(rSin);
             rCosV = Vector.Create(rCos);
 
-            (float aX, float aY) = sprite.PointA;
+            (float aX, float aY) = frame.PointA;
 
             alignXV = Vector.Create(aX);
             alignYV = Vector.Create(aY);
             rotated = true;
         }
 
-        PopulateFloorTextureBounds(spriteWindowTop, spriteWindowBottom, sprite);
+        PopulateFloorTextureBounds(spriteWindowTop, spriteWindowBottom, in outline);
         LimitToDepth(yFloorV, sprite, spriteWindowTop, spriteWindowBottom, distance);
 
         Vector<float> xScaleV = Vector.Create(1f / xScale);
@@ -575,7 +580,9 @@ internal partial class PortalRenderer
     {
         float* incrVectorCache = MemoryPool.GetBucketPtr<float>(MemoryPoolBucket.CameraHeightToMapYPos);
 
-        for (int x = sprite.XLeft; x <= sprite.XRight; x++)
+        ref SpriteFrame frame = ref Context.SpriteFrames.For(sprite);
+
+        for (int x = frame.XLeft; x <= frame.XRight; x++)
         {
             int spriteFromY = spriteWindowTop[x];
             int spriteToY = spriteWindowBottom[x];
@@ -615,16 +622,15 @@ internal partial class PortalRenderer
     private void PopulateFloorTextureBounds(
         Span<int> spriteWindowTop,
         Span<int> spriteWindowBottom,
-        RenderableFloorSprite sprite)
+        in FloorOutline outline)
     {
-        int count = sprite.PointCount;
-        Vector2[] points = sprite.ScreenPoints;
+        int count = outline.PointCount;
 
-        Vector2 previous = points[count - 1];
+        Vector2 previous = outline.ScreenPoints[count - 1];
 
         for (int i = 0; i < count; i++)
         {
-            Vector2 current = points[i];
+            Vector2 current = outline.ScreenPoints[i];
 
             (Vector2 left, Vector2 right) = previous.X <= current.X ? (previous, current) : (current, previous);
             previous = current;

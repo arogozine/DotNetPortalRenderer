@@ -1,7 +1,8 @@
 ﻿using RenderingEngine.Engine;
 using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
 using SoftwareRendererModels.GameState;
+using SoftwareRendererModels.RenderState;
+using System.Threading;
 
 namespace RenderingEngine.MapLoader;
 
@@ -45,21 +46,22 @@ public static class GameRenderStateLoader
 
         for (int i = 0; i < sprites.Length; i++)
         {
-            renderableSprites[i] = ParseSprite(sprites[i]);
+            renderableSprites[i] = ParseSprite(sprites[i], i);
         }
 
         return renderableSprites;
     }
 
-    internal static RenderableSprite ParseSprite(SpriteDefinition sprite)
+    internal static RenderableSprite ParseSprite(SpriteDefinition sprite, int index)
     {
         return sprite switch
         {
-            WallSprite wallSprite => new RenderableWallSprite { Sprite = wallSprite },
-            FloorSprite floorSprite => new RenderableFloorSprite { Sprite = floorSprite },
+            WallSprite wallSprite => new RenderableWallSprite { Sprite = wallSprite, Index = index },
+            FloorSprite floorSprite => new RenderableFloorSprite { Sprite = floorSprite, Index = index },
             _ => new RenderableBasicSprite
             {
-                Sprite = sprite
+                Sprite = sprite,
+                Index = index
             },
         };
     }
@@ -76,7 +78,17 @@ public static class GameRenderStateLoader
         return renderableMapSectors;
     }
 
+    // AI Assisted: map walls get unique indices, so no two map walls share a frame in any renderer
+    private static int _nextMapWallIndex;
+
+    internal static int NextMapWallIndex() => Interlocked.Increment(ref _nextMapWallIndex) - 1;
+
     internal static RenderableSector ParseMapSector(SectorDefinition x)
+    {
+        return ParseMapSector(x, NextMapWallIndex);
+    }
+
+    internal static RenderableSector ParseMapSector(SectorDefinition x, Func<int> nextWallIndex)
     {
         RenderableWall[] renderableWalls = new RenderableWall[x.Walls.Count];
 
@@ -93,11 +105,11 @@ public static class GameRenderStateLoader
             renderableWalls[i] = new RenderableWall
             {
                 Sector = sector,
-                Line = v
+                Line = v,
+                Index = nextWallIndex()
             };
         }
 
         return sector;
-
     }
 }

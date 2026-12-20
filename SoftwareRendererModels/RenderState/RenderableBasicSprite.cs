@@ -1,9 +1,5 @@
-﻿namespace SoftwareRendererModels.RenderState;
+namespace SoftwareRendererModels.RenderState;
 
-public sealed class RenderableBasicSprite : RenderableSprite, IWallLike
+public sealed class RenderableBasicSprite : RenderableSprite
 {
-    public int YLeftCeil { get; set; }
-    public int YLeftFloor { get; set; }
-    public int YRightCeil { get; set; }
-    public int YRightFloor { get; set; }
 }

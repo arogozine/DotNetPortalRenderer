@@ -12,6 +12,11 @@ public class SpriteAngleSelectionTests
 {
     private const float Step = MathF.PI / 4;
 
+    private readonly RenderContext _context = new();
+    private int _nextIndex;
+
+    private ref SpriteFrame F(RenderableSprite sprite) => ref _context.SpriteFrames.For(sprite);
+
     private sealed class TestTexture : GameTexture
     {
         public TestTexture(string name) : base(name, 8, 8)
@@ -47,8 +52,9 @@ public class SpriteAngleSelectionTests
         RenderingOptions = TextureRenderingOptions.None
     };
 
-    private static RenderableBasicSprite AnimatedSprite(Vector2 location, float facing, params TextureAngle[][] frames) => new()
+    private RenderableBasicSprite AnimatedSprite(Vector2 location, float facing, params TextureAngle[][] frames) => new()
     {
+        Index = ++_nextIndex,
         Sprite = new SpriteDefinition
         {
             Id = 1,
@@ -64,9 +70,9 @@ public class SpriteAngleSelectionTests
     private static PlayerFrame PlayerAt(float x, float y, float animationSeconds = 0f) =>
         new() { Sin = 0f, Cos = 1f, X = x, Y = y, Z = 0f, AnimationSeconds = animationSeconds };
 
-    private static void Rotate(RenderableSprite sprite, PlayerFrame player)
+    private void Rotate(RenderableSprite sprite, PlayerFrame player)
     {
-        var helper = new SpriteHelper(WallTestFactory.Width, WallTestFactory.Height, new AssetStore(), new RenderContext());
+        var helper = new SpriteHelper(WallTestFactory.Width, WallTestFactory.Height, new AssetStore(), _context);
         _ = helper.RotateSprites([sprite], player);
     }
 
@@ -154,7 +160,7 @@ public class SpriteAngleSelectionTests
 
         Rotate(sprite, PlayerAround(location, 45f));
 
-        Assert.Same(tiles[1], sprite.Texture.Texture);
+        Assert.Same(tiles[1], F(sprite).Texture.Texture);
         Assert.Same(original, sprite.Sprite.Texture.Texture);
     }
 
@@ -167,15 +173,15 @@ public class SpriteAngleSelectionTests
 
         // 45 degrees: front-left view; 315 degrees: the same tile, mirrored
         Rotate(sprite, PlayerAround(location, 45f));
-        Assert.Same(tiles[1], sprite.Texture.Texture);
-        Assert.False(sprite.Flipped);
+        Assert.Same(tiles[1], F(sprite).Texture.Texture);
+        Assert.False(F(sprite).Flipped);
 
         Rotate(sprite, PlayerAround(location, 315f));
-        Assert.Same(tiles[1], sprite.Texture.Texture);
-        Assert.True(sprite.Flipped);
+        Assert.Same(tiles[1], F(sprite).Texture.Texture);
+        Assert.True(F(sprite).Flipped);
 
         Rotate(sprite, PlayerAround(location, 45f));
-        Assert.False(sprite.Flipped);
+        Assert.False(F(sprite).Flipped);
     }
 
     [Theory]
@@ -195,7 +201,7 @@ public class SpriteAngleSelectionTests
 
         Rotate(sprite, PlayerAround(location, facingDegrees + degreesFromHeading));
 
-        Assert.Same(tiles[expectedTile], sprite.Texture.Texture);
+        Assert.Same(tiles[expectedTile], F(sprite).Texture.Texture);
     }
 
     [Fact]
@@ -210,8 +216,8 @@ public class SpriteAngleSelectionTests
 
             Rotate(sprite, PlayerAround(location, facing));
 
-            Assert.Same(tiles[0], sprite.Texture.Texture);
-            Assert.False(sprite.Flipped);
+            Assert.Same(tiles[0], F(sprite).Texture.Texture);
+            Assert.False(F(sprite).Flipped);
         }
     }
 
@@ -224,7 +230,7 @@ public class SpriteAngleSelectionTests
 
         Rotate(sprite, PlayerAround(location, 1.2f * 180f / MathF.PI + 180f));
 
-        Assert.Same(tiles[4], sprite.Texture.Texture);
+        Assert.Same(tiles[4], F(sprite).Texture.Texture);
     }
 
     [Fact]
@@ -236,13 +242,13 @@ public class SpriteAngleSelectionTests
         RenderableBasicSprite sprite = AnimatedSprite(location, 0f, FiveViewSprite(frameOne), FiveViewSprite(frameTwo));
 
         Rotate(sprite, PlayerAround(location, 0f, animationSeconds: 0.5f));
-        Assert.Same(frameOne[0], sprite.Texture.Texture);
+        Assert.Same(frameOne[0], F(sprite).Texture.Texture);
 
         Rotate(sprite, PlayerAround(location, 0f, animationSeconds: 1.5f));
-        Assert.Same(frameTwo[0], sprite.Texture.Texture);
+        Assert.Same(frameTwo[0], F(sprite).Texture.Texture);
 
         Rotate(sprite, PlayerAround(location, 0f, animationSeconds: 2.5f));
-        Assert.Same(frameOne[0], sprite.Texture.Texture);
+        Assert.Same(frameOne[0], F(sprite).Texture.Texture);
     }
 
     // Build: x grows east, y grows south, angles are 0..2047 clockwise on the map. The engine mirrors x.
@@ -279,8 +285,8 @@ public class SpriteAngleSelectionTests
             RenderableBasicSprite sprite = AnimatedSprite(location, facing, FiveViewSprite(tiles));
             Rotate(sprite, PlayerAt((float)(-cameraX / 8), (float)(cameraY / 8)));
 
-            Assert.True(tiles[expectedTile] == sprite.Texture.Texture && expectedFlip == sprite.Flipped,
-                $"sprite angle {spriteAngle}, camera at {cameraAngle}: Duke shows tile {expectedTile} (flipped {expectedFlip}), engine tile {sprite.Sprite.Texture.Name} (flipped {sprite.Flipped})");
+            Assert.True(tiles[expectedTile] == F(sprite).Texture.Texture && expectedFlip == F(sprite).Flipped,
+                $"sprite angle {spriteAngle}, camera at {cameraAngle}: Duke shows tile {expectedTile} (flipped {expectedFlip}), engine tile {sprite.Sprite.Texture.Name} (flipped {F(sprite).Flipped})");
         }
     }
 }

@@ -1,4 +1,5 @@
 ﻿using RenderingEngine.Engine;
+using RenderingEngine.Memory;
 using SoftwareRendererModels;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
@@ -23,7 +24,7 @@ public class WallOcclusionTests
         var entry = new NeighborsToRender();
         entry.Initialize(sector);
 
-        return WallTestFactory.CreateHelper()
+        return WallTestFactory.CreateHelper(new RenderContext())
             .DetermineWallsToRender(sector, parents, entry, Player, frame: 1)
             .ToArray().Select(w => w.Id).Order().ToArray();
     }
