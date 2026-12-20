@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
 
-namespace SoftwareRendererModels.FixedState;
+namespace SoftwareRendererModels.RenderState;
 
 [DebuggerDisplay("Sector = {Sector}, X = {X}, Y = {Y}")]
 public sealed class PlayerFrame

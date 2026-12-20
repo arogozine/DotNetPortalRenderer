@@ -6,9 +6,9 @@ The renderer runs in software (no GPU rendering), using SIMD/vectorized operatio
 
 ### Screenshots
 
-| ![DN3D 1](duke_nukem.png) | ![DN3D 2](duke_nukem_2.png) |
+| ![DN3D 1](docs/images/duke_nukem.png) | ![DN3D 2](docs/images/duke_nukem_2.png) |
 |------------------------|------------------------|
-| ![Doom 1](doom.png) | ![Doom 2](doom_2.png) |
+| ![Doom 1](docs/images/doom.png) | ![Doom 2](docs/images/doom_2.png) |
 
 ### Project Structure
 

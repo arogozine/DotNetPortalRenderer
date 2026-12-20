@@ -3,7 +3,8 @@
 namespace SoftwareRendererModels.GameState;
 
 [DebuggerDisplay("Sector = {Sector}")]
-public class PlayerState
+// AI Assisted
+public sealed class PlayerState
 {
     public XyzTuple Where { get; set; }
     public XyzTuple Velocity { get; set; }

@@ -616,7 +616,8 @@ internal sealed class SpriteHelper
 
         if (frame.Texture.Texture != selectedAngle.Texture)
         {
-            s.ShowTile(ref frame, selectedAngle.Texture);
+            // AI Assisted: the copy belongs to this view, the shared sprite is not changed
+            frame.Texture = sprite.Texture.Copy(selectedAngle.Texture);
 
             (float width, _) = frame.Texture.GetScaledDimensions();
 

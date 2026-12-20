@@ -1,6 +1,6 @@
+using SoftwareRendererModels.RenderState;
 using RenderingEngine;
 using RenderingEngine.Engine.Renderer;
-using SoftwareRendererModels.FixedState;
 
 namespace Tests.RenderingEngine;
 

@@ -6,9 +6,10 @@ using System.Threading;
 
 namespace RenderingEngine.MapLoader;
 
-public static class GameRenderStateLoader
+// AI Assisted
+internal static class GameRenderStateLoader
 {
-    public static RenderableMap GenerateRenderableMap(FixedGameState fixedGameState)
+    internal static RenderableMap GenerateRenderableMap(FixedGameState fixedGameState)
     {
         MapDefinition map = fixedGameState.Map;
 
@@ -25,7 +26,7 @@ public static class GameRenderStateLoader
         return new(sectors, sprites);
     }
 
-    public static PlayerState GeneratePlayerLocation(FixedGameState fixedGameState)
+    internal static PlayerState GeneratePlayerLocation(FixedGameState fixedGameState)
     {
         return ParsePlayerStart(fixedGameState.Map.Player);
     }

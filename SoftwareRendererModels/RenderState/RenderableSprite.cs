@@ -8,7 +8,6 @@ namespace SoftwareRendererModels.RenderState;
 public abstract class RenderableSprite
 {
     private SpriteDefinition? _sprite;
-    private GameTextureInfo? _animationTexture;
 
     // AI Assisted: the sprite is shared with mirrored copies and is never changed while rendering. Per-view state is in SpriteFrame.
     public required SpriteDefinition Sprite
@@ -17,7 +16,6 @@ public abstract class RenderableSprite
         set
         {
             _sprite = value;
-            _animationTexture = null;
             SectorId = value?.SectorId ?? 0;
         }
     }
@@ -43,11 +41,4 @@ public abstract class RenderableSprite
         frame.Initialized = true;
     }
 
-    // AI Assisted: shows another tile in this view only
-    public void ShowTile(ref SpriteFrame frame, GameTexture tile)
-    {
-        if (_animationTexture?.Texture != tile)
-            _animationTexture = Sprite.Texture.Copy(tile);
-        frame.Texture = _animationTexture!;
-    }
 }

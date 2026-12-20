@@ -1,7 +1,6 @@
 using RenderingEngine.Engine;
 using RenderingEngine.Memory;
 using SoftwareRendererModels;
-using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 

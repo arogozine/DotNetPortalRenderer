@@ -10,7 +10,7 @@ namespace RenderingEngine;
 /// renderer that keeps failing stops the thread instead of taking down the process.
 /// Single use: create a new instance to start again. All public members are called from the same thread.
 /// </summary>
-public sealed unsafe class GameRenderingThread : IDisposable
+internal sealed unsafe class GameRenderingThread : IDisposable
 {
     internal const int MaxConsecutiveFailures = 3;
 

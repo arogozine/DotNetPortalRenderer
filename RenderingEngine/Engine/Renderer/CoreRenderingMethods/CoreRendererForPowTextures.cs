@@ -1,4 +1,4 @@
-﻿using SoftwareRendererModels.FixedState;
+﻿using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;

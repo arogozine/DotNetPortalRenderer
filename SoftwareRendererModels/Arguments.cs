@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
 
-namespace SoftwareRendererModels.FixedState;
+namespace SoftwareRendererModels;
 
 [DebuggerDisplay("Map = {Map}")]
 public sealed class Arguments

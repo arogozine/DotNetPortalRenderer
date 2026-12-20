@@ -1,3 +1,4 @@
+using SoftwareRendererModels;
 using RenderingEngine.Engine;
 using RenderingEngine.MapLoader;
 using SoftwareRendererModels.FixedState;

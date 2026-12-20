@@ -1,9 +1,9 @@
+using SoftwareRendererModels.RenderState;
 using RenderingEngine.Engine.Renderer.CoreRenderingMethods;
 using RenderingEngine.Memory;
 // AI Assisted
 using RenderingEngine.Engine;
 using Tooling;
-using SoftwareRendererModels.FixedState;
 using System.Numerics;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;

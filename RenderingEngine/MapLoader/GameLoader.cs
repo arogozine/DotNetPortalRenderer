@@ -1,11 +1,13 @@
-﻿using BuildAssetLoader;
+﻿using SoftwareRendererModels;
+using BuildAssetLoader;
 using BuildAssetLoader.Texture;
 using DoomAssetLoader.Wad;
 using SoftwareRendererModels.FixedState;
 
 namespace RenderingEngine.MapLoader;
 
-public static class GameLoader
+// AI Assisted
+internal static class GameLoader
 {
     internal static MapDefinition LoadDoomEngineMap(string mapName, string iwad, string? pwad, AssetStore assets)
     {

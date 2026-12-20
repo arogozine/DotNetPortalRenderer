@@ -51,8 +51,6 @@ internal unsafe sealed class DoomRenderer : PortalRenderer
         Span<int> wallStart = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WallStart)[bufferOffset..];
         Span<int> wallEnd = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WallEnd)[bufferOffset..];
 
-        // RenderOutline(wallStart, wallEnd, BGRA.Red, BGRA.Green);//, renderableWall.XLeft, renderableWall.XRight);
-
         RenderableWall wall = renderableWall.Wall;
         ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
         int wallFromXOffset = renderableWall.Offset;

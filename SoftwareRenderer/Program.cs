@@ -1,5 +1,5 @@
-﻿using Tooling;
-using SoftwareRendererModels.FixedState;
+﻿using SoftwareRendererModels;
+using Tooling;
 using System.CommandLine;
 using System.Diagnostics;
 
