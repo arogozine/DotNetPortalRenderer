@@ -17,7 +17,7 @@ internal static class GrpReader
         if (map is null)
         {
             AsyncLogger.Default.AddLog(LogSeverity.Error, $"Map '{mapName}' not found in GRP file");
-            AsyncLogger.Default.WaitSync();
+            AsyncLogger.Default.Dispose(); // AI Assisted: flushes the log before exiting
             Environment.Exit(1);
         }
 

@@ -38,15 +38,15 @@ internal sealed class SpriteHelper
     /// <summary>
     /// AI Assisted: copies the sprites that stand in the sectors seen through <paramref name="view"/> and moves the copies into the view
     /// </summary>
-    public global::Tooling.ArraySegment<RenderableSprite> GetMirroredSprites(PlayerFrame player, Span<RenderableSprite> sprites,
+    public Tooling.ArraySegment<RenderableSprite> GetMirroredSprites(PlayerFrame player, Span<RenderableSprite> sprites,
         RenderableSector[] sectors, MirrorView view, IReadOnlySet<int> viewSectorIds)
     {
         if (viewSectorIds.Count == 0)
         {
-            return global::Tooling.ArraySegment<RenderableSprite>.Empty;
+            return Tooling.ArraySegment<RenderableSprite>.Empty;
         }
 
-        global::Tooling.ArraySegment<RenderableSprite> mirrored = _context.MirroredSpriteArrayPool.Request(sprites.Length);
+        Tooling.ArraySegment<RenderableSprite> mirrored = _context.MirroredSpriteArrayPool.Request(sprites.Length);
         Span<RenderableSprite> mirroredSpan = mirrored.AsSpan();
 
         int count = 0;

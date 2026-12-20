@@ -33,6 +33,24 @@ internal sealed class WallFrameBuffer
     }
 
     /// <summary>
+    /// AI Assisted: allocates and clears the frames of every map wall. Both render threads read the frames, and the first read of
+    /// a missing chunk grows the chunk array, so this has to run before the first frame.
+    /// </summary>
+    public void PrepareMapWalls(RenderableSector[] sectors)
+    {
+        for (int s = 0; s < sectors.Length; s++)
+        {
+            RenderableWall[] walls = sectors[s].Walls;
+
+            for (int w = 0; w < walls.Length; w++)
+            {
+                ref WallFrame frame = ref MapSlot(walls[w].Index);
+                frame = WallFrame.Fresh;
+            }
+        }
+    }
+
+    /// <summary>
     /// AI Assisted: a fresh frame for a wall of a mirrored copy. Returns its index, which is negative.
     /// </summary>
     public int AcquireCopy()

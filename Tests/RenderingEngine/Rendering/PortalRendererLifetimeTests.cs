@@ -1,0 +1,142 @@
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.RenderState;
+using System.Collections;
+using System.Reflection;
+using Tooling;
+using RenderingEngine.Rendering;
+using RenderingEngine.Rendering.Textures;
+
+namespace Tests.RenderingEngine.Rendering;
+
+// AI Assisted: the renderer is replaced on every resize, so it must release its memory and leave the textures to the caller
+public unsafe class PortalRendererLifetimeTests
+{
+    private const int Width = 320;
+    private const int Height = 200;
+
+    private static readonly PlayerFrame Player = new() { Sector = 0, Sin = 0f, Cos = 1f, X = 64f, Y = 128f, Z = 41f };
+
+    private static T Field<T>(object instance, string name)
+    {
+        for (Type? type = instance.GetType(); type is not null; type = type.BaseType)
+        {
+            FieldInfo? field = type.GetField(name, BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+
+            if (field is not null)
+            {
+                return (T)field.GetValue(instance)!;
+            }
+        }
+
+        throw new MissingFieldException(instance.GetType().Name, name);
+    }
+
+    private static int ImageCount(TextureStore store)
+    {
+        return Field<ICollection>(store, "_images").Count;
+    }
+
+    private static DoomRenderer CreateRenderer(TextureStore store, RenderableSector[]? sectors = null)
+    {
+        return new DoomRenderer(Width, Height, new AssetStore(), store)
+        {
+            Sprites = [],
+            Sectors = sectors ?? ParallelRenderTests.CreateHallWithTwoRooms()
+        };
+    }
+
+    [Fact]
+    public void Dispose_ReleasesBothMemoryPools()
+    {
+        DoomRenderer renderer = CreateRenderer(new TextureStore());
+        var memoryPool = Field<AlignedMemoryPool>(renderer, "MemoryPool");
+        var spriteCachePool = Field<DynamicAlignedMemoryPool>(renderer, "_spriteCachePool");
+        _ = renderer.DrawFrame(Player);
+
+        renderer.Dispose();
+
+        Assert.Equal(IntPtr.Zero, memoryPool._ptr);
+        Assert.All(spriteCachePool.Buckets, static ptr => Assert.Equal(IntPtr.Zero, ptr));
+    }
+
+    // AI Assisted: wall indices keep growing across maps, so each new map first touches a chunk of wall frames that does not exist yet.
+    // Both render threads read the frames, so growing them lazily on the first frame was a race (NullReferenceException, lost state).
+    [Fact]
+    public void DrawFrame_ColdRendererOnNewSectors_DoesNotThrowAndRepeatsItsFirstFrame()
+    {
+        for (int i = 0; i < 200; i++)
+        {
+            using DoomRenderer renderer = CreateRenderer(new TextureStore());
+
+            uint[] first = new ReadOnlySpan<uint>(renderer.DrawFrame(Player), Width * Height).ToArray();
+            uint[] second = new ReadOnlySpan<uint>(renderer.DrawFrame(Player), Width * Height).ToArray();
+
+            Assert.True(first.AsSpan().SequenceEqual(second), $"renderer {i}: the second frame differs from the first");
+        }
+    }
+
+    // AI Assisted: pixels that no wall or flat covers keep what the buffer held, so it has to start zeroed even on a recycled block
+    [Fact]
+    public void DrawFrame_ReplacementRenderer_RendersTheSameFrameAsTheOneItReplaced()
+    {
+        RenderableSector[] sectors = ParallelRenderTests.CreateHallWithTwoRooms();
+        var store = new TextureStore();
+
+        for (int i = 0; i < 100; i++)
+        {
+            uint[] first;
+
+            using (DoomRenderer renderer = CreateRenderer(store, sectors))
+            {
+                first = new ReadOnlySpan<uint>(renderer.DrawFrame(Player), Width * Height).ToArray();
+                new Span<uint>(renderer.Buffer, Width * Height).Fill(uint.MaxValue);
+            }
+
+            using DoomRenderer replacement = CreateRenderer(store, sectors);
+            uint[] second = new ReadOnlySpan<uint>(replacement.DrawFrame(Player), Width * Height).ToArray();
+
+            Assert.True(first.AsSpan().SequenceEqual(second), $"replacement {i}: the frame differs");
+        }
+    }
+
+    [Fact]
+    public void Dispose_Twice_DoesNotThrow()
+    {
+        DoomRenderer renderer = CreateRenderer(new TextureStore());
+
+        renderer.Dispose();
+        renderer.Dispose();
+    }
+
+    [Fact]
+    public void DrawFrame_UsesTheTextureStoreItWasGiven()
+    {
+        var store = new TextureStore();
+        using DoomRenderer renderer = CreateRenderer(store);
+
+        _ = renderer.DrawFrame(Player);
+
+        Assert.True(ImageCount(store) > 0);
+    }
+
+    [Fact]
+    public void NewRendererWithSameStore_ReusesTexturesAndRendersTheSameFrame()
+    {
+        var store = new TextureStore();
+        RenderableSector[] sectors = ParallelRenderTests.CreateHallWithTwoRooms();
+        uint[] first;
+        int imagesAfterFirst;
+
+        using (DoomRenderer renderer = CreateRenderer(store, sectors))
+        {
+            first = new ReadOnlySpan<uint>(renderer.DrawFrame(Player), Width * Height).ToArray();
+            imagesAfterFirst = ImageCount(store);
+        }
+
+        using DoomRenderer replacement = CreateRenderer(store, sectors);
+        uint[] second = new ReadOnlySpan<uint>(replacement.DrawFrame(Player), Width * Height).ToArray();
+
+        Assert.Equal(first, second);
+        Assert.Equal(imagesAfterFirst, ImageCount(store));
+    }
+}

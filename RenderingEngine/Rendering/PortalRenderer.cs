@@ -23,6 +23,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         init
         {
             _sectors = value;
+            Context.WallFrames.PrepareMapWalls(value); // AI Assisted: the render threads must not be the first to touch a wall
             _mirrors = new MirroredSectorTable(value, Context.WallFrames); // AI Assisted
         }
     }
@@ -58,11 +59,12 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
     // AI Assisted
     private readonly RenderContext Context = new();
 
-    // AI Assisted
-    private readonly TextureStore Textures = new();
+    // AI Assisted: owned by the caller, so the images outlive this renderer
+    private readonly TextureStore Textures;
 
-    protected PortalRenderer(int width, int height, AssetStore assets, Func<FrameResources, GameRules> createRules)
+    protected PortalRenderer(int width, int height, AssetStore assets, TextureStore textures, Func<FrameResources, GameRules> createRules)
     {
+        Textures = textures;
         PixelWidth = width;
         PixelHeight = height;
         _spriteHelper = new SpriteHelper(width, height, assets, Context);
@@ -145,7 +147,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
     // AI Assisted: backing fields of Sectors. The table holds the real sectors followed by the mirrored copies.
     private readonly RenderableSector[] _sectors = [];
     private readonly MirroredSectorTable _mirrors = null!;
-    private readonly List<global::Tooling.ArraySegment<RenderableSprite>> _mirroredSprites = []; // AI Assisted
+    private readonly List<Tooling.ArraySegment<RenderableSprite>> _mirroredSprites = []; // AI Assisted
 
     // AI Assisted: a frame that fails must not leave anything behind for the next one
     private void DrawScreen(PlayerFrame player)
@@ -308,7 +310,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
 
         WallHelper wallHelper = state.UsePrimaryTempBuckets ? _wallHelper.A : _wallHelper.B;
 
-        _wallHelper.A.CalculateNeighborSlopeReferences(player, sectors, sector); // AI Assisted
+        wallHelper.CalculateNeighborSlopeReferences(player, sectors, sector); // AI Assisted
 
         // 1. Filter out walls outside the player's view and sort them closest to furthest
         walls = wallHelper.DetermineWallsToRender(sector, parentWalls, sectorInfo, player, _frame); // AI Assisted
@@ -424,7 +426,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
 
         // AI Assisted: sprites of the sectors that were copied for mirrored views are copied and mirrored the same way
         int viewCount = _mirrors.FrameViews.Count;
-        List<global::Tooling.ArraySegment<RenderableSprite>> mirroredSprites = _mirroredSprites;
+        List<Tooling.ArraySegment<RenderableSprite>> mirroredSprites = _mirroredSprites;
         mirroredSprites.Clear();
 
         for (int v = 0; v < viewCount; v++)
@@ -570,7 +572,8 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
     }
 
     /// <summary>
-    /// AI Assisted: stops the worker. Must not be called while a frame is being drawn.
+    /// AI Assisted: stops the worker and frees the native memory. Must not be called while a frame is being drawn,
+    /// and <see cref="Buffer"/> is not valid afterwards.
     /// </summary>
     public void Dispose()
     {
@@ -582,5 +585,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         _disposed = true;
 
         _worker.Dispose();
+        MemoryPool.Dispose();
+        _spriteCachePool.Dispose();
     }
 }

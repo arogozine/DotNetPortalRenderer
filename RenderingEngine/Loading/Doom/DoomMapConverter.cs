@@ -236,12 +236,12 @@ internal static class DoomMapConverter
 
             if (leftDef is { } left)
             {
-                AddSectorLineDef(left.Sector, i, rightDef?.Sector, ref left, ref linedef, true);
+                AddSectorLineDef(left.Sector, i, rightDef?.Sector, left, linedef, true);
             }
 
             if (rightDef is { } right)
             {
-                AddSectorLineDef(right.Sector, i, leftDef?.Sector, ref right, ref linedef, false);
+                AddSectorLineDef(right.Sector, i, leftDef?.Sector, right, linedef, false);
             }
         }
 
@@ -249,7 +249,7 @@ internal static class DoomMapConverter
 
         return sectorToLineDefs;
 
-        void AddSectorLineDef(int sectorId, int linedefId, int? parentSectorId, ref Sidedef sidedef, ref Linedef linedef, bool left)
+        void AddSectorLineDef(int sectorId, int linedefId, int? parentSectorId, in Sidedef sidedef, in Linedef linedef, bool left) // AI Assisted
         {
             if (!sectorToLineDefs.TryGetValue(sectorId, out List<LineInfo>? sectorLineDefs))
             {

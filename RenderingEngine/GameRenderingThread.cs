@@ -2,6 +2,7 @@
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering;
+using RenderingEngine.Rendering.Textures;
 
 namespace RenderingEngine;
 
@@ -9,6 +10,8 @@ namespace RenderingEngine;
 /// AI Assisted: runs a renderer on its own thread, one frame per request. No wait in this class is unbounded, and a
 /// renderer that keeps failing stops the thread instead of taking down the process.
 /// Single use: create a new instance to start again. All public members are called from the same thread.
+/// The caller and the render thread take turns: <see cref="RequestNextFrame"/> hands the snapshot to the render thread, and it is
+/// the caller's again once <see cref="WaitForRenderedFrame"/> has returned.
 /// </summary>
 internal sealed unsafe class GameRenderingThread : IDisposable
 {
@@ -21,25 +24,24 @@ internal sealed unsafe class GameRenderingThread : IDisposable
     private readonly TimeSpan _frameTimeout;
     private readonly TimeSpan _stopTimeout;
 
-    private readonly AutoResetEvent _frameRequested = new(false);
-    private readonly AutoResetEvent _frameCompleted = new(false);
-    private readonly ManualResetEvent _stopRequested = new(false);
-    private readonly ManualResetEvent _exited = new(false);
-    private readonly WaitHandle[] _stopOrRequest;
-    private readonly WaitHandle[] _completedOrExited;
+    // AI Assisted: one semaphore per direction. A stop is a request with _stopping set, so it wins over a pending frame.
+    private readonly SemaphoreSlim _requested = new(0);
+    private readonly SemaphoreSlim _completed = new(0);
 
-    private readonly Lock _snapshotLock = new();
-    private readonly PlayerFrame _pendingSnapshot = new();
-    private readonly PlayerFrame _activeSnapshot = new();
+    // owned by the caller between a completion and the next request, and by the render thread in between
+    private readonly PlayerFrame _snapshot = new();
 
     // keeps the frame buffer alive for as long as this instance
     private IFrameRenderer? _renderer;
     private Thread? _thread;
+    private volatile bool _stopping;
+    private volatile bool _exited;
     private volatile bool _faulted;
+    private bool _frameInFlight;
     private bool _disposed;
 
-    public GameRenderingThread(GameResourceType gameResourceType, RenderableMap map, AssetStore assets)
-        : this((width, height) => CreateRenderer(gameResourceType, map, assets, width, height), DefaultFrameTimeout, DefaultStopTimeout)
+    public GameRenderingThread(GameResourceType gameResourceType, RenderableMap map, AssetStore assets, TextureStore textures)
+        : this((width, height) => CreateRenderer(gameResourceType, map, assets, textures, width, height), DefaultFrameTimeout, DefaultStopTimeout)
     {
     }
 
@@ -48,15 +50,13 @@ internal sealed unsafe class GameRenderingThread : IDisposable
         _createRenderer = createRenderer;
         _frameTimeout = frameTimeout;
         _stopTimeout = stopTimeout;
-        _stopOrRequest = [_stopRequested, _frameRequested];
-        _completedOrExited = [_frameCompleted, _exited];
     }
 
-    private static PortalRenderer CreateRenderer(GameResourceType gameResourceType, RenderableMap map, AssetStore assets, int width, int height)
+    private static PortalRenderer CreateRenderer(GameResourceType gameResourceType, RenderableMap map, AssetStore assets, TextureStore textures, int width, int height)
     {
         return gameResourceType == GameResourceType.Doom ?
-            new DoomRenderer(width, height, assets) { Sprites = map.Sprites, Sectors = map.Sectors } :
-            new BuildRenderer(width, height, assets) { Sprites = map.Sprites, Sectors = map.Sectors };
+            new DoomRenderer(width, height, assets, textures) { Sprites = map.Sprites, Sectors = map.Sectors } :
+            new BuildRenderer(width, height, assets, textures) { Sprites = map.Sprites, Sectors = map.Sectors };
     }
 
     /// <summary>
@@ -84,18 +84,17 @@ internal sealed unsafe class GameRenderingThread : IDisposable
     }
 
     /// <summary>
-    /// Copies <paramref name="player"/>, so the caller is free to change it afterwards
+    /// Copies <paramref name="player"/>, so the caller is free to change it afterwards.
+    /// Call it again only after <see cref="WaitForRenderedFrame"/>, because the render thread owns the copy until then.
     /// </summary>
     public void RequestNextFrame(PlayerFrame player)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        Debug.Assert(!_frameInFlight, "A frame was requested before the previous one was waited for.");
 
-        lock (_snapshotLock)
-        {
-            player.CopyTo(_pendingSnapshot);
-        }
-
-        _ = _frameRequested.Set();
+        _frameInFlight = true;
+        player.CopyTo(_snapshot);
+        _ = _requested.Release();
     }
 
     /// <summary>
@@ -105,18 +104,20 @@ internal sealed unsafe class GameRenderingThread : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
-        if (_thread is null)
+        if (_thread is null || _exited)
         {
             return nint.Zero;
         }
 
-        if (WaitHandle.WaitAny(_completedOrExited, _frameTimeout) == WaitHandle.WaitTimeout)
+        if (!_completed.Wait(_frameTimeout))
         {
             AsyncLogger.Default.AddLog(LogSeverity.Error, "Timed out waiting for a frame");
             return nint.Zero;
         }
 
-        return _faulted || _stopRequested.WaitOne(0) ? nint.Zero : (nint)_renderer!.Buffer;
+        _frameInFlight = false;
+
+        return _faulted || _stopping || _exited ? nint.Zero : (nint)_renderer!.Buffer;
     }
 
     /// <summary>
@@ -129,7 +130,8 @@ internal sealed unsafe class GameRenderingThread : IDisposable
             return true;
         }
 
-        _ = _stopRequested.Set();
+        _stopping = true;
+        _ = _requested.Release();
 
         if (_thread.Join(_stopTimeout))
         {
@@ -142,17 +144,15 @@ internal sealed unsafe class GameRenderingThread : IDisposable
 
     public void Dispose()
     {
-        // a thread that is still running keeps using the events
+        // a thread that is still running keeps using the semaphores
         if (_disposed || !StopTheGameLoop())
         {
             return;
         }
 
         _disposed = true;
-        _frameRequested.Dispose();
-        _frameCompleted.Dispose();
-        _stopRequested.Dispose();
-        _exited.Dispose();
+        _requested.Dispose();
+        _completed.Dispose();
     }
 
     private void RenderLoop()
@@ -163,17 +163,19 @@ internal sealed unsafe class GameRenderingThread : IDisposable
         {
             int consecutiveFailures = 0;
 
-            // the stop event is first, so it wins over a pending request
-            while (WaitHandle.WaitAny(_stopOrRequest) != 0)
+            while (true)
             {
-                lock (_snapshotLock)
+                _requested.Wait();
+
+                // checked after waking, so a stop wins over a pending request
+                if (_stopping)
                 {
-                    _pendingSnapshot.CopyTo(_activeSnapshot);
+                    break;
                 }
 
                 try
                 {
-                    _ = renderer.DrawFrame(_activeSnapshot);
+                    _ = renderer.DrawFrame(_snapshot);
                     consecutiveFailures = 0;
                 }
                 catch (Exception ex)
@@ -187,7 +189,7 @@ internal sealed unsafe class GameRenderingThread : IDisposable
                     }
                 }
 
-                _ = _frameCompleted.Set();
+                _ = _completed.Release();
             }
         }
         catch (Exception ex)
@@ -206,7 +208,9 @@ internal sealed unsafe class GameRenderingThread : IDisposable
                 AsyncLogger.Default.AddLog(LogSeverity.Error, "Renderer disposal failed", ex);
             }
 
-            _ = _exited.Set();
+            // wakes a caller that is waiting for a frame that will not come
+            _exited = true;
+            _ = _completed.Release();
         }
     }
 }

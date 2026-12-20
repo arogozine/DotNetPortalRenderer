@@ -2,7 +2,7 @@
 
 namespace Tooling;
 
-public unsafe class DynamicAlignedMemoryPool
+public unsafe class DynamicAlignedMemoryPool : IDisposable
 {
     public int BucketSizeInBytes => _bucketSizeInBytes;
 
@@ -13,6 +13,8 @@ public unsafe class DynamicAlignedMemoryPool
     internal int _rem;
 
     internal IntPtr[] Buckets;
+
+    private bool _disposed;
 
     private DynamicAlignedMemoryPool(int bucketSize, int numberOfBuckets)
     {
@@ -33,6 +35,7 @@ public unsafe class DynamicAlignedMemoryPool
         for (int i = 0; i < Buckets.Length; i++)
         {
             Buckets[i] = (IntPtr)NativeMemory.AlignedAlloc((nuint)_byteCount, (nuint)alignment);
+            NativeMemory.Clear((void*)Buckets[i], (nuint)_byteCount); // AI Assisted: same reason as AlignedMemoryPool
         }
 
         this._bucketSizeInBytes = bucketSize;
@@ -40,6 +43,9 @@ public unsafe class DynamicAlignedMemoryPool
 
     public void ReAlloc(int bucketSize)
     {
+        // AI Assisted: reallocating a freed bucket would allocate new memory that nothing frees
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
         // We use Vector<byte> which is the alignment check in Vector.Alignment (see source code)
         // We then ensure that bucketSize lands on an aligned boundary
         // so that all buckets are aligned at start
@@ -104,11 +110,25 @@ public unsafe class DynamicAlignedMemoryPool
         return new DynamicAlignedMemoryPool(bucketSize, numberOfBuckets);
     }
 
+    // AI Assisted: frees the memory now instead of when the finalizer runs. The pool must not be used afterwards.
+    public void Dispose()
+    {
+        Free();
+        GC.SuppressFinalize(this);
+    }
+
     ~DynamicAlignedMemoryPool()
     {
+        Free();
+    }
+
+    private void Free()
+    {
+        _disposed = true;
+
         for (int i = 0; i < Buckets.Length; i++)
         {
-            IntPtr ptr = Buckets[i];
+            IntPtr ptr = Interlocked.Exchange(ref Buckets[i], IntPtr.Zero);
 
             if (ptr != IntPtr.Zero)
             {

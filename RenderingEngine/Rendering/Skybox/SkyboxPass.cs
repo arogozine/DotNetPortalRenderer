@@ -24,7 +24,7 @@ internal sealed unsafe class SkyboxPass : RenderPass
         GameTextureInfo textureInfo = sector.CeilingTexture;
         GameTexture texture = textureInfo.Texture;
 
-        ref uint ceilingTexturePtr = ref Textures.GetBinaryRef<uint>(texture, textureInfo.Palette, sector.CeilingShade, TextureTransform.Normal);
+        ref uint ceilingTextureRef = ref Textures.GetBinaryRef<uint>(texture, textureInfo.Palette, sector.CeilingShade, TextureTransform.Normal);
 
         uint* screenPtr = (uint*)Buffer;
         
@@ -32,7 +32,7 @@ internal sealed unsafe class SkyboxPass : RenderPass
         int* ceilingStartPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
         int* floorEndPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.FloorEnd);
 
-        fixed (uint* texturePtr = &ceilingTexturePtr)
+        fixed (uint* texturePtr = &ceilingTextureRef)
         {
             _rules.RenderSkyboxShared(player, RenderColumnStatus.Calculated | RenderColumnStatus.CanRenderCeiling,
                 screenPtr, texturePtr, sectorFromX, sectorToX,
@@ -52,7 +52,7 @@ internal sealed unsafe class SkyboxPass : RenderPass
         GameTextureInfo textureInfo = sector.FloorTexture;
         GameTexture texture = textureInfo.Texture;
 
-        ref uint ceilingTexturePtr = ref Textures.GetBinaryRef<uint>(texture, textureInfo.Palette, sector.CeilingShade, TextureTransform.Normal);
+        ref uint floorTextureRef = ref Textures.GetBinaryRef<uint>(texture, textureInfo.Palette, sector.FloorShade, TextureTransform.Normal);
 
         uint* screenPtr = (uint*)Buffer;
         
@@ -60,7 +60,7 @@ internal sealed unsafe class SkyboxPass : RenderPass
         int* ceilingStartPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
         int* floorEndPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.FloorEnd);
 
-        fixed (uint* texturePtr = &ceilingTexturePtr)
+        fixed (uint* texturePtr = &floorTextureRef)
         {
             Sse.Prefetch2(texturePtr);
 
@@ -104,14 +104,14 @@ internal sealed unsafe class SkyboxPass : RenderPass
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
 
-        ref uint wallTextureUintPtr = ref Textures.GetBinaryRef<uint>(wallTexture.Texture, wallTexture.Palette, renderableWall.Wall.Shade ?? byte.MaxValue, TextureTransform.Normal);
+        ref uint wallTextureRef = ref Textures.GetBinaryRef<uint>(wallTexture.Texture, wallTexture.Palette, renderableWall.Wall.Shade ?? byte.MaxValue, TextureTransform.Normal);
 
         uint* screenPtr = (uint*)Buffer;
 
         int* ceilingStartPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
         int* floorEndPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.FloorEnd);
 
-        fixed (uint* texturePtr = &wallTextureUintPtr)
+        fixed (uint* texturePtr = &wallTextureRef)
         {
             _rules.RenderSkyboxShared(player, RenderColumnStatus.Calculated | RenderColumnStatus.CanRenderWall,
                 screenPtr, texturePtr, wallFromX, wallToX,

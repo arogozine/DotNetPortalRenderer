@@ -199,7 +199,12 @@ public partial class SoftwareRendererWindow : GameWindow
 
             string? msgStr = Marshal.PtrToStringAnsi(msg);
             AsyncLogger.Default.AddLog(logSeverity, $"[OpenGL Debug] Source={source}, Type={type}, ID={id}, Severity={severity}, Msg={msgStr}");
-            Console.WriteLine(Environment.StackTrace);
+
+            // AI Assisted: a stack trace blocks the UI thread, so only unrecoverable errors get one
+            if (severity == DebugSeverity.DebugSeverityHigh && type == DebugType.DebugTypeError)
+            {
+                Console.WriteLine(Environment.StackTrace);
+            }
 
         }, nint.Zero);
     }

@@ -177,7 +177,6 @@ internal partial class Program
         }
 
         AsyncLogger.Default.AddLog(LogSeverity.Info, "Application Exited");
-        AsyncLogger.Default.WaitSync();
         AsyncLogger.Default.Dispose();
     }
 }

@@ -2,7 +2,7 @@
 
 namespace Tooling;
 
-public unsafe class AlignedMemoryPool
+public unsafe class AlignedMemoryPool : IDisposable
 {
     public int BucketSize => _bucketSize;
     public int NumberOfBuckets => Buckets.Length;
@@ -34,6 +34,7 @@ public unsafe class AlignedMemoryPool
 
         _byteCount = bucketSize * numberOfBuckets;
         _ptr = (IntPtr)NativeMemory.AlignedAlloc((nuint)_byteCount, (nuint)alignment);
+        NativeMemory.Clear((void*)_ptr, (nuint)_byteCount); // AI Assisted: freed blocks are reused, so stale data would show in pixels that are never drawn
 
         Buckets = new (int, int)[numberOfBuckets];
         for (int i = 0; i < Buckets.Length; i++)
@@ -83,12 +84,26 @@ public unsafe class AlignedMemoryPool
         return new AlignedMemoryPool(bucketSize, numberOfBuckets);
     }
 
+    // AI Assisted: frees the memory now instead of when the finalizer runs. The pool must not be used afterwards.
+    public void Dispose()
+    {
+        Free();
+        GC.SuppressFinalize(this);
+    }
+
     ~AlignedMemoryPool()
     {
+        Free();
+    }
+
+    private void Free()
+    {
         // need to explicitly free aligned memory
-        if (_ptr != IntPtr.Zero)
+        IntPtr ptr = Interlocked.Exchange(ref _ptr, IntPtr.Zero);
+
+        if (ptr != IntPtr.Zero)
         {
-            NativeMemory.AlignedFree((void*)_ptr);
+            NativeMemory.AlignedFree((void*)ptr);
         }
     }
 }

@@ -16,10 +16,15 @@ public sealed class AsyncLogger : IDisposable
     private FileStream? _loggerStream;
     private Task? _loggerTask;
 
-    private AsyncLogger()
+    private AsyncLogger() : this(GetDefaultLogPath())
+    {
+    }
+
+    // AI Assisted: lets tests dispose a logger without closing Default
+    internal AsyncLogger(string? filePath)
     {
         _cancellationTokenSource = new();
-        _loggerStream = InitializeStream();
+        _loggerStream = filePath is null ? null : OpenStream(filePath);
         InitializeTask();
     }
 
@@ -30,26 +35,25 @@ public sealed class AsyncLogger : IDisposable
             return;
         }
 
-        _loggerTask = Task.Run(LoggingThread, _cancellationTokenSource.Token);
+        // AI Assisted: the loop gets its own copies, so Dispose can release the fields while it is still starting
+        FileStream stream = _loggerStream;
+        CancellationToken cancellationToken = _cancellationTokenSource.Token;
+        _loggerTask = Task.Run(() => LoggingThread(stream, cancellationToken));
     }
 
-    private async Task LoggingThread()
+    private async Task LoggingThread(FileStream stream, CancellationToken cancellationToken)
     {
-        CancellationToken cancellationToken = _cancellationTokenSource.Token;
-
         try
         {
-            await using var writer = new StreamWriter(_loggerStream!);
+            await using var writer = new StreamWriter(stream);
             writer.AutoFlush = true;
 
-            while (!cancellationToken.IsCancellationRequested)
+            // AI Assisted: ends once the channel is completed and drained
+            await foreach (string logEntry in _channel.Reader.ReadAllAsync(cancellationToken))
             {
-                await foreach (string logEntry in _channel.Reader.ReadAllAsync(cancellationToken))
-                {
-                    Debug.WriteLine(logEntry);
+                Debug.WriteLine(logEntry);
 
-                    await writer.WriteLineAsync(logEntry.AsMemory(), cancellationToken);
-                }
+                await writer.WriteLineAsync(logEntry.AsMemory(), cancellationToken);
             }
         }
         catch (OperationCanceledException)
@@ -98,21 +102,8 @@ public sealed class AsyncLogger : IDisposable
         }
     }
 
-    public void WaitSync()
-    {
-        if (_loggerStream is null)
-        {
-            return;
-        }
-
-        // Wait for 1 second for all writes to finish
-        for (int i = 0; i < 10 && _channel.Reader.Count > 0; i ++)
-        {
-            Thread.Sleep(100);
-        }
-    }
-
-    private static FileStream? InitializeStream()
+    // AI Assisted
+    private static string? GetDefaultLogPath()
     {
         const string LogName = "LOG.txt";
 
@@ -124,8 +115,11 @@ public sealed class AsyncLogger : IDisposable
             return null;
         }
 
-        string filePath = Path.Combine(runDir, LogName);
+        return Path.Combine(runDir, LogName);
+    }
 
+    private static FileStream OpenStream(string filePath)
+    {
         return new FileStream(filePath, FileMode.Append, FileAccess.Write, FileShare.Read, 4096, true);
     }
 
@@ -133,16 +127,24 @@ public sealed class AsyncLogger : IDisposable
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
 
+        // AI Assisted: let the queued entries reach the file, and cancel only when that takes too long
         _ = _channel.Writer.TryComplete();
-        _cancellationTokenSource.Cancel();
 
-        try {
-            _ = _loggerTask?.Wait(TimeSpan.FromSeconds(2));
+        try
+        {
+            if (_loggerTask?.Wait(TimeSpan.FromSeconds(2)) == false)
+            {
+                _cancellationTokenSource.Cancel();
+                _ = _loggerTask.Wait(TimeSpan.FromSeconds(1));
+            }
         }
         catch (AggregateException) { }
 
-        _loggerStream?.Dispose();
-        _loggerStream = null;
+        lock (_lock)
+        {
+            _loggerStream?.Dispose();
+            _loggerStream = null;
+        }
 
         _cancellationTokenSource.Dispose();
     }

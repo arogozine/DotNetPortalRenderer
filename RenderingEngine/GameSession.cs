@@ -3,6 +3,7 @@ using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using SoftwareRendererModels.GameState;
 using RenderingEngine.Loading;
+using RenderingEngine.Rendering.Textures;
 using RenderingEngine.Simulation;
 
 namespace RenderingEngine;
@@ -19,6 +20,9 @@ public sealed class GameSession
     public PlayerState Player { get; }
     public GameResourceType ResourceType { get; }
     public AssetStore Assets { get; }
+
+    // AI Assisted: the renderer is replaced on every resize, the decoded textures are kept
+    internal TextureStore Textures { get; } = new();
 
     public GameSession(Arguments arguments)
     {

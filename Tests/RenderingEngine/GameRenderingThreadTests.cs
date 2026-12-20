@@ -58,6 +58,50 @@ public unsafe class GameRenderingThreadTests
     }
 
     [Fact]
+    public void RequestNextFrame_RepeatedLockStepFrames_RendererSeesEverySnapshotInOrder()
+    {
+        const int frames = 500;
+        var seen = new List<float>();
+        var renderer = new FakeRenderer { OnDraw = p => { seen.Add(p.X); return true; } };
+        var player = new PlayerFrame { X = 0f };
+        using GameRenderingThread thread = Start(renderer, player);
+
+        for (int i = 1; i <= frames; i++)
+        {
+            Assert.NotEqual(nint.Zero, thread.WaitForRenderedFrame());
+
+            player.X = i;
+            thread.RequestNextFrame(player);
+        }
+
+        Assert.NotEqual(nint.Zero, thread.WaitForRenderedFrame());
+        Assert.Equal(Enumerable.Range(0, frames + 1).Select(static i => (float)i), seen);
+    }
+
+    [Fact]
+    public void StopTheGameLoop_FrameRequestedAndNeverWaitedFor_StopsAndDisposesRenderer()
+    {
+        for (int i = 0; i < 200; i++)
+        {
+            var renderer = new FakeRenderer();
+            using GameRenderingThread thread = Start(renderer);
+
+            Assert.True(thread.StopTheGameLoop());
+            Assert.True(renderer.Disposed.IsSet);
+        }
+    }
+
+    [Fact]
+    public void WaitForRenderedFrame_AfterStop_KeepsReturningZero()
+    {
+        using GameRenderingThread thread = Start(new FakeRenderer());
+        Assert.True(thread.StopTheGameLoop());
+
+        Assert.Equal(nint.Zero, thread.WaitForRenderedFrame());
+        Assert.Equal(nint.Zero, thread.WaitForRenderedFrame());
+    }
+
+    [Fact]
     public void WaitForRenderedFrame_OneFrameFails_KeepsRendering()
     {
         int draws = 0;
