@@ -13,7 +13,23 @@ public sealed class TestConfiguration
 
     private static TestConfiguration Load()
     {
-        string path = Path.Combine(AppContext.BaseDirectory, "testsettings.json");
+        TestConfiguration baseSettings = Read("testsettings.json");
+        TestConfiguration localSettings = Read("testsettings.local.json");
+
+        return new TestConfiguration
+        {
+            DukeNukemDirectory = string.IsNullOrWhiteSpace(localSettings.DukeNukemDirectory)
+                ? baseSettings.DukeNukemDirectory
+                : localSettings.DukeNukemDirectory,
+            DoomDirectory = string.IsNullOrWhiteSpace(localSettings.DoomDirectory)
+                ? baseSettings.DoomDirectory
+                : localSettings.DoomDirectory
+        };
+    }
+
+    private static TestConfiguration Read(string fileName)
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, fileName);
 
         if (!File.Exists(path))
         {

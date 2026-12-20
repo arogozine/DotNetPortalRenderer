@@ -12,16 +12,17 @@ The renderer runs in software (no GPU rendering), using SIMD/vectorized operatio
 
 ### Project Structure
 
-The solution contains 8 projects:
+The solution contains 9 projects:
 
 1. **RenderingEngine** - Core portal rendering library
    - Implements the `PortalRenderer` class (main rendering loop)
    - Portal-based sector traversal and depth-based rendering
-   - Wall, floor, ceiling, and sprite rendering
+   - Per-stage passes in `Rendering/`: `Walls/`, `Flats/`, `Skybox/`, `Sprites/` and `Mirrors/`
+   - Multithreaded wall rendering (`Threading/`) and per-pixel core renderers (`Pixels/`)
    - Handles raycasting, texture mapping, and shading
 
 2. **SoftwareRenderer** - Cross platform application
-   - Uses OpenTK
+   - Uses OpenTK for the window and OpenGL upload, SkiaSharp, and System.CommandLine for arguments
 
 3. **SoftwareRendererModels** - Shared data models
 
@@ -38,6 +39,10 @@ The solution contains 8 projects:
 8. **Benchmark** - Performance benchmarks (BenchmarkDotNet)
    - Benchmarks for rendering operations, vector operations, and math functions
 
+9. **RegressionTools** - Manual, asset-dependent regression tools
+   - `frame-hash record|compare` renders fixed views and checks the frame hashes against a baseline
+   - Window smoke-test scripts in `Scripts/` (Windows only)
+
 ### Rendering Pipeline
 
 The core rendering happens in `GameSession`, `RenderHost` and `GameRenderingThread`:
@@ -52,15 +57,16 @@ The core rendering happens in `GameSession`, `RenderHost` and `GameRenderingThre
    - Synchronizes frame rendering with main UI thread via semaphores
    - Returns BGRA framebuffer pointer for OpenGL texture upload
 
-3. **PortalRenderer** (`RenderingEngine/Engine/Renderer/PortalRenderer.cs`)
+3. **PortalRenderer** (`RenderingEngine/Rendering/PortalRenderer.cs`)
    - Main rendering implementation
-   - **Key method: `DrawScreen()`** - Portal-based depth-first rendering:
+   - **Key methods: `DrawFrame()` and `DrawSectors()`** - Portal-based breadth-first rendering by depth:
      1. Start with player's sector
      2. For each depth level: render all walls in queued sectors
      3. Calculate visible floor/ceiling bounds using raycasting
      4. Render floors and ceilings within visible bounds
-     5. Identify portal walls and queue connected sectors for next depth
-     6. After all walls: render sprites and transparent textures
+     5. Cache the depth and render window for sprites, and record transparent (middle texture) portal walls
+     6. Queue connected sectors through portal walls for the next depth (mirrors lead into mirrored copies of sectors)
+     7. After all depths: render sprites and transparent textures
 
 ### Running
 
@@ -81,16 +87,17 @@ dotnet run --project SoftwareRenderer -- --map E1L2 --grp /path/to/duke3d/folder
 
 To learn how to write high performance C# code, to learn SIMD, and learn how old games rendered their environments.
 
-**Is this a port of ID Tech or Build Enine to C#?**
+**Is this a port of ID Tech or Build Engine to C#?**
 
 No. This is largely my own work / design.
 
+### Project Documents
+
+- [License](LICENSE)
+- [Attribution](ATTRIBUTION.md)
+- [Contributing](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+
 ### AI Use Disclosure
 
-Majority of the application and the rendering design are handmade.
-
-AI tools are used for,
-- Code Review and optimization recommendation. Such as "Native" methods and pointing me towards the Avx2 instructions.
-- Help with algorithms, such as slope calculations.
-- Documentation.
-- Unit test generation.
+Claude Haiku and Sonnet were used.

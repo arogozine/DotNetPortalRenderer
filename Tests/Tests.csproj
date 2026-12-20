@@ -28,6 +28,7 @@
 
   <ItemGroup>
     <None Include="testsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="testsettings.local.json" CopyToOutputDirectory="PreserveNewest" Condition="Exists('testsettings.local.json')" />
   </ItemGroup>
 
 </Project>

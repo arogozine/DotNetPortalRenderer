@@ -422,3 +422,7 @@ FodyWeavers.xsd
 *.grp
 *.wad
 *.html
+
+# Local test settings
+testsettings.local.json
+RegressionTools/Baselines/

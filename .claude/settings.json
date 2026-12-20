@@ -43,7 +43,6 @@
             "Bash(git add *)",
             "Bash(git commit *)",
             "Bash(git pull *)",
-            "Bash(git status *)",
             "Bash(git branch *)",
             "Bash(git checkout *)",
             "Skill(run)",
@@ -69,6 +68,7 @@
             "Read(C:\\Users\\*\\AppData\\Roaming\\Microsoft\\Crypto\\**)"
         ],
         "allow": [
+            "Bash(git status *)",
             "Bash(dotnet build *)",
             "Bash(dotnet test *)",
             "Bash(npm *)",

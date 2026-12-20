@@ -15,12 +15,25 @@ It implements a classic portal-based raycasting renderer.
 4. **DoomAssetLoader** - Doom WAD file parsing
 5. **BuildAssetLoader** - Duke Nukem 3D GRP file parsing
 6. **Tooling** - General-purpose utilities (memory pooling, sorting, async logging)
-7. **Tests** - Unit tests (XUnit)
+7. **Tests** - Unit tests (XUnit); configured via `testsettings.json`
 8. **Benchmark** - Performance benchmarks (BenchmarkDotNet)
+9. **RegressionTools** - Manual, asset-dependent regression tools: frame-hash record/compare and window smoke scripts (`Scripts/`)
 
 ### Rendering
 
-Main rendering implementation is in (`RenderingEngine/Engine/Renderer/PortalRenderer.cs`).
+Main rendering implementation is in (`RenderingEngine/Rendering/PortalRenderer.cs`), which orchestrates per-stage passes in `RenderingEngine/Rendering/` subfolders:
+
+- `Walls/` - wall projection, culling, ordering, and draw passes (`WallPass`, `WallDrawPass`, `WallHelper`)
+- `Sprites/` - sprite projection, culling, depth sorting, and draw (`SpritePass`, `SpriteHelper`)
+- `Flats/`, `Skybox/` - floor/ceiling and sky passes
+- `Mirrors/` - mirrored view support
+- `Pixels/` - core per-pixel renderers (pow2, odd, untiled textures) and pixel draw modes
+- `Textures/` - texture store and transforms
+- `Threading/` - render workers and sector queue partitioning
+- `Memory/` - render context, frame buffers, and pool buckets
+
+Engine-specific rules and renderers: `DoomRenderer`/`DoomRules`, `BuildRenderer`/`BuildRules` (shared `GameRules`, `IFrameRenderer`).
+Other `RenderingEngine` folders: `Geometry/` (math), `Loading/` (Doom/Build/Common map loading), `Simulation/` (player movement, sector lookup).
 
 ### Memory Management
 
@@ -63,6 +76,16 @@ dotnet test DotNetPortalRenderer.sln
 dotnet run --project Benchmark -c Release
 ```
 
+### Regression Tools
+
+```bash
+# Record a baseline of frame hashes, then compare after a change (exit code 1 on mismatch)
+dotnet run --project RegressionTools -c Release -- frame-hash record --iwad /path/to/doom.wad --map E1M1 --baseline RegressionTools/Baselines/e1m1.txt
+dotnet run --project RegressionTools -c Release -- frame-hash compare --iwad /path/to/doom.wad --map E1M1 --baseline RegressionTools/Baselines/e1m1.txt
+```
+
+Baselines are gitignored (derived from copyrighted assets).
+
 ## Guidelines & Standards
 
 ### Guidelines
@@ -71,7 +94,7 @@ dotnet run --project Benchmark -c Release
 - **Use vectorized/SIMD code**: Use Vector intrinsics with scalar fallback.
 - **Maximum optimization**: Prefer performance over safety.
 - **Immutability**: Prefer readonly structs, sealed records and classes, etc.
-- **LLM-assisted code**: Add "AI Assisted" comment to written or modified code.
+- **LLM-assisted code**: Add "AI Assisted" comment top of class/struct.
 
 ### Standards
 
@@ -86,4 +109,4 @@ dotnet run --project Benchmark -c Release
 
 ## Prohibited Behavior
 
-- GIT: Commit, Push, Stage, and Unstage
+- GIT: Commit, Push, Stage, Unstage, etc.

@@ -10,3 +10,4 @@ global using System.Runtime.InteropServices;
 [module: SkipLocalsInit]
 [assembly: InternalsVisibleTo("Tests")]
 [assembly: InternalsVisibleTo("Benchmark")]
+[assembly: InternalsVisibleTo("RegressionTools")]
