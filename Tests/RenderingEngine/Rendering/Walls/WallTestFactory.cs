@@ -1,6 +1,7 @@
 ﻿using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
+using RenderingEngine.Geometry;
 using RenderingEngine.Loading;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Walls;
@@ -67,6 +68,17 @@ internal static class WallTestFactory
         ref WallFrame frame = ref walls.For(wall);
         frame.R1 = wall.PointA;
         frame.R2 = wall.PointB;
+        return wall;
+    }
+
+    /// <summary>
+    /// AI Assisted: the wall as seen by a camera at (<paramref name="px"/>, <paramref name="py"/>)
+    /// </summary>
+    public static RenderableWall Rotate(RenderableWall wall, WallFrameBuffer walls, float sin, float cos, float px, float py)
+    {
+        ref WallFrame frame = ref walls.For(wall);
+        frame.R1 = Geometry2D.RotateVertex(wall.PointA, sin, cos, px, py);
+        frame.R2 = Geometry2D.RotateVertex(wall.PointB, sin, cos, px, py);
         return wall;
     }
 

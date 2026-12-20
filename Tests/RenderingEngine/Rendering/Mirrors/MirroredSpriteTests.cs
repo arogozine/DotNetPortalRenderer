@@ -18,6 +18,8 @@ public class MirroredSpriteTests
 
     private SpriteHelper Helper() => new(WallTestFactory.Width, WallTestFactory.Height, new AssetStore(), _context);
 
+    private SpriteTransform Transform() => new(_context);
+
     private ref SpriteFrame F(RenderableSprite sprite) => ref _context.SpriteFrames.For(sprite);
 
     private static MirrorView Reflect(float x, MirrorView? parent = null) =>
@@ -125,7 +127,7 @@ public class MirroredSpriteTests
     {
         RenderableWallSprite sprite = WallSprite();
 
-        RenderableSprite copy = Helper().CreateMirroredCopy(sprite, Player, Reflect(10));
+        RenderableSprite copy = Transform().CreateMirroredCopy(sprite, Player, Reflect(10));
 
         Assert.IsType<RenderableWallSprite>(copy);
         AssertClose(new Vector2(-1, 16), F(copy).R1);
@@ -138,7 +140,7 @@ public class MirroredSpriteTests
     {
         RenderableFloorSprite sprite = FloorSprite();
 
-        var copy = Assert.IsType<RenderableFloorSprite>(Helper().CreateMirroredCopy(sprite, Player, Reflect(10)));
+        var copy = Assert.IsType<RenderableFloorSprite>(Transform().CreateMirroredCopy(sprite, Player, Reflect(10)));
 
         AssertClose(new Vector2(-1, 17), F(copy).R1);
         AssertClose(new Vector2(-3, 17), F(copy).R2);
@@ -153,7 +155,7 @@ public class MirroredSpriteTests
         MirrorView second = Reflect(20, Reflect(10));
         RenderableWallSprite sprite = WallSprite();
 
-        RenderableSprite copy = Helper().CreateMirroredCopy(sprite, Player, second);
+        RenderableSprite copy = Transform().CreateMirroredCopy(sprite, Player, second);
 
         AssertClose(new Vector2(-2, 24), F(copy).Rotated);
         Assert.False(F(copy).Flipped);
@@ -164,7 +166,7 @@ public class MirroredSpriteTests
     {
         RenderableWallSprite sprite = WallSprite();
 
-        RenderableSprite copy = Helper().CreateMirroredCopy(sprite, Player, Reflect(10));
+        RenderableSprite copy = Transform().CreateMirroredCopy(sprite, Player, Reflect(10));
 
         Assert.NotSame(sprite, copy);
         Assert.Same(sprite.Sprite, copy.Sprite);
@@ -180,7 +182,7 @@ public class MirroredSpriteTests
         RenderableBasicSprite sprite = AnimatedBasicSprite(eastTile, westTile);
         PlayerFrame eastOfSprite = new() { Sin = 0f, Cos = 1f, X = 10f, Y = 0f, Z = 0f };
 
-        RenderableSprite copy = Helper().CreateMirroredCopy(sprite, eastOfSprite, Reflect(20));
+        RenderableSprite copy = Transform().CreateMirroredCopy(sprite, eastOfSprite, Reflect(20));
 
         Assert.Same(eastTile, F(copy).Texture.Texture);
         Assert.True(F(copy).Length > 0f);

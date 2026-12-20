@@ -291,7 +291,7 @@ public class MirroredSectorTableTests
             }
         };
 
-        RenderableSprite copy = new SpriteHelper(WallTestFactory.Width, WallTestFactory.Height, new AssetStore(), context).CreateMirroredCopy(sprite, WallTestFactory.CreatePlayer(), view);
+        RenderableSprite copy = new SpriteTransform(context).CreateMirroredCopy(sprite, WallTestFactory.CreatePlayer(), view);
 
         Assert.NotSame(sprite, copy);
         Assert.Same(sprite.Sprite, copy.Sprite);

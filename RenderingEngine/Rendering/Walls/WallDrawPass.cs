@@ -1,15 +1,22 @@
+using RenderingEngine.Rendering.Skybox;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Pixels;
 
-namespace RenderingEngine.Rendering;
+namespace RenderingEngine.Rendering.Walls;
 
-internal unsafe partial class PortalRenderer
+// AI Assisted: draws solid and portal walls
+internal sealed unsafe class WallDrawPass : RenderPass
 {
-    protected abstract ushort* CalculateTransparentWall(
-        ReadOnlySpan<RenderableSector> sectors,
-        RenderWindowWallSnapshot renderableWall);
+    private readonly WallPass _walls;
+    private readonly SkyboxPass _skybox;
+
+    public WallDrawPass(FrameResources resources, WallPass walls, SkyboxPass skybox) : base(resources)
+    {
+        _walls = walls;
+        _skybox = skybox;
+    }
 
     private void DrawWallShared(
         RenderablePortalWall renderableWall,
@@ -75,7 +82,7 @@ internal unsafe partial class PortalRenderer
         }
     }
 
-    private bool DrawBasicWall(
+    public bool DrawBasicWall(
         PlayerFrame player,
         RenderablePortalWall renderableWall,
         bool usePrimaryTempBuckets)
@@ -89,7 +96,7 @@ internal unsafe partial class PortalRenderer
         if (textureInfo.RenderingOptions.IsSkybox)
         {
             _walls.CalculateDistance(renderableWall);
-            return DrawBasicSkyboxWall(player, renderableWall, usePrimaryTempBuckets);
+            return _skybox.DrawBasicSkyboxWall(player, renderableWall, usePrimaryTempBuckets);
         }
 
         // Precalculate render window and texture positions
@@ -124,26 +131,7 @@ internal unsafe partial class PortalRenderer
         return true;
     }
 
-    private void DrawTransparentWall(
-        ReadOnlySpan<RenderableSector> sectors,
-        RenderWindowWallSnapshot renderableWall)
-    {
-        RenderableWall wall = renderableWall.Wall;
-        GameTextureInfo textureInfo = wall.MiddleTexture!;
-        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
-        int wallFromX = renderableWall.XLeft;
-        int wallToX = renderableWall.XRight;
-
-        ushort* repeatedCount = CalculateTransparentWall(sectors, renderableWall);
-
-        _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCount, wallToX - wallFromX + 1);
-
-        RenderableSector sector = wall.Sector;
-
-        DrawSpriteShared(sector, renderableWall.Wall.Shade, wallFrame.Flipped, repeatedCount, wallFromX, wallToX, false, textureInfo);
-    }
-
-    private bool DrawPortalWall(
+    public bool DrawPortalWall(
         PlayerFrame player,
         ReadOnlySpan<RenderableSector> sectors,
         RenderablePortalWall renderableWall,
@@ -223,7 +211,7 @@ internal unsafe partial class PortalRenderer
         RenderableWall wall = renderableWall.Wall;
 
         Debug.Assert(wall.UpperTexture is not null);
-        DrawBasicSkyboxWall(player, renderableWall, wallStartClampedPtr, wallEndClampedPtr, wall.UpperTexture, usePrimaryTempBuckets);
+        _skybox.DrawBasicSkyboxWall(player, renderableWall, wallStartClampedPtr, wallEndClampedPtr, wall.UpperTexture, usePrimaryTempBuckets);
     }
 
     private void DrawLowerSkyboxPortalWall(
@@ -236,7 +224,7 @@ internal unsafe partial class PortalRenderer
         RenderableWall wall = renderableWall.Wall;
 
         Debug.Assert(wall.LowerTexture is not null);
-        DrawBasicSkyboxWall(player, renderableWall, wallStartClampedPtr, wallEndClampedPtr, wall.LowerTexture, usePrimaryTempBuckets);
+        _skybox.DrawBasicSkyboxWall(player, renderableWall, wallStartClampedPtr, wallEndClampedPtr, wall.LowerTexture, usePrimaryTempBuckets);
     }
 
     private void DrawUpperPortalWall(

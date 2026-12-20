@@ -1,0 +1,48 @@
+using RenderingEngine.Rendering.Memory;
+using RenderingEngine.Rendering.Textures;
+using SoftwareRendererModels.FixedState;
+using Tooling;
+
+namespace RenderingEngine.Rendering;
+
+/// <summary>
+/// AI Assisted: what every pass of one renderer draws into and reads from
+/// </summary>
+internal sealed unsafe class FrameResources
+{
+    public required int PixelWidth { get; init; }
+    public required int PixelHeight { get; init; }
+    public required void* Buffer { get; init; }
+    public required AlignedMemoryPool MemoryPool { get; init; }
+    public required DynamicAlignedMemoryPool SpriteCacheMemoryPool { get; init; }
+    public required RenderContext Context { get; init; }
+    public required TextureStore Textures { get; init; }
+    public required AssetStore Assets { get; init; }
+}
+
+/// <summary>
+/// AI Assisted: base of the passes. Holds the frame resources in fields, so that hot loops reach them directly.
+/// </summary>
+internal abstract unsafe class RenderPass
+{
+    protected readonly int PixelWidth;
+    protected readonly int PixelHeight;
+    protected readonly void* Buffer;
+    protected readonly AlignedMemoryPool MemoryPool;
+    protected readonly DynamicAlignedMemoryPool SpriteCacheMemoryPool;
+    protected readonly RenderContext Context;
+    protected readonly TextureStore Textures;
+    protected readonly AssetStore Assets;
+
+    protected RenderPass(FrameResources resources)
+    {
+        PixelWidth = resources.PixelWidth;
+        PixelHeight = resources.PixelHeight;
+        Buffer = resources.Buffer;
+        MemoryPool = resources.MemoryPool;
+        SpriteCacheMemoryPool = resources.SpriteCacheMemoryPool;
+        Context = resources.Context;
+        Textures = resources.Textures;
+        Assets = resources.Assets;
+    }
+}

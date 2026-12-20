@@ -88,14 +88,10 @@ public class WallComparerTests
         (float sin, float cos) = MathF.SinCos(2.8755283f);
         var sector = WallTestFactory.CreateSector();
 
-        WallHelper helper = WallTestFactory.CreateHelper(_context);
-
         SoftwareRendererModels.RenderState.RenderableWall Rotated(Vector2 a, Vector2 b)
         {
             var wall = WallTestFactory.CreateWall(sector, 0, a, b);
-            _context.WallFrames.For(wall).R1 = a;
-            _context.WallFrames.For(wall).R2 = b;
-            return helper.RotateWall(wall, sin, cos, playerX, playerY);
+            return WallTestFactory.Rotate(wall, _context.WallFrames, sin, cos, playerX, playerY);
         }
 
         var doorway = Rotated(new Vector2(-1868, 3476), new Vector2(-1868, 3588));

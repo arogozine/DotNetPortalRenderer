@@ -11,12 +11,12 @@ namespace Tests.RenderingEngine.Rendering.Sprites;
 public class FloorSpritePlaneTests
 {
     private readonly RenderContext _context = new();
-    private readonly SpriteHelper _helper;
+    private readonly SpriteProjection _projection;
     private int _nextIndex;
 
     public FloorSpritePlaneTests()
     {
-        _helper = new SpriteHelper(WallTestFactory.Width, WallTestFactory.Height, new AssetStore(), _context);
+        _projection = new SpriteProjection(WallTestFactory.Width, WallTestFactory.Height, new AssetStore());
     }
 
     private ref SpriteFrame F(RenderableSprite sprite) => ref _context.SpriteFrames.For(sprite);
@@ -58,7 +58,7 @@ public class FloorSpritePlaneTests
     {
         RenderableFloorSprite sprite = Square(0f, 10f, 2f);
 
-        _helper.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), -1f, 0f);
+        _projection.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), -1f, 0f);
 
         Assert.True(F(sprite).IntersectsView);
         Assert.InRange(O(sprite).PointCount, 3, FloorOutline.MaxPoints);
@@ -71,7 +71,7 @@ public class FloorSpritePlaneTests
     {
         RenderableFloorSprite sprite = Square(0f, 50f, 1000f);
 
-        _helper.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), -1f, 0f);
+        _projection.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), -1f, 0f);
 
         Assert.True(F(sprite).IntersectsView);
         Assert.Equal(0, F(sprite).XLeft);
@@ -83,7 +83,7 @@ public class FloorSpritePlaneTests
     {
         RenderableFloorSprite sprite = Square(0f, -10f, 2f);
 
-        _helper.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), -1f, 0f);
+        _projection.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), -1f, 0f);
 
         Assert.False(F(sprite).IntersectsView);
     }
@@ -93,7 +93,7 @@ public class FloorSpritePlaneTests
     {
         RenderableFloorSprite sprite = Square(100f, 10f, 2f);
 
-        _helper.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), -1f, 0f);
+        _projection.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), -1f, 0f);
 
         Assert.False(F(sprite).IntersectsView);
     }
@@ -103,7 +103,7 @@ public class FloorSpritePlaneTests
     {
         RenderableFloorSprite sprite = Square(0f, 10f, 2f);
 
-        _helper.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), 0f, 0f);
+        _projection.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), 0f, 0f);
 
         Assert.False(F(sprite).IntersectsView);
     }
@@ -112,9 +112,9 @@ public class FloorSpritePlaneTests
     public void CalculateFloorPlane_StaleVisibilityFromPreviousFrame_IsReset()
     {
         RenderableFloorSprite sprite = Square(0f, 10f, 2f);
-        _helper.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), -1f, 0f);
+        _projection.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), -1f, 0f);
 
-        _helper.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), 0f, 0f);
+        _projection.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), 0f, 0f);
 
         Assert.False(F(sprite).IntersectsView);
         Assert.Equal(0, O(sprite).PointCount);
@@ -129,7 +129,7 @@ public class FloorSpritePlaneTests
     {
         RenderableFloorSprite sprite = Square(0f, 10f, 2f, oneSided: true, fromBelow: fromBelow);
 
-        _helper.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), yFloor, 0f);
+        _projection.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), yFloor, 0f);
 
         Assert.Equal(expected, F(sprite).IntersectsView);
     }
@@ -141,7 +141,7 @@ public class FloorSpritePlaneTests
     {
         RenderableFloorSprite sprite = Square(0f, 10f, 2f);
 
-        _helper.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), yFloor, 0f);
+        _projection.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), yFloor, 0f);
 
         Assert.True(F(sprite).IntersectsView);
     }

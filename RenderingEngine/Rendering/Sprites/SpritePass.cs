@@ -1,4 +1,3 @@
-﻿using Tooling;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
@@ -6,11 +5,31 @@ using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Pixels;
 using RenderingEngine.Rendering.Walls;
 
-namespace RenderingEngine.Rendering;
+namespace RenderingEngine.Rendering.Sprites;
 
-internal partial class PortalRenderer
+// AI Assisted: sprites and transparent walls, drawn back to front
+internal sealed unsafe class SpritePass : RenderPass
 {
-    protected readonly DynamicAlignedMemoryPool SpriteCacheMemoryPool;
+    private Vector<float> _pxV;
+    private Vector<float> _pyV;
+    private Vector<float> _pSinV;
+    private Vector<float> _pCosV;
+    private readonly GameRules _rules;
+
+    public SpritePass(FrameResources resources, GameRules rules) : base(resources)
+    {
+        _rules = rules;
+    }
+
+    public void BeginFrame(PlayerFrame player)
+    {
+        _pxV = Vector.Create(player.X);
+        _pyV = Vector.Create(player.Y);
+        _pSinV = Vector.Create(player.Sin);
+        _pCosV = Vector.Create(player.Cos);
+
+        FillDepthZero();
+    }
 
     private void FillDepthZero()
     {
@@ -23,7 +42,7 @@ internal partial class PortalRenderer
         renderStatus.Fill(RenderColumnStatus.NewRender);
     }
 
-    private void CacheDepthAndStartEndBoundsForSpriteRendering(int depth)
+    public void CacheDepthAndStartEndBoundsForSpriteRendering(int depth)
     {
         int offset = depth * PixelWidth;
 
@@ -110,7 +129,26 @@ internal partial class PortalRenderer
         }
     }
 
-    private void DrawSprite(
+    public void DrawTransparentWall(
+        ReadOnlySpan<RenderableSector> sectors,
+        RenderWindowWallSnapshot renderableWall)
+    {
+        RenderableWall wall = renderableWall.Wall;
+        GameTextureInfo textureInfo = wall.MiddleTexture!;
+        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
+        int wallFromX = renderableWall.XLeft;
+        int wallToX = renderableWall.XRight;
+
+        ushort* repeatedCount = _rules.CalculateTransparentWall(sectors, renderableWall);
+
+        _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCount, wallToX - wallFromX + 1);
+
+        RenderableSector sector = wall.Sector;
+
+        DrawSpriteShared(sector, renderableWall.Wall.Shade, wallFrame.Flipped, repeatedCount, wallFromX, wallToX, false, textureInfo);
+    }
+
+    public void DrawSprite(
         PlayerFrame player,
         ReadOnlySpan<RenderableSector> sectors,
         RenderableSprite sprite,
@@ -293,7 +331,7 @@ internal partial class PortalRenderer
 
             (float textureXLocation, float fromToYdist) = WallProjection.CalculateDistance(frame.R1, cameraRay, t1, d2y, d2x);
 
-            if ((int)distance[x] < (int)fromToYdist)
+            if (distance[x] < fromToYdist)
             {
                 repeatedCountPtr[x - spriteFromX] = 0;
                 continue;
@@ -474,7 +512,7 @@ internal partial class PortalRenderer
 
         int textureWidth = texture.Width;
 
-        ref uint floorTexturePtr = ref Textures.GetBinaryRef<uint>(texture.Texture, texture.Palette, sprite.Shade ?? sector.FloorShade,
+        ref uint floorTextureRef = ref Textures.GetBinaryRef<uint>(texture.Texture, texture.Palette, sprite.Shade ?? sector.FloorShade,
             TextureTransform.Normal | TextureTransform.FlippedX);
         uint* screenPtr = (uint*)Buffer;
 
@@ -547,7 +585,7 @@ internal partial class PortalRenderer
 
         _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCountPtr, length);
 
-        fixed (uint* texturePtr = &floorTexturePtr)
+        fixed (uint* texturePtr = &floorTextureRef)
         {
             float* incrCachePtr = MemoryPool.GetBucketPtr<float>(MemoryPoolBucket.CameraHeightToMapYPos);
 

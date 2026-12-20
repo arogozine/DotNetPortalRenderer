@@ -4,7 +4,6 @@ using System.Numerics;
 using RenderingEngine.Loading.Common;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Sprites;
-using Tests.RenderingEngine.Rendering.Walls;
 
 namespace Tests.RenderingEngine.Rendering.Sprites;
 
@@ -73,8 +72,8 @@ public class SpriteAngleSelectionTests
 
     private void Rotate(RenderableSprite sprite, PlayerFrame player)
     {
-        var helper = new SpriteHelper(WallTestFactory.Width, WallTestFactory.Height, new AssetStore(), _context);
-        _ = helper.RotateSprites([sprite], player);
+        var transform = new SpriteTransform(_context);
+        _ = transform.RotateSprites([sprite], player);
     }
 
     // the player stands 10 units from the sprite, at the given counter-clockwise angle from the +X axis
@@ -91,7 +90,7 @@ public class SpriteAngleSelectionTests
         TextureAngle[] views = FiveViewSprite(tiles);
 
         // 6.2 rad is 0.08 rad from the front but 0.7 rad from the 315 degree view
-        TextureAngle selected = SpriteHelper.SelectView(views, 6.2f);
+        TextureAngle selected = SpriteViewSelector.SelectView(views, 6.2f);
 
         Assert.Same(tiles[0], selected.Texture);
         Assert.False(selected.Flipped);
@@ -102,7 +101,7 @@ public class SpriteAngleSelectionTests
     {
         GameTexture[] tiles = Tiles(5);
 
-        TextureAngle selected = SpriteHelper.SelectView(FiveViewSprite(tiles), 0.05f);
+        TextureAngle selected = SpriteViewSelector.SelectView(FiveViewSprite(tiles), 0.05f);
 
         Assert.Same(tiles[0], selected.Texture);
     }
@@ -113,7 +112,7 @@ public class SpriteAngleSelectionTests
         GameTexture[] tiles = Tiles(5);
 
         // 330 degrees is 15 degrees from the 315 degree view (a mirrored side view) and 30 degrees from the front
-        TextureAngle selected = SpriteHelper.SelectView(FiveViewSprite(tiles), 330f * MathF.PI / 180f);
+        TextureAngle selected = SpriteViewSelector.SelectView(FiveViewSprite(tiles), 330f * MathF.PI / 180f);
 
         Assert.Same(tiles[1], selected.Texture);
         Assert.True(selected.Flipped);
@@ -132,7 +131,7 @@ public class SpriteAngleSelectionTests
     {
         GameTexture[] tiles = Tiles(5);
 
-        TextureAngle selected = SpriteHelper.SelectView(FiveViewSprite(tiles), degrees * MathF.PI / 180f);
+        TextureAngle selected = SpriteViewSelector.SelectView(FiveViewSprite(tiles), degrees * MathF.PI / 180f);
 
         Assert.Same(tiles[expectedTile], selected.Texture);
     }
@@ -148,7 +147,7 @@ public class SpriteAngleSelectionTests
     [InlineData(4, 0f, 100f, 0)]
     public void SelectFrame_AnimationClock_CyclesThroughFrames(int frameCount, float frameSeconds, float seconds, int expected)
     {
-        Assert.Equal(expected, SpriteHelper.SelectFrame(frameCount, frameSeconds, seconds));
+        Assert.Equal(expected, SpriteViewSelector.SelectFrame(frameCount, frameSeconds, seconds));
     }
 
     [Fact]

@@ -1,7 +1,7 @@
 ﻿using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.GameState;
 using SoftwareRendererModels.RenderState;
-using RenderingEngine.Rendering.Sprites;
+using RenderingEngine.Simulation;
 
 namespace RenderingEngine.Loading;
 
@@ -19,10 +19,20 @@ internal static class GameRenderStateLoader
         // but this engine does need that information to function
         if (fixedGameState.ResourceType == GameResourceType.Doom)
         {
-            SpriteHelper.AssignSectors(sprites, sectors);
+            AssignSectors(sprites, sectors);
         }
 
         return new(sectors, sprites);
+    }
+
+    // AI Assisted: sprites outside every sector get -1
+    private static void AssignSectors(scoped ReadOnlySpan<RenderableSprite> sprites, scoped ReadOnlySpan<RenderableSector> sectors)
+    {
+        for (int j = 0; j < sprites.Length; j++)
+        {
+            RenderableSprite sprite = sprites[j];
+            sprite.SectorId = SectorLocator.FindInnermost(sectors, sprite.Location) ?? -1;
+        }
     }
 
     internal static PlayerState GeneratePlayerLocation(FixedGameState fixedGameState)

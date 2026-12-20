@@ -1,13 +1,21 @@
-﻿using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Runtime.Intrinsics.X86;
 using RenderingEngine.Rendering.Memory;
 
-namespace RenderingEngine.Rendering;
+namespace RenderingEngine.Rendering.Skybox;
 
-internal unsafe partial class PortalRenderer
+// AI Assisted: skies of ceilings, floors and walls
+internal sealed unsafe class SkyboxPass : RenderPass
 {
-    private void RenderSkyboxVector(
+    private readonly GameRules _rules;
+
+    public SkyboxPass(FrameResources resources, GameRules rules) : base(resources)
+    {
+        _rules = rules;
+    }
+
+    public void RenderSkyboxVector(
         PlayerFrame player,
         RenderableSector sector,
         int sectorFromX, int sectorToX,
@@ -26,7 +34,7 @@ internal unsafe partial class PortalRenderer
 
         fixed (uint* texturePtr = &ceilingTexturePtr)
         {
-            RenderSkyboxShared(player, RenderColumnStatus.Calculated | RenderColumnStatus.CanRenderCeiling,
+            _rules.RenderSkyboxShared(player, RenderColumnStatus.Calculated | RenderColumnStatus.CanRenderCeiling,
                 screenPtr, texturePtr, sectorFromX, sectorToX,
                 ceilingStartPtr, wallStartPtr,
                 ceilingStartPtr, floorEndPtr,
@@ -35,21 +43,7 @@ internal unsafe partial class PortalRenderer
         }
     }
 
-    // AI Assisted: repeatedCountBucket lets floor rendering use Temp4 instead of Temp2 so it
-    // can run concurrently with ceiling rendering without racing on the same buffer
-    protected abstract void RenderSkyboxShared(PlayerFrame player,
-        RenderColumnStatus renderColumnStatus,
-        uint* screenPtr,
-        uint* texturePtr,
-        int sectorFromX, int sectorToX,
-        int* fromYPtr, int* toYPtr,
-        int* ceilingStartPtr, int* floorEndPtr,
-        int width,
-        int textureWidth,
-        int textureHeight,
-        MemoryPoolBucket repeatedCountBucket);
-
-    private void RenderSkyboxFloorVector(
+    public void RenderSkyboxFloorVector(
         PlayerFrame player,
         RenderableSector sector,
         int sectorFromX, int sectorToX,
@@ -70,7 +64,7 @@ internal unsafe partial class PortalRenderer
         {
             Sse.Prefetch2(texturePtr);
 
-            RenderSkyboxShared(player, RenderColumnStatus.Calculated | RenderColumnStatus.CanRenderFloor,
+            _rules.RenderSkyboxShared(player, RenderColumnStatus.Calculated | RenderColumnStatus.CanRenderFloor,
                 screenPtr, texturePtr, sectorFromX, sectorToX,
                 wallEndPtr, floorEndPtr,
                 ceilingStartPtr, floorEndPtr,
@@ -79,7 +73,7 @@ internal unsafe partial class PortalRenderer
         }
     }
 
-    private bool DrawBasicSkyboxWall(
+    public bool DrawBasicSkyboxWall(
         PlayerFrame player,
         RenderablePortalWall renderableWall,
         bool usePrimaryTempBuckets)
@@ -100,7 +94,7 @@ internal unsafe partial class PortalRenderer
         return true;
     }
 
-    private void DrawBasicSkyboxWall(
+    public void DrawBasicSkyboxWall(
         PlayerFrame player,
         RenderablePortalWall renderableWall,
         int* wallStartPtr, int* wallEndPtr,
@@ -119,7 +113,7 @@ internal unsafe partial class PortalRenderer
 
         fixed (uint* texturePtr = &wallTextureUintPtr)
         {
-            RenderSkyboxShared(player, RenderColumnStatus.Calculated | RenderColumnStatus.CanRenderWall,
+            _rules.RenderSkyboxShared(player, RenderColumnStatus.Calculated | RenderColumnStatus.CanRenderWall,
                 screenPtr, texturePtr, wallFromX, wallToX,
                 wallStartPtr, wallEndPtr,
                 ceilingStartPtr, floorEndPtr,

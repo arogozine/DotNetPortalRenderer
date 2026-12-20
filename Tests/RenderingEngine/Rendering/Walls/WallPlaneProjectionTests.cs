@@ -6,11 +6,13 @@ using RenderingEngine.Rendering.Walls;
 namespace Tests.RenderingEngine.Rendering.Walls;
 
 // AI Assisted
-public class WallPlaneTests
+public class WallPlaneProjectionTests
 {
     private const int Width = WallTestFactory.Width;
 
     private readonly RenderContext _context = new();
+
+    private WallPlaneProjection Projection() => new(WallTestFactory.Width, WallTestFactory.Height, _context);
 
     private ref WallFrame F(RenderableWall wall) => ref _context.WallFrames.For(wall);
 
@@ -32,11 +34,11 @@ public class WallPlaneTests
 
     private void CalculatePlanes(RenderableWall[] walls)
     {
-        WallHelper helper = WallTestFactory.CreateHelper(_context);
+        WallPlaneProjection projection = Projection();
 
         foreach (RenderableWall wall in walls)
         {
-            helper.CalculateWallPlane(wall, ref F(wall), 0f, 0f);
+            projection.CalculateWallPlane(wall, ref F(wall), 0f, 0f);
         }
     }
 
@@ -154,5 +156,20 @@ public class WallPlaneTests
             Assert.InRange(point.X / point.Y, ray - 1e-4f, ray + 1e-4f);
             Assert.InRange(cross, -1e-2f, 1e-2f);
         }
+    }
+
+    [Theory]
+    [InlineData(0f, 100, 300)]
+    [InlineData(0.25f, 200, 400)]
+    public void CalculateWallPlane_FlatSector_ProjectsCeilingAndFloorRows(float yaw, int ceiling, int floor)
+    {
+        RenderableWall wall = Rotate(WallTestFactory.CreateWall(WallTestFactory.CreateSector(), 0, new Vector2(-64, 256), new Vector2(64, 256)));
+        ref WallFrame frame = ref F(wall);
+
+        // eye halfway between the floor at 0 and the ceiling at 128
+        Projection().CalculateWallPlane(wall, ref frame, 64f, yaw);
+
+        Assert.Equal((ceiling, floor), (frame.YLeftCeil, frame.YLeftFloor));
+        Assert.Equal((ceiling, floor), (frame.YRightCeil, frame.YRightFloor));
     }
 }

@@ -1,4 +1,4 @@
-﻿using Tooling;
+using Tooling;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
@@ -6,10 +6,18 @@ using System.Runtime.Intrinsics;
 using RenderingEngine.Geometry;
 using RenderingEngine.Rendering.Memory;
 
-namespace RenderingEngine.Rendering;
+namespace RenderingEngine.Rendering.Flats;
 
-internal partial class PortalRenderer
+// AI Assisted: floors and ceilings
+internal sealed unsafe class FlatPass : RenderPass
 {
+    private readonly GameRules _rules;
+
+    public FlatPass(FrameResources resources, GameRules rules) : base(resources)
+    {
+        _rules = rules;
+    }
+
     #region Shared Precalculated Vectors
 
     private Vector<float> _pxV;
@@ -19,7 +27,7 @@ internal partial class PortalRenderer
     private Vector<float> _pCosV;
 
     [SkipLocalsInit]
-    private void InitializeSharedVectors(PlayerFrame player)
+    public void BeginFrame(PlayerFrame player)
     {
         float px = player.X;
         float py = player.Y;
@@ -37,9 +45,6 @@ internal partial class PortalRenderer
 
     #endregion
 
-    protected abstract (float xOffset, float yOffset, XyOpts Opts) DetermineOffsets(
-        GameTextureInfo textureInfo);
-
     // AI Assisted: wall aligned slopes measure texels along the slope, perpendicular to the first wall
     private static float SlopeTextureStretch(bool rotated, bool sloped, float? slope)
     {
@@ -47,7 +52,7 @@ internal partial class PortalRenderer
     }
 
     [SkipLocalsInit]
-    private unsafe void RenderCeilingVector(
+    public void RenderCeilingVector(
         PlayerFrame player,
         RenderableSector sector,
         int sectorFromX, int sectorToX,
@@ -73,7 +78,7 @@ internal partial class PortalRenderer
         int textureHeightMask = ceilingTexture.Height - 1;
         int textureWidthMask = ceilingTexture.Width - 1;
 
-        (float xOffset, float yOffset, XyOpts xyOpts) = DetermineOffsets(ceilingTexture);
+        (float xOffset, float yOffset, XyOpts xyOpts) = _rules.DetermineOffsets(ceilingTexture);
 
         Unsafe.SkipInit(out Vector<float> rSinV);
         Unsafe.SkipInit(out Vector<float> rCosV);
@@ -115,7 +120,7 @@ internal partial class PortalRenderer
             (textureHeightMask, textureWidthMask) = (textureWidthMask, textureHeightMask);
         }
 
-        ref uint ceilingTexturePtr = ref Textures.GetBinaryRef<uint>(ceilingTexture.Texture, sector.CeilingTexture.Palette, sector.CeilingShade, transform);
+        ref uint ceilingTextureRef = ref Textures.GetBinaryRef<uint>(ceilingTexture.Texture, sector.CeilingTexture.Palette, sector.CeilingShade, transform);
         uint* screenPtr = (uint*)Buffer;
 
         Span<ushort> repeatedCount = MemoryPool.GetBucket<ushort>(temp1 ? MemoryPoolBucket.Temp2 : MemoryPoolBucket.Temp4)[sectorFromX..(sectorToX + 1)];
@@ -139,7 +144,7 @@ internal partial class PortalRenderer
 
         _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCount);
 
-        fixed (uint* texturePtr = &ceilingTexturePtr)
+        fixed (uint* texturePtr = &ceilingTextureRef)
         {
             RenderFloorOrCeilingColumn(repeatedCount, screenPtr, texturePtr, sectorFromX, sectorToX, wallStartClampedPtr, ceilingStart + sectorFromX, width,
                 yCeil, yOffset, xOffset, textureWidth,
@@ -149,7 +154,7 @@ internal partial class PortalRenderer
     }
 
     [SkipLocalsInit]
-    public unsafe void RenderFloorVector(
+    public void RenderFloorVector(
         PlayerFrame player,
         RenderableSector sector,
         int sectorFromX, int sectorToX,
@@ -177,7 +182,7 @@ internal partial class PortalRenderer
 
         (float x1, float y1) = sector.Definition.FlatAlignPoint ?? sector.Walls[0].PointA; // AI Assisted: mirrored copies align to the real sector's point
 
-        (float xOffset, float yOffset, XyOpts xyOpts) = DetermineOffsets(floorTexture);
+        (float xOffset, float yOffset, XyOpts xyOpts) = _rules.DetermineOffsets(floorTexture);
 
         var transform = TextureTransform.Normal;
 
@@ -202,7 +207,7 @@ internal partial class PortalRenderer
             (textureHeightMask, textureWidthMask) = (textureWidthMask, textureHeightMask);
         }
 
-        ref uint floorTexturePtr = ref Textures.GetBinaryRef<uint>(floorTexture.Texture, sector.FloorTexture.Palette, sector.FloorShade, transform);
+        ref uint floorTextureRef = ref Textures.GetBinaryRef<uint>(floorTexture.Texture, sector.FloorTexture.Palette, sector.FloorShade, transform);
         uint* screenPtr = (uint*)Buffer;
 
         Unsafe.SkipInit(out Vector<float> rSinV);
@@ -241,7 +246,7 @@ internal partial class PortalRenderer
 
         _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCount);
 
-        fixed (uint* texturePtr = &floorTexturePtr)
+        fixed (uint* texturePtr = &floorTextureRef)
         {
             RenderFloorOrCeilingColumn(repeatedCount, screenPtr, texturePtr, sectorFromX, sectorToX, floorEnd + sectorFromX, wallEndClampedPtr, width,
                 yfloor, yOffset, xOffset, textureWidth,

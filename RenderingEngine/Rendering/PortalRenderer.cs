@@ -1,6 +1,8 @@
-﻿using Tooling;
+using Tooling;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
+using RenderingEngine.Rendering.Flats;
+using RenderingEngine.Rendering.Skybox;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Mirrors;
 using RenderingEngine.Rendering.Sprites;
@@ -10,10 +12,10 @@ using RenderingEngine.Rendering.Walls;
 
 namespace RenderingEngine.Rendering;
 
-internal unsafe abstract partial class PortalRenderer : IFrameRenderer
+internal unsafe abstract class PortalRenderer : IFrameRenderer
 {
-    protected readonly int PixelWidth;
-    protected readonly int PixelHeight;
+    private readonly int PixelWidth;
+    private readonly int PixelHeight;
     public required RenderableSprite[] Sprites { get; init; }
     public required RenderableSector[] Sectors
     {
@@ -31,6 +33,14 @@ internal unsafe abstract partial class PortalRenderer : IFrameRenderer
     private readonly SpriteHelper _spriteHelper;
     private readonly WallPass _walls;
 
+    // AI Assisted: the drawing passes
+    private readonly FlatPass _flats;
+    private readonly SkyboxPass _skybox;
+    private readonly WallDrawPass _wallDraw;
+    private readonly RenderWindowPass _window;
+    private readonly SpritePass _spritePass;
+    private readonly DynamicAlignedMemoryPool _spriteCachePool;
+
     // AI Assisted: single frame counter shared by both WallHelper instances so per-wall memoization
     // (RenderableWall.CacheFrame) stays meaningful regardless of which thread touched a wall last.
     private int _frame = -1;
@@ -43,21 +53,18 @@ internal unsafe abstract partial class PortalRenderer : IFrameRenderer
     // Doesn't change per frame
     private PlayerFrame? _playerStateSnapshot;
 
-    protected readonly AlignedMemoryPool MemoryPool;
-
-    protected readonly AssetStore Assets;
+    private readonly AlignedMemoryPool MemoryPool;
 
     // AI Assisted
-    protected readonly RenderContext Context = new();
+    private readonly RenderContext Context = new();
 
     // AI Assisted
-    protected readonly TextureStore Textures = new();
+    private readonly TextureStore Textures = new();
 
-    protected PortalRenderer(int width, int height, AssetStore assets)
+    protected PortalRenderer(int width, int height, AssetStore assets, Func<FrameResources, GameRules> createRules)
     {
         PixelWidth = width;
         PixelHeight = height;
-        Assets = assets;
         _spriteHelper = new SpriteHelper(width, height, assets, Context);
         _wallHelper = (new WallHelper(width, height, Context), new WallHelper(width, height, Context));
 
@@ -69,7 +76,24 @@ internal unsafe abstract partial class PortalRenderer : IFrameRenderer
         Buffer = MemoryPool.GetBucketPtr(MemoryPoolBucket.Buffer);
         _walls = new WallPass(width, MemoryPool, Context);
 
-        SpriteCacheMemoryPool = DynamicAlignedMemoryPool.GeneratePool(width, (int)SpriteCachePoolBucket.RenderStatus + 1);
+        FrameResources resources = new()
+        {
+            PixelWidth = width,
+            PixelHeight = height,
+            Buffer = Buffer,
+            MemoryPool = MemoryPool,
+            SpriteCacheMemoryPool = DynamicAlignedMemoryPool.GeneratePool(width, (int)SpriteCachePoolBucket.RenderStatus + 1),
+            Context = Context,
+            Textures = Textures,
+            Assets = assets
+        };
+        GameRules rules = createRules(resources);
+        _window = new RenderWindowPass(resources);
+        _flats = new FlatPass(resources, rules);
+        _skybox = new SkyboxPass(resources, rules);
+        _wallDraw = new WallDrawPass(resources, _walls, _skybox);
+        _spritePass = new SpritePass(resources, rules);
+        _spriteCachePool = resources.SpriteCacheMemoryPool;
 
         GenerateAngleCache();
         GenerateCache();
@@ -149,9 +173,9 @@ internal unsafe abstract partial class PortalRenderer : IFrameRenderer
 
     private void DrawSectors(PlayerFrame player)
     {
-        FillDepthZero();
+        _spritePass.BeginFrame(player);
 
-        InitializeSharedVectors(player);
+        _flats.BeginFrame(player);
 
         _frame++;
         _mirrors.BeginFrame();
@@ -172,7 +196,7 @@ internal unsafe abstract partial class PortalRenderer : IFrameRenderer
             List<RenderablePortalWall> neighborsForDepth = DrawScreenStep(player);
 
             // 2. Cache Distance and Window for Sprite Rendering
-            CacheDepthAndStartEndBoundsForSpriteRendering(renderDepth);
+            _spritePass.CacheDepthAndStartEndBoundsForSpriteRendering(renderDepth);
 
             // 3. We render sprites after all the walls were rendered
             var spriteSnapShot = Context.RenderWindowSpriteSnapshot.GetOrCreate(renderDepth);
@@ -291,7 +315,7 @@ internal unsafe abstract partial class PortalRenderer : IFrameRenderer
 
         // 2. Determine where ceiling, floor, and walls start and end
         (RenderColumnStatus sectorStatus, int sectorFromX, int sectorToX) =
-            CalculateRenderWindow(sectorInfo, sectors, sector, state.RenderableWalls, walls);
+            _window.CalculateSectorWindow(sectorInfo, sectors, sector, state.RenderableWalls, walls);
 
         // 3. Nothing to render, bail early
         if (sectorStatus == default || state.RenderableWalls.Count == 0)
@@ -395,7 +419,7 @@ internal unsafe abstract partial class PortalRenderer : IFrameRenderer
     {
         ReadOnlySpan<RenderableSector> sectors = _mirrors.Table;
 
-        Span<float> depthBuffer = SpriteCacheMemoryPool.GetBucket<float>(SpriteCachePoolBucket.Distance);
+        Span<float> depthBuffer = _spriteCachePool.GetBucket<float>(SpriteCachePoolBucket.Distance);
         Span<RenderableSprite> playerVisibleSprites = _spriteHelper.GetSpritesForPlayer(player, Sprites, Sectors);
 
         // AI Assisted: sprites of the sectors that were copied for mirrored views are copied and mirrored the same way
@@ -416,7 +440,7 @@ internal unsafe abstract partial class PortalRenderer : IFrameRenderer
 
             if (renderableWall is RenderWindowWallSnapshot transparentWall)
             {
-                DrawTransparentWall(sectors, transparentWall);
+                _spritePass.DrawTransparentWall(sectors, transparentWall);
             }
             else if (renderableWall is RenderWindowSpriteSnapshot sectorSprites)
             {
@@ -430,7 +454,7 @@ internal unsafe abstract partial class PortalRenderer : IFrameRenderer
 
                 foreach (RenderableSprite s in sprites)
                 {
-                    DrawSprite(player, sectors, s, sectorSprites);
+                    _spritePass.DrawSprite(player, sectors, s, sectorSprites);
                 }
 
                 for (int v = 0; v < viewCount; v++)
@@ -440,59 +464,13 @@ internal unsafe abstract partial class PortalRenderer : IFrameRenderer
 
                     foreach (RenderableSprite s in sprites)
                     {
-                        DrawSprite(player, sectors, s, sectorSprites);
+                        _spritePass.DrawSprite(player, sectors, s, sectorSprites);
                     }
                 }
             }
         }
     }
     
-    private (RenderColumnStatus Status, int SectorFromX, int SectorToX) CalculateRenderWindow(
-        NeighborsToRender sectorInfo,
-        ReadOnlySpan<RenderableSector> sectors,
-        RenderableSector sector,
-        List<RenderablePortalWall> renderableWalls,
-        Span<RenderableWall> walls)
-    {
-        renderableWalls.Clear();
-
-        if (sector.Floor == sector.Ceiling)
-        {
-            return default;
-        }
-
-        RenderColumnStatus sectorStatus = default;
-
-        int sectorFromX, sectorToX;
-
-        if (sectorInfo.RenderableWall is { } renderableWall)
-        {
-            sectorFromX = renderableWall.XLeft;
-            sectorToX = Math.Min(renderableWall.XRight, PixelWidth - 1);
-
-            if (sectorFromX > sectorToX)
-            {
-                return default;
-            }
-        }
-        else
-        {
-            // first sector
-            (sectorFromX, sectorToX) = (0, PixelWidth - 1);
-        }
-
-        for (int s = 0; s < walls.Length; s++)
-        {
-            RenderableWall wall = walls[s];
-
-            RenderColumnStatus status = CalculateRenderWindow(wall, sector, sectors, sectorFromX, sectorToX, renderableWalls);
-            sectorStatus |= status;
-        }
-
-        return (sectorStatus & RenderColumnStatus.NewRender, sectorFromX, sectorToX);
-
-    }
-
     private Span<RenderablePortalWall> RenderSector(
         PlayerFrame player,
         RenderableSector sector,
@@ -507,11 +485,11 @@ internal unsafe abstract partial class PortalRenderer : IFrameRenderer
         {
             if (sector.FloorTexture.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox))
             {
-                RenderSkyboxFloorVector(player, sector, sectorFromX, sectorToX, usePrimaryTempBuckets);
+                _skybox.RenderSkyboxFloorVector(player, sector, sectorFromX, sectorToX, usePrimaryTempBuckets);
             }
             else
             {
-                RenderFloorVector(player, sector, sectorFromX, sectorToX, usePrimaryTempBuckets);
+                _flats.RenderFloorVector(player, sector, sectorFromX, sectorToX, usePrimaryTempBuckets);
             }
         }
 
@@ -519,11 +497,11 @@ internal unsafe abstract partial class PortalRenderer : IFrameRenderer
         {
             if (sector.CeilingTexture.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox))
             {
-                RenderSkyboxVector(player, sector, sectorFromX, sectorToX, usePrimaryTempBuckets);
+                _skybox.RenderSkyboxVector(player, sector, sectorFromX, sectorToX, usePrimaryTempBuckets);
             }
             else
             {
-                RenderCeilingVector(player, sector, sectorFromX, sectorToX, usePrimaryTempBuckets);
+                _flats.RenderCeilingVector(player, sector, sectorFromX, sectorToX, usePrimaryTempBuckets);
             }
         }
 
@@ -546,8 +524,8 @@ internal unsafe abstract partial class PortalRenderer : IFrameRenderer
                 RenderableWall wall = renderableWall.Wall;
 
                 bool wallDrawn = wall.IsPortal ?
-                    DrawPortalWall(player, sectors, renderableWall, usePrimaryTempBuckets) :
-                    DrawBasicWall(player, renderableWall, usePrimaryTempBuckets);
+                    _wallDraw.DrawPortalWall(player, sectors, renderableWall, usePrimaryTempBuckets) :
+                    _wallDraw.DrawBasicWall(player, renderableWall, usePrimaryTempBuckets);
 
                 if (wallDrawn && wall.IsPortal)
                 {
@@ -577,206 +555,6 @@ internal unsafe abstract partial class PortalRenderer : IFrameRenderer
         {
             ProcessSectorEntry(queueB[s], _playerStateSnapshot!, sectors, _threadStateB);
         }
-    }
-
-    private RenderColumnStatus CalculateRenderWindow(
-        RenderableWall wall,
-        RenderableSector sector,
-        ReadOnlySpan<RenderableSector> sectors,
-        int sectorFromX, int sectorToX,
-        List<RenderablePortalWall> renderableWalls)
-    {
-        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
-        int wallXLeft = wallFrame.XLeft;
-        Debug.Assert(wall is not null);
-
-        Span<RenderColumnStatus> renderStatus = MemoryPool.GetBucket<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
-
-        (bool canRender, int wallFromX, int wallToX) = SetWallToCalculate(renderStatus, sectorFromX, sectorToX, wall);
-        
-        if (!canRender)
-        {
-            // don't render this wall, as it's not within the window or is fully obscured by other walls
-            return default;
-        }
-        
-        Span<int> wallStartClamped = MemoryPool.GetBucket<int>(MemoryPoolBucket.WallStartClamped);
-        Span<int> wallEndClamped = MemoryPool.GetBucket<int>(MemoryPoolBucket.WallEndClamped);
-
-        Span<int> portalFrom = MemoryPool.GetBucket<int>(MemoryPoolBucket.PortalFrom);
-        Span<int> portalTo = MemoryPool.GetBucket<int>(MemoryPoolBucket.PortalTo);
-        Span<int> portalFromClamped = MemoryPool.GetBucket<int>(MemoryPoolBucket.PortalFromClamped);
-        Span<int> portalToClamped = MemoryPool.GetBucket<int>(MemoryPoolBucket.PortalToClamped);
-
-
-        Span<int> ceilingStart = MemoryPool.GetBucket<int>(MemoryPoolBucket.CeilingStart);
-        Span<int> floorEnd = MemoryPool.GetBucket<int>(MemoryPoolBucket.FloorEnd);
-        
-        int offset = wallFromX > wallFrame.XLeft ? wallFromX - wallFrame.XLeft : 0;
-
-        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo2(sectors, wall, in wallFrame, offset);
-        float wallStartY = yPlaneInfo.WallStartY;
-        float ceilDistIncr = yPlaneInfo.CeilDistIncr;
-        float wallEndY = yPlaneInfo.WallEndY;
-        float floorDistIncr = yPlaneInfo.FloorDistIncr;
-        float wallStartYClamped = yPlaneInfo.WallStartYSloped;
-        float ceilDistIncrSloped = yPlaneInfo.CeilDistIncrSloped;
-        float wallEndYClamped = yPlaneInfo.WallEndYSloped;
-        float floorDistIncrSloped = yPlaneInfo.FloorDistIncrSloped;
-        float? portalStartY = yPlaneInfo.PortalStartY;
-        float? portalEndY = yPlaneInfo.PortalEndY;
-        float? portalStartIncr = yPlaneInfo.PortalStartIncr;
-        float? portalEndIncr = yPlaneInfo.PortalEndIncr;
-
-        Debug.Assert(wall.IsPortal ? wall.Neighbor != null : wall.Neighbor == null);
-
-        RenderableSector? neighborSector = wall.IsPortal ? sectors[wall.Neighbor!.Value] : null;
-        bool sloped = neighborSector is not null && (sector.Settings.Sloped || neighborSector.Settings.Sloped);
-
-        // minor performance hack
-        bool upperWallIsSkybox = sector.CeilingTexture.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox) &&
-            !wall.IsPortal && wall.MiddleTexture?.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox) == true; // AI Assisted
-
-        if (wallToX < wallFromX)
-        {
-            return default;
-        }
-
-        RenderColumnStatus wallStatus = default;
-        // AI Assisted: every run of unclaimed columns becomes its own fragment, however narrow,
-        // so a claimed column is always drawn
-        RenderColumnStatus status = default;
-        int runStart = -1;
-
-        for (int x = wallFromX; x <= wallToX; x++)
-        {
-            RenderColumnStatus columnStatus = renderStatus[x];
-
-            // we already have a different wall rendering in front of this one
-            if (columnStatus.IsCalculated || columnStatus.IsFinished)
-            {
-                if (runStart >= 0)
-                {
-                    AddFragment(runStart, x - 1);
-                    runStart = -1;
-                }
-
-                wallStartY += ceilDistIncr;
-                wallEndY += floorDistIncr;
-                wallStartYClamped += ceilDistIncrSloped;
-                wallEndYClamped += floorDistIncrSloped;
-
-                if (sloped)
-                {
-                    portalStartY += portalStartIncr;
-                    portalEndY += portalEndIncr;
-                }
-
-                continue;
-            }
-
-            if (runStart < 0)
-            {
-                runStart = x;
-            }
-
-            if (sloped || wall.IsPortal)
-            {
-                (float sectorHeight, float ceilOffset, float floorOffset) = WallPass.CalculatePortalOffsets(sectors, wall);
-
-                float pixelsPerHeight = (wallEndY - wallStartY) / sectorHeight;
-
-                float ceilPixelOffset = pixelsPerHeight * ceilOffset;
-                float floorPixelOffset = pixelsPerHeight * floorOffset;
-                float portalToY = wallEndY - floorPixelOffset;
-                float portalFromY = wallStartY - ceilPixelOffset;
-
-
-                portalFrom[x] = portalFromClamped[x] = float.ConvertToIntegerNative<int>(portalFromY);
-                portalTo[x] = portalToClamped[x] = float.ConvertToIntegerNative<int>(portalToY);
-
-                if (sloped)
-                {
-                    portalFromClamped[x] = float.ConvertToIntegerNative<int>(portalStartY!.Value);
-                    portalToClamped[x] = float.ConvertToIntegerNative<int>(portalEndY!.Value);
-                }
-
-            }
-
-            int wallStartYClampedInt = float.ConvertToIntegerNative<int>(wallStartYClamped);
-            int wallEndYClampedInt = float.ConvertToIntegerNative<int>(wallEndYClamped);
-
-            wallStartClamped[x] = upperWallIsSkybox ? wallEndYClampedInt : wallStartYClampedInt;
-            wallEndClamped[x] = wallEndYClampedInt;
-
-            status |= WallPass.RecalculateRenderWindow(x, true, renderStatus, ceilingStart, floorEnd, wallStartClamped, wallEndClamped);
-
-            wallStartY += ceilDistIncr;
-            wallEndY += floorDistIncr;
-            wallStartYClamped += ceilDistIncrSloped;
-            wallEndYClamped += floorDistIncrSloped;
-
-            if (sloped)
-            {
-                portalStartY += portalStartIncr;
-                portalEndY += portalEndIncr;
-            }
-        }
-
-        if (runStart >= 0)
-        {
-            AddFragment(runStart, wallToX);
-        }
-
-        return wallStatus;
-
-        void AddFragment(int fromX, int toX)
-        {
-            RenderablePortalWall rw = Context.RenderablePortalWallPool.GetOrCreate();
-            rw.Initialize(wall, fromX, toX, fromX - wallXLeft, status);
-            renderableWalls.Add(rw);
-
-            wallStatus |= status;
-            status = default;
-        }
-    }
-
-    private (bool CanRender, int WallFromX, int WallToX) SetWallToCalculate(
-        ReadOnlySpan<RenderColumnStatus> status,
-        int sectorFromX, int sectorToX,
-        RenderableWall wall)
-    {
-        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
-        // clamp to sector window
-        int wallFromX = Math.Max(sectorFromX, wallFrame.XLeft);
-        int wallToX = Math.Min(sectorToX, wallFrame.XRight);
-
-        int i, j;
-
-        for (i = wallFromX; i <= wallToX; i++)
-        {
-            RenderColumnStatus columnStatus = status[i];
-
-            if (!columnStatus.IsFinished && !columnStatus.IsCalculated)
-            {
-                break;
-            }
-        }
-
-        for (j = wallToX; j >= wallFromX; j--)
-        {
-            RenderColumnStatus columnStatus = status[j];
-
-            if (!columnStatus.IsFinished && !columnStatus.IsCalculated)
-            {
-                break;
-            }
-        }
-
-        (wallFromX, wallToX) = (i, j);
-
-        // wall has been rendered over for this sector
-        return (wallFromX <= wallToX, wallFromX, wallToX);
     }
 
     [MemberNotNull(nameof(_playerStateSnapshot))]
