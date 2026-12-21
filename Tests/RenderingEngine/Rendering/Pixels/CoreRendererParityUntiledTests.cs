@@ -120,6 +120,8 @@ public unsafe class CoreRendererParityUntiledTests : CoreRendererTestBase
                     fromClampedPtr, toClampedPtr,
                     textureXLocPtr, textureYLocPtr, textureYIncrPtr);
 
+            textureYLoc.Clear(); // the scalar path writes the advanced position back
+
             fixed (uint* screenPtr = screenUntiled)
                 CoreRendererForUntiledTextures<DrawSimplePixel>.RenderWall(
                     spriteFromX, spriteToX,

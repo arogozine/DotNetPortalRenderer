@@ -19,12 +19,12 @@ public unsafe class DynamicAlignedMemoryPool : IDisposable
 
     private DynamicAlignedMemoryPool(int bucketSize, int numberOfBuckets)
     {
-        // We use Vector<byte> which is the alignment check in Vector.Alignment (see source code)
+        // Alignment is the widest vector load used (see MemoryAlignment)
         // We then ensure that bucketSize lands on an aligned boundary
         // so that all buckets are aligned at start
 
         bucketSize *= sizeof(int);
-        int alignment = Vector<byte>.Count;
+        int alignment = MemoryAlignment.Bytes;
 
         _rem = (alignment - 1) & bucketSize;
         _rem = (alignment - 1) & (alignment - _rem);
@@ -47,16 +47,16 @@ public unsafe class DynamicAlignedMemoryPool : IDisposable
         // reallocating a freed bucket would allocate new memory that nothing frees
         ObjectDisposedException.ThrowIf(_disposed, this);
 
-        // We use Vector<byte> which is the alignment check in Vector.Alignment (see source code)
+        // Alignment is the widest vector load used (see MemoryAlignment)
         // We then ensure that bucketSize lands on an aligned boundary
         // so that all buckets are aligned at start
 
-        // We use Vector<byte> which is the alignment check in Vector.Alignment (see source code)
+        // Alignment is the widest vector load used (see MemoryAlignment)
         // We then ensure that bucketSize lands on an aligned boundary
         // so that all buckets are aligned at start
 
         bucketSize *= sizeof(int);
-        int alignment = Vector<byte>.Count;
+        int alignment = MemoryAlignment.Bytes;
 
         _rem = (alignment - 1) & bucketSize;
         _rem = (alignment - 1) & (alignment - _rem);

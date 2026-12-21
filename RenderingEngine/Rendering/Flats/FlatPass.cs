@@ -378,7 +378,7 @@ internal sealed unsafe class FlatPass : RenderPass
                 RenderColumnAngleTop(min_t, max_t, from, x, xMapPosMultiplierCacheV);
             }
 
-            for (int y = max_t, screenIndex = y * width + x; y <= min_b; y++, screenIndex += width)
+            for (int y = max_t, screenIndex = y * width + x; y < min_b; y++, screenIndex += width)
             {
                 uint* screenTexPtr = screenPtr + screenIndex;
 
@@ -432,7 +432,7 @@ internal sealed unsafe class FlatPass : RenderPass
                 Vector<int> textureIndexV = GetXyFromScreenSpace(incrementVector, xMapPosMultV);
 
                 Vector<int> yV = Vector.Create(y);
-                Vector<int> mask = Vector.LessThan(fromV, yV);
+                Vector<int> mask = Vector.LessThanOrEqual(fromV, yV);
                 Vector<int> gathered = Vector.Gather((int*)texturePtr, textureIndexV);
                 Vector.MaskStore((int*)screenTexPtr, mask, gathered);
 

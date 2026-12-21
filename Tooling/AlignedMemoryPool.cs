@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+﻿﻿using System.Numerics;
 
 namespace Tooling;
 
@@ -19,14 +19,14 @@ public unsafe class AlignedMemoryPool : IDisposable
 
     private AlignedMemoryPool(int bucketSize, int numberOfBuckets)
     {
-        // We use Vector<byte> which is the alignment check in Vector.Alignment (see source code)
+        // Alignment is the widest vector load used (see MemoryAlignment)
         // We then ensure that bucketSize lands on an aligned boundary
         // so that all buckets are aligned at start
 
         this._bucketSize = bucketSize;
 
         bucketSize *= sizeof(int);
-        int alignment = Vector<byte>.Count;
+        int alignment = MemoryAlignment.Bytes;
 
         _rem = (alignment - 1) & bucketSize;
         _rem = (alignment - 1) & (alignment - _rem);

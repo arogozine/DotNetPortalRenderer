@@ -608,7 +608,6 @@ public unsafe class CoreRendererForPowTexturesTests : CoreRendererTestBase
                 ceilingStartPtr, floorEndPtr,
                 width: ScreenWidth,
                 textureWidth: TextureWidth,
-                textureHeight: textureRows,
                 yTextureIncr: 1f);
         }
 
@@ -619,10 +618,10 @@ public unsafe class CoreRendererForPowTexturesTests : CoreRendererTestBase
                 bool expectedWrite;
                 if (y < minTop || y >= maxBottom)
                     expectedWrite = false;
-                else if (y >= maxTop && y <= minBottom)
+                else if (y >= maxTop && y < minBottom)
                     expectedWrite = true; // shared window: always written
                 else if (y < maxTop)
-                    expectedWrite = fromY[lane] < y; // top region
+                    expectedWrite = fromY[lane] <= y; // top region
                 else
                     expectedWrite = toY[lane] > y; // bottom region
 

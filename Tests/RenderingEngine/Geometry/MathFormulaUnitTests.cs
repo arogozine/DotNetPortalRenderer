@@ -132,11 +132,15 @@ public class MathFormulaUnitTests
     private static uint FastMod3(ulong c, uint n, uint d)
     {
         ulong lowbits = c * n;
-        return (uint)Bmi2.X64.MultiplyNoFlags(lowbits, d);
+        return Bmi2.X64.IsSupported
+            ? (uint)Bmi2.X64.MultiplyNoFlags(lowbits, d)
+            : (uint)Math.BigMul(lowbits, (ulong)d, out _);
     }
 
     private static uint FastModLowbits(ulong lowbits, uint d)
     {
-        return (uint)Bmi2.X64.MultiplyNoFlags(lowbits, d);
+        return Bmi2.X64.IsSupported
+            ? (uint)Bmi2.X64.MultiplyNoFlags(lowbits, d)
+            : (uint)Math.BigMul(lowbits, (ulong)d, out _);
     }
 }

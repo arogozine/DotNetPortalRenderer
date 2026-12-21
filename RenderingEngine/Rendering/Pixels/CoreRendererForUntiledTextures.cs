@@ -1,5 +1,4 @@
-﻿using SoftwareRendererModels.RenderState;
-using System.Numerics;
+﻿using System.Numerics;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 using Tooling;
@@ -14,217 +13,6 @@ namespace RenderingEngine.Rendering.Pixels;
 internal static unsafe class CoreRendererForUntiledTextures<T>
     where T : IDrawPixel
 {
-    public static void RenderSkybox(PlayerFrame player,
-        int repeatCount,
-        ushort* repeatedCount,
-        float* angleCachePtr,
-        uint* screenPtr,
-        uint* texturePtr,
-        int sectorFromX, int sectorToX,
-        int* fromYPtr, int* toYPtr,
-        int* ceilingStartPtr, int* floorEndPtr,
-        int width,
-        int textureWidth,
-        int textureHeight,
-        float yTextureIncr)
-    {
-        if (Sse.IsSupported)
-        {
-            Sse.Prefetch2(texturePtr);
-        }
-
-        const float oneOverTwoPi = 1f / (2 * MathF.PI);
-        float viewAngle = player.Angle;
-        float textureWidth4 = textureWidth * repeatCount * oneOverTwoPi;
-
-        Vector<float> textureWidth4V = Vector.Create(textureWidth4);
-        Vector<float> yTextureIncrV = Vector.Create(yTextureIncr);
-        Vector<float> viewAngleV = Vector.Create(viewAngle);
-        Vector<int> widthMask = Vector.Create(textureWidth - 1);
-
-        for (int x = sectorFromX; x <= sectorToX;)
-        {
-            ushort count = repeatedCount[x - sectorFromX];
-
-            if (count == 0)
-            {
-                x++;
-                continue;
-            }
-
-            if (count >= Vector<int>.Count)
-            {
-                Vector<int> wallStartY = Vector.Load(fromYPtr + x);
-                Vector<int> wallEndY = Vector.Load(toYPtr + x);
-
-                Vector<int> ceilingStartY = Vector.Load(ceilingStartPtr + x);
-                Vector<int> floorEndY = Vector.Load(floorEndPtr + x);
-
-                wallStartY = Vector.ClampNative(wallStartY, ceilingStartY, floorEndY);
-                wallEndY = Vector.ClampNative(wallEndY, ceilingStartY, floorEndY);
-
-                (int min_t, int max_t, int min_b, int max_b) = ICoreRenderer<T>.CalculateLaneTopBottoms(wallStartY, wallEndY);
-
-                if (min_b > max_t)
-                {
-                    RenderLine(x, wallEndY, wallStartY, min_t, max_t, min_b, max_b);
-                }
-                else
-                {
-                    for (int i = 0; i < Vector<int>.Count; i++)
-                    {
-                        RenderColumn(wallStartY[i], wallEndY[i], x);
-                    }
-                }
-
-                x += Vector<int>.Count;
-
-                continue;
-            }
-
-            while (count-- > 0)
-            {
-                int wallStartY = fromYPtr[x];
-                int wallEndY = toYPtr[x];
-
-                int ceilingStartY = ceilingStartPtr[x];
-                int floorEndY = floorEndPtr[x];
-
-                wallStartY = Math.Clamp(wallStartY, ceilingStartY, floorEndY);
-                wallEndY = Math.Clamp(wallEndY, ceilingStartY, floorEndY);
-
-
-                RenderColumn(wallStartY, wallEndY, x);
-
-                x++;
-            }
-        }
-
-        return;
-
-
-        void RenderLine(
-            int x,
-            Vector<int> to, Vector<int> from,
-            int min_t, int max_t, int min_b, int max_b
-            )
-        {
-            Vector<float> angleXV = MathFormulas.ClampAngle(Vector.Load(angleCachePtr + x) - viewAngleV);
-
-            Vector<float> vScreenV = max_t * yTextureIncrV;
-            Vector<int> texXV = Vector.ConvertToInt32Native(textureWidth4V * angleXV) & widthMask;
-
-            // render tops where there is no shared window
-            if (min_t != max_t)
-            {
-                RenderColumnAngleTop(min_t, max_t, from, texXV, x);
-            }
-
-            uint* fromPtr = screenPtr + max_t * width + x;
-
-            for (int y = max_t; y <= min_b; y++)
-            {
-                Vector<int> textureIndex = texXV + textureWidth * Vector.ConvertToInt32Native(vScreenV);
-                Vector<uint> gathered = Vector.Gather(texturePtr, textureIndex);
-                gathered.Store(fromPtr);
-
-                fromPtr += width;
-                vScreenV += yTextureIncrV;
-            }
-
-
-            // render bottoms where there is no shared window
-            if (min_b != max_b)
-            {
-                RenderColumnAngleBottom(min_b, max_b, to, texXV, x);
-            }
-        }
-
-        void RenderColumnAngleBottom(
-            int min_b,
-            int max_b,
-            Vector<int> to,
-            Vector<int> texXV,
-            int xStart)
-        {
-            uint* screenTexPtr = screenPtr + min_b * width + xStart;
-
-            float vScreen = min_b * yTextureIncr;
-
-            for (int y = min_b; y < max_b; y++)
-            {
-                int yIndex = textureWidth * float.ConvertToIntegerNative<int>(vScreen);
-
-                for (int i = 0; i < Vector<uint>.Count; i++)
-                {
-                    if (to[i] <= y)
-                    {
-                        continue;
-                    }
-
-                    int index = texXV[i] + yIndex;
-                    screenTexPtr[i] = texturePtr[index];
-
-                }
-
-                screenTexPtr += width;
-                vScreen += yTextureIncr;
-            }
-        }
-
-        void RenderColumnAngleTop(
-            int min_t,
-            int max_t,
-            Vector<int> from,
-            Vector<int> texXV,
-            int xStart)
-        {
-            uint* screenTexPtr = screenPtr + min_t * width + xStart;
-
-            float vScreen = min_t * yTextureIncr;
-
-            for (int y = min_t; y < max_t; y++)
-            {
-                int yIndex = textureWidth * float.ConvertToIntegerNative<int>(vScreen);
-
-                for (int i = 0; i < Vector<uint>.Count; i++)
-                {
-                    if (from[i] >= y)
-                    {
-                        continue;
-                    }
-
-                    int index = texXV[i] + yIndex;
-                    screenTexPtr[i] = texturePtr[index];
-                }
-
-                screenTexPtr += width;
-                vScreen += yTextureIncr;
-            }
-        }
-
-        void RenderColumn(int fromY, int toY, int x)
-        {
-            uint* fromPtr = screenPtr + fromY * width + x;
-            uint* toPtr = screenPtr + toY * width + x;
-
-            float angleX = *(angleCachePtr + x) - viewAngle;
-            angleX = MathFormulas.ClampAngle(angleX);
-
-            int texX = float.ConvertToIntegerNative<int>(textureWidth4 * angleX) & (textureWidth - 1);
-
-            float vScreen = fromY * yTextureIncr;
-            uint* textureColumnPtr = texturePtr + texX;
-
-            for (; fromPtr < toPtr; vScreen += yTextureIncr, fromPtr += width)
-            {
-                int index = textureWidth * float.ConvertToIntegerNative<int>(vScreen);
-                uint tex = *(textureColumnPtr + index);
-                *fromPtr = tex;
-            }
-        }
-    }
-
     public static void RenderWall(
         int spriteFromX, int spriteToX,
         uint width, int textureHeight,
@@ -259,13 +47,11 @@ internal static unsafe class CoreRendererForUntiledTextures<T>
             uint* textureYPos = textureYLocationPtr + x;
             uint* textureYIncr = textureYIncrementPtr + x;
 
-            bool aligned = 0 == (x & (Vector<uint>.Count - 1));
-
             Debug.Assert(*clampedFromY < *clampedToY);
 
             if (Vector256.IsHardwareAccelerated && count >= Vector256<uint>.Count)
             {
-                if (aligned)
+                if (LaneAlignment.IsAligned(x, Vector256<uint>.Count))
                 {
                     RenderMultipleWallLinesV256<AlignedMemory>(
                         width,
@@ -302,7 +88,7 @@ internal static unsafe class CoreRendererForUntiledTextures<T>
 
             if (Vector128.IsHardwareAccelerated && count >= Vector128<uint>.Count)
             {
-                if (aligned)
+                if (LaneAlignment.IsAligned(x, Vector128<uint>.Count))
                 {
                     RenderMultipleWallLinesV128<AlignedMemory>(
                         width,
@@ -355,61 +141,6 @@ internal static unsafe class CoreRendererForUntiledTextures<T>
         }
     }
 
-    public static void RenderSpriteHorizontally(
-        int spriteFromX, int spriteToX,
-        uint width,
-        ushort* repeatedCount,
-        uint* texturePtr,
-        uint* screenPtr,
-        uint* portalFromClampedPtr,
-        uint* portalToClampedPtr,
-        uint* textureXLocationPtr,
-        uint* textureYLocationPtr,
-        uint* textureYIncrementPtr
-        )
-    {
-        if (Sse.IsSupported)
-        {
-            Sse.Prefetch2(texturePtr);
-        }
-
-        for (int x = spriteFromX; x <= spriteToX;)
-        {
-            ushort count = repeatedCount[x - spriteFromX];
-
-            if (count == 0)
-            {
-                x++;
-                continue;
-            }
-
-            uint* clampedFromY = portalFromClampedPtr + x;
-            uint* clampedToY = portalToClampedPtr + x;
-            uint* textureXPos = textureXLocationPtr + x;
-            uint* textureYPos = textureYLocationPtr + x;
-            uint* textureYIncr = textureYIncrementPtr + x;
-
-            bool aligned = 0 == (x & (Vector<uint>.Count - 1));
-
-            if (aligned)
-            {
-                (uint min_t, uint max_t) = MinMax.GetMinMaxValue<AlignedMemory>(clampedFromY, count);
-                (uint min_b, uint max_b) = MinMax.GetMinMaxValue<AlignedMemory>(clampedToY, count);
-
-                ICoreRenderer<T>.RenderMultipleHorizontalLines<AlignedMemory>(count, width, (uint)x, clampedFromY, clampedToY, min_t, max_t, min_b, max_b, textureYPos, textureYIncr, screenPtr, textureXPos, texturePtr);
-            }
-            else
-            {
-                (uint min_t, uint max_t) = MinMax.GetMinMaxValue<UnalignedMemory>(clampedFromY, count);
-                (uint min_b, uint max_b) = MinMax.GetMinMaxValue<UnalignedMemory>(clampedToY, count);
-
-                ICoreRenderer<T>.RenderMultipleHorizontalLines<UnalignedMemory>(count, width, (uint)x, clampedFromY, clampedToY, min_t, max_t, min_b, max_b, textureYPos, textureYIncr, screenPtr, textureXPos, texturePtr);
-            }
-
-            x += count;
-        }
-    }
-
     public static void RenderMultipleWallLinesV256<I>(
         uint width,
         uint x,
@@ -443,12 +174,11 @@ internal static unsafe class CoreRendererForUntiledTextures<T>
             for (uint y = min_t; y < max_b; y++, screenIndexPtr += width)
             {
                 Vector256<uint> yV = Vector256.Create(y);
-                Vector256<uint> maskV = Vector256.LessThan(startYV, yV) & Vector256.GreaterThan(endYV, yV);
+                Vector256<uint> maskV = Vector256.LessThanOrEqual(startYV, yV) & Vector256.GreaterThan(endYV, yV);
 
                 Vector256<uint> texelIndexV = textureXPosV + WrapTextureIndex(textureYPos_uV >> 16, textureHeightV);
 
                 Vector256<uint> gathered = Vector256.GatherMask(
-                    yV,
                     textureBuffer,
                     texelIndexV.AsInt32(),
                     maskV.As<uint, int>()
@@ -507,7 +237,7 @@ internal static unsafe class CoreRendererForUntiledTextures<T>
                 Vector256<uint> texelIndexV = WrapTextureIndex(textureYPos_uV >> 16, textureHeightV);
                 texelIndexV += textureXPosV;
 
-                Vector256<uint> maskV = Vector256.LessThan(startYV, Vector256.Create(y));
+                Vector256<uint> maskV = Vector256.LessThanOrEqual(startYV, Vector256.Create(y));
 
                 Vector256<uint> gathered = Vector256.GatherMask(
                     textureBuffer,
@@ -576,12 +306,11 @@ internal static unsafe class CoreRendererForUntiledTextures<T>
             for (uint y = min_t; y < max_b; y++, screenIndexPtr += width)
             {
                 Vector128<uint> yV = Vector128.Create(y);
-                Vector128<uint> maskV = Vector128.LessThan(startYV, yV) & Vector128.GreaterThan(endYV, yV);
+                Vector128<uint> maskV = Vector128.LessThanOrEqual(startYV, yV) & Vector128.GreaterThan(endYV, yV);
 
                 Vector128<uint> texelIndexV = textureXPosV + WrapTextureIndex(textureYPos_uV >> 16, textureHeightV);
 
                 Vector128<uint> gathered = Vector128.GatherMask(
-                    in yV,
                     textureBuffer,
                     texelIndexV.AsInt32(),
                     maskV.As<uint, int>()
@@ -640,7 +369,7 @@ internal static unsafe class CoreRendererForUntiledTextures<T>
                 Vector128<uint> texelIndexV = WrapTextureIndex(textureYPos_uV >> 16, textureHeightV);
                 texelIndexV += textureXPosV;
 
-                Vector128<uint> maskV = Vector128.LessThan(startYV, Vector128.Create(y));
+                Vector128<uint> maskV = Vector128.LessThanOrEqual(startYV, Vector128.Create(y));
 
                 Vector128<uint> gathered = Vector128.GatherMask(
                     textureBuffer,

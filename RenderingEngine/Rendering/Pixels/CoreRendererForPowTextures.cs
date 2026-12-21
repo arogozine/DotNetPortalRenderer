@@ -25,7 +25,6 @@ internal static unsafe class CoreRendererForPowTextures<T>
         int* ceilingStartPtr, int* floorEndPtr,
         int width,
         int textureWidth,
-        int textureHeight,
         float yTextureIncr)
     {
         if (Sse.IsSupported)
@@ -73,7 +72,7 @@ internal static unsafe class CoreRendererForPowTextures<T>
                 {
                     for (int i = 0; i < Vector<int>.Count; i++)
                     {
-                        RenderColumn(wallStartY[i], wallEndY[i], x);
+                        RenderColumn(wallStartY[i], wallEndY[i], x + i);
                     }
                 }
 
@@ -122,7 +121,7 @@ internal static unsafe class CoreRendererForPowTextures<T>
 
             uint* fromPtr = screenPtr + max_t * width + x;
 
-            for (int y = max_t; y <= min_b; y++)
+            for (int y = max_t; y < min_b; y++)
             {
                 Vector<int> textureIndex = texXV + textureWidth * Vector.ConvertToInt32Native(vScreenV);
                 Vector<uint> gathered = Vector.Gather(texturePtr, textureIndex);
@@ -177,18 +176,14 @@ internal static unsafe class CoreRendererForPowTextures<T>
 
             float vScreen = min_t * yTextureIncr;
 
-            Vector256<int> fromV256 = from.AsVector256();
-            Vector256<int> texXV256 = texXV.AsVector256();
-
             for (int y = min_t; y < max_t; y++)
             {
-                Vector256<int> yIndexV = Vector256.Create(textureWidth * float.ConvertToIntegerNative<int>(vScreen));
-                Vector256<int> indexV = texXV256 + yIndexV;
-                Vector256<uint> maskV = Vector256.LessThan(fromV256, Vector256.Create(y)).AsUInt32();
+                Vector<int> yIndexV = Vector.Create(textureWidth * float.ConvertToIntegerNative<int>(vScreen));
+                Vector<int> indexV = texXV + yIndexV;
+                Vector<int> maskV = Vector.LessThanOrEqual(from, Vector.Create(y));
 
-                Vector256<uint> gathered = Vector256.GatherMask(texturePtr, indexV, maskV.As<uint, int>());
-
-                T.DrawLine(screenTexPtr, gathered, maskV);
+                Vector<uint> gathered = Vector.GatherMask(texturePtr, indexV, maskV.As<int, uint>());
+                T.DrawLine(screenTexPtr, gathered, maskV.As<int, uint>());
 
                 screenTexPtr += width;
                 vScreen += yTextureIncr;
@@ -255,7 +250,7 @@ internal static unsafe class CoreRendererForPowTextures<T>
 
             if (Vector256.IsHardwareAccelerated && count >= Vector256<uint>.Count)
             {
-                if (0 == (x & (Vector256<uint>.Count - 1)))
+                if (LaneAlignment.IsAligned(x, Vector256<uint>.Count))
                 {
                     RenderMultipleWallLinesV256<AlignedMemory>(
                         width,
@@ -292,7 +287,7 @@ internal static unsafe class CoreRendererForPowTextures<T>
 
             if (Vector128.IsHardwareAccelerated && count >= Vector128<uint>.Count)
             {
-                if (0 == (x & (Vector128<uint>.Count - 1)))
+                if (LaneAlignment.IsAligned(x, Vector128<uint>.Count))
                 {
                     RenderMultipleWallLinesV128<AlignedMemory>(
                         width,
@@ -345,61 +340,6 @@ internal static unsafe class CoreRendererForPowTextures<T>
         }
     }
 
-    public static void RenderSpriteHorizontally(
-        int spriteFromX, int spriteToX,
-        uint width,
-        ushort* repeatedCount,
-        uint* texturePtr,
-        uint* screenPtr,
-        uint* portalFromClampedPtr,
-        uint* portalToClampedPtr,
-        uint* textureXLocationPtr,
-        uint* textureYLocationPtr,
-        uint* textureYIncrementPtr
-        )
-    {
-        if (Sse.IsSupported)
-        {
-            Sse.Prefetch2(texturePtr);
-        }
-
-        for (int x = spriteFromX; x <= spriteToX;)
-        {
-            ushort count = repeatedCount[x - spriteFromX];
-
-            if (count == 0)
-            {
-                x++;
-                continue;
-            }
-
-            uint* clampedFromY = portalFromClampedPtr + x;
-            uint* clampedToY = portalToClampedPtr + x;
-            uint* textureXPos = textureXLocationPtr + x;
-            uint* textureYPos = textureYLocationPtr + x;
-            uint* textureYIncr = textureYIncrementPtr + x;
-
-            bool aligned = 0 == (x & (Vector<uint>.Count - 1));
-
-            if (aligned)
-            {
-                (uint min_t, uint max_t) = MinMax.GetMinMaxValue<AlignedMemory>(clampedFromY, count);
-                (uint min_b, uint max_b) = MinMax.GetMinMaxValue<AlignedMemory>(clampedToY, count);
-
-                ICoreRenderer<T>.RenderMultipleHorizontalLines<AlignedMemory>(count, width, (uint)x, clampedFromY, clampedToY, min_t, max_t, min_b, max_b, textureYPos, textureYIncr, screenPtr, textureXPos, texturePtr);
-            }
-            else
-            {
-                (uint min_t, uint max_t) = MinMax.GetMinMaxValue<UnalignedMemory>(clampedFromY, count);
-                (uint min_b, uint max_b) = MinMax.GetMinMaxValue<UnalignedMemory>(clampedToY, count);
-
-                ICoreRenderer<T>.RenderMultipleHorizontalLines<UnalignedMemory>(count, width, (uint)x, clampedFromY, clampedToY, min_t, max_t, min_b, max_b, textureYPos, textureYIncr, screenPtr, textureXPos, texturePtr);
-            }
-
-            x += count;
-        }
-    }
-
     public static void RenderMultipleWallLinesV256<I>(
         uint width,
         uint x,
@@ -429,11 +369,9 @@ internal static unsafe class CoreRendererForPowTextures<T>
 
         if (Sse.IsSupported)
         {
-            Debug.Assert(textureHeight > (textureYPos_uV[0] >> 16));
-
             uint minTextureIndex = textureXPosV[0];
             Sse.Prefetch1(textureBuffer + minTextureIndex);
-            uint maxTextureIndex = minTextureIndex + (textureYPos_uV[0] >> 16);
+            uint maxTextureIndex = minTextureIndex + ((textureYPos_uV[0] >> 16) & textureHeightMask);
             Sse.Prefetch0(textureBuffer + maxTextureIndex);
         }
 
@@ -444,7 +382,7 @@ internal static unsafe class CoreRendererForPowTextures<T>
             for (uint y = min_t; y < max_b; y++, screenIndexPtr += width)
             {
                 Vector256<uint> yV = Vector256.Create(y);
-                Vector256<uint> mask = Vector256.LessThan(startYV, yV) & Vector256.GreaterThan(endYV, yV);
+                Vector256<uint> mask = Vector256.LessThanOrEqual(startYV, yV) & Vector256.GreaterThan(endYV, yV);
 
                 Vector256<uint> texelIndexV = textureXPosV + ((textureYPos_uV >> 16) & textureMaskV);
                 Vector256<uint> gathered = Vector256.GatherMask(textureBuffer, texelIndexV.AsInt32(), mask.AsInt32());
@@ -499,7 +437,7 @@ internal static unsafe class CoreRendererForPowTextures<T>
                 Vector256<uint> texelIndexV = (textureYPos_uV >> 16) & textureMaskV;
                 texelIndexV += textureXPosV;
 
-                Vector256<uint> mask = Vector256.LessThan(startYV, Vector256.Create(y));
+                Vector256<uint> mask = Vector256.LessThanOrEqual(startYV, Vector256.Create(y));
                 Vector256<uint> gathered = Vector256.GatherMask(textureBuffer, texelIndexV.AsInt32(), mask.As<uint, int>());
                 T.DrawLine(screenIndexPtr, gathered, mask);
 
@@ -556,11 +494,9 @@ internal static unsafe class CoreRendererForPowTextures<T>
 
         if (Sse.IsSupported)
         {
-            Debug.Assert(textureHeight > (textureYPos_uV[0] >> 16));
-
             uint minTextureIndex = textureXPosV[0];
             Sse.Prefetch1(textureBuffer + minTextureIndex);
-            uint maxTextureIndex = minTextureIndex + (textureYPos_uV[0] >> 16);
+            uint maxTextureIndex = minTextureIndex + ((textureYPos_uV[0] >> 16) & textureHeightMask);
             Sse.Prefetch0(textureBuffer + maxTextureIndex);
         }
 
@@ -569,7 +505,7 @@ internal static unsafe class CoreRendererForPowTextures<T>
             for (uint y = min_t; y < max_b; y++, screenIndexPtr += width)
             {
                 Vector128<uint> yV = Vector128.Create(y);
-                Vector128<uint> mask = Vector128.LessThan(startYV, yV) & Vector128.GreaterThan(endYV, yV);
+                Vector128<uint> mask = Vector128.LessThanOrEqual(startYV, yV) & Vector128.GreaterThan(endYV, yV);
 
                 Vector128<uint> texelIndexV = textureXPosV + ((textureYPos_uV >> 16) & textureMaskV);
 
@@ -624,7 +560,7 @@ internal static unsafe class CoreRendererForPowTextures<T>
                 Vector128<uint> texelIndexV = (textureYPos_uV >> 16) & textureMaskV;
                 texelIndexV += textureXPosV;
 
-                Vector128<uint> mask = Vector128.LessThan(startYV, Vector128.Create(y));
+                Vector128<uint> mask = Vector128.LessThanOrEqual(startYV, Vector128.Create(y));
                 Vector128<uint> gathered = Vector128.GatherMask(textureBuffer, texelIndexV.AsInt32(), mask.AsInt32());
                 T.DrawLine(screenIndexPtr, gathered, mask);
 

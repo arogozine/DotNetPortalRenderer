@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.Intrinsics;
 using Tooling;
 using System.Runtime.InteropServices;
 using System.Runtime.CompilerServices;
@@ -18,6 +19,30 @@ public unsafe class DynamicAlignedMemoryPoolTests
         {
             long addr = pool.Buckets[i].ToInt64();
             Assert.Equal(0, addr % alignment);
+        }
+    }
+
+    [Fact]
+    public void GeneratePool_EachBucketStartIsAlignedToVector256ByteCount()
+    {
+        var pool = DynamicAlignedMemoryPool.GeneratePool(133, 5);
+
+        for (int i = 0; i < pool.NumberOfBuckets; i++)
+        {
+            Assert.Equal(0, pool.Buckets[i].ToInt64() % Vector256<byte>.Count);
+        }
+    }
+
+    [Fact]
+    public void GetBucket_ResultCanBeVector256LoadedAligned()
+    {
+        var pool = DynamicAlignedMemoryPool.GeneratePool(133, 5);
+
+        for (int i = 0; i < pool.NumberOfBuckets; i++)
+        {
+            Span<int> bucket = pool.GetBucket<int>(i);
+
+            _ = Vector256.LoadAligned((int*)Unsafe.AsPointer(ref bucket[0]));
         }
     }
 

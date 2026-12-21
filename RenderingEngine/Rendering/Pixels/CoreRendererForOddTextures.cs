@@ -30,7 +30,6 @@ internal static unsafe class CoreRendererForOddTextures<T>
         int* floorEndPtr,
         int width,
         int textureWidth,
-        int textureHeight,
         float yTextureIncr)
     {
         if (Sse.IsSupported)
@@ -77,7 +76,7 @@ internal static unsafe class CoreRendererForOddTextures<T>
                 {
                     for (int i = 0; i < Vector<int>.Count; i++)
                     {
-                        RenderColumn(wallStartY[i], wallEndY[i], x);
+                        RenderColumn(wallStartY[i], wallEndY[i], x + i);
                     }
                 }
 
@@ -130,7 +129,7 @@ internal static unsafe class CoreRendererForOddTextures<T>
 
             uint* fromPtr = screenPtr + max_t * width + x;
 
-            for (int y = max_t; y <= min_b; y++)
+            for (int y = max_t; y < min_b; y++)
             {
                 Vector<int> textureIndex = texXV + textureWidth * Vector.ConvertToInt32Native(vScreenV);
                 Vector<uint> gathered = Vector.Gather(texturePtr, textureIndex);
@@ -196,7 +195,7 @@ internal static unsafe class CoreRendererForOddTextures<T>
 
                 for (int i = 0; i < Vector<uint>.Count; i++)
                 {
-                    if (from[i] >= y)
+                    if (from[i] > y)
                     {
                         continue;
                     }
@@ -266,13 +265,11 @@ internal static unsafe class CoreRendererForOddTextures<T>
             uint* textureYPos = textureYLocationPtr + x;
             uint* textureYIncr = textureYIncrementPtr + x;
 
-            bool aligned = 0 == (x & (Vector<uint>.Count - 1));
-
             Debug.Assert(*clampedFromY < *clampedToY);
 
             if (Vector256.IsHardwareAccelerated && count >= Vector256<uint>.Count)
             {
-                if (aligned)
+                if (LaneAlignment.IsAligned(x, Vector256<uint>.Count))
                 {
                     RenderMultipleWallLinesV256<AlignedMemory>(
                         width,
@@ -309,7 +306,7 @@ internal static unsafe class CoreRendererForOddTextures<T>
 
             if (Vector128.IsHardwareAccelerated && count >= Vector128<uint>.Count)
             {
-                if (aligned)
+                if (LaneAlignment.IsAligned(x, Vector128<uint>.Count))
                 {
                     RenderMultipleWallLinesV128<AlignedMemory>(
                         width,
@@ -362,61 +359,6 @@ internal static unsafe class CoreRendererForOddTextures<T>
         }
     }
 
-    public static void RenderSpriteHorizontally(
-        int spriteFromX, int spriteToX,
-        uint width,
-        ushort* repeatedCount,
-        uint* texturePtr,
-        uint* screenPtr,
-        uint* portalFromClampedPtr,
-        uint* portalToClampedPtr,
-        uint* textureXLocationPtr,
-        uint* textureYLocationPtr,
-        uint* textureYIncrementPtr
-    )
-    {
-        if (Sse.IsSupported)
-        {
-            Sse.Prefetch2(texturePtr);
-        }
-
-        for (int x = spriteFromX; x <= spriteToX;)
-        {
-            ushort count = repeatedCount[x - spriteFromX];
-
-            if (count == 0)
-            {
-                x++;
-                continue;
-            }
-
-            uint* clampedFromY = portalFromClampedPtr + x;
-            uint* clampedToY = portalToClampedPtr + x;
-            uint* textureXPos = textureXLocationPtr + x;
-            uint* textureYPos = textureYLocationPtr + x;
-            uint* textureYIncr = textureYIncrementPtr + x;
-
-            bool aligned = 0 == (x & (Vector<uint>.Count - 1));
-
-            if (aligned)
-            {
-                (uint min_t, uint max_t) = MinMax.GetMinMaxValue<AlignedMemory>(clampedFromY, count);
-                (uint min_b, uint max_b) = MinMax.GetMinMaxValue<AlignedMemory>(clampedToY, count);
-
-                ICoreRenderer<T>.RenderMultipleHorizontalLines<AlignedMemory>(count, width, (uint)x, clampedFromY, clampedToY, min_t, max_t, min_b, max_b, textureYPos, textureYIncr, screenPtr, textureXPos, texturePtr);
-            }
-            else
-            {
-                (uint min_t, uint max_t) = MinMax.GetMinMaxValue<UnalignedMemory>(clampedFromY, count);
-                (uint min_b, uint max_b) = MinMax.GetMinMaxValue<UnalignedMemory>(clampedToY, count);
-
-                ICoreRenderer<T>.RenderMultipleHorizontalLines<UnalignedMemory>(count, width, (uint)x, clampedFromY, clampedToY, min_t, max_t, min_b, max_b, textureYPos, textureYIncr, screenPtr, textureXPos, texturePtr);
-            }
-
-            x += count;
-        }
-    }
-
     public static void RenderMultipleWallLinesV256<I>(
         uint width,
         uint x,
@@ -449,7 +391,7 @@ internal static unsafe class CoreRendererForOddTextures<T>
             for (uint y = min_t; y < max_b; y++, screenIndexPtr += width)
             {
                 Vector256<uint> yV = Vector256.Create(y);
-                Vector256<uint> maskV = Vector256.LessThan(startYV, yV) & Vector256.GreaterThan(endYV, yV);
+                Vector256<uint> maskV = Vector256.LessThanOrEqual(startYV, yV) & Vector256.GreaterThan(endYV, yV);
 
                 Vector256<uint> textureYPosV = textureYPos_uV >> 16;
 
@@ -513,7 +455,7 @@ internal static unsafe class CoreRendererForOddTextures<T>
             for (uint y = min_t; y < max_t; y++)
             {
                 Vector256<uint> textureYPos = textureYPos_uV >> 16;
-                Vector256<uint> maskV = Vector256.LessThan(startYV, Vector256.Create(y));
+                Vector256<uint> maskV = Vector256.LessThanOrEqual(startYV, Vector256.Create(y));
 
                 for (int i = 0; i < Vector256<uint>.Count; i++)
                 {
@@ -587,7 +529,7 @@ internal static unsafe class CoreRendererForOddTextures<T>
             for (uint y = min_t; y < max_b; y++, screenIndexPtr2 += width)
             {
                 Vector128<uint> yV = Vector128.Create(y);
-                Vector128<uint> maskV = Vector128.LessThan(startYV, yV) & Vector128.GreaterThan(endYV, yV);
+                Vector128<uint> maskV = Vector128.LessThanOrEqual(startYV, yV) & Vector128.GreaterThan(endYV, yV);
 
                 Vector128<uint> textureYPos = textureYPos_uV >> 16;
 
@@ -651,7 +593,7 @@ internal static unsafe class CoreRendererForOddTextures<T>
             for (uint y = min_t; y < max_t; y++)
             {
                 Vector128<uint> textureYPos = textureYPos_uV >> 16;
-                Vector128<uint> maskV = Vector128.LessThan(startYV, Vector128.Create(y));
+                Vector128<uint> maskV = Vector128.LessThanOrEqual(startYV, Vector128.Create(y));
 
                 for (int i = 0; i < Vector128<uint>.Count; i++)
                 {

@@ -63,7 +63,10 @@ internal sealed unsafe class SkyboxPass : RenderPass
 
         fixed (uint* texturePtr = &floorTextureRef)
         {
-            Sse.Prefetch2(texturePtr);
+            if (Sse.IsSupported)
+            {
+                Sse.Prefetch2(texturePtr);
+            }
 
             _rules.RenderSkyboxShared(player, RenderColumnStatus.Calculated | RenderColumnStatus.CanRenderFloor,
                 screenPtr, texturePtr, sectorFromX, sectorToX,

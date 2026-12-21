@@ -56,17 +56,20 @@ internal readonly struct DrawAlphaPixel : IDrawPixel
         if (pixels == Vector256<uint>.Zero)
             return;
 
-        Vector256<uint> dst = Vector256.Load(surface);
-        Vector256<uint> blended = BlendBGRA(dst, pixels);
-
         if (Avx2.IsSupported)
         {
-            Avx2.MaskStore(surface, mask, blended);
+            Vector256<uint> dst = Avx2.MaskLoad(surface, mask);
+            Avx2.MaskStore(surface, mask, BlendBGRA(dst, pixels));
             return;
         }
 
-        Vector256<uint> result = Vector256.ConditionalSelect(mask, blended, dst);
-        Vector256.Store(result, surface);
+        for (int i = 0; i < Vector256<uint>.Count; i++)
+        {
+            if (mask[i] != 0U && pixels[i] != 0U)
+            {
+                surface[i] = BlendBGRA(surface[i], pixels[i]);
+            }
+        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -75,17 +78,20 @@ internal readonly struct DrawAlphaPixel : IDrawPixel
         if (pixels == Vector128<uint>.Zero)
             return;
 
-        Vector128<uint> dst = Vector128.Load(surface);
-        Vector128<uint> blended = BlendBGRA(dst, pixels);
-
         if (Avx2.IsSupported)
         {
-            Avx2.MaskStore(surface, mask, blended);
+            Vector128<uint> dst = Avx2.MaskLoad(surface, mask);
+            Avx2.MaskStore(surface, mask, BlendBGRA(dst, pixels));
             return;
         }
 
-        Vector128<uint> result = Vector128.ConditionalSelect(mask, blended, dst);
-        Vector128.Store(result, surface);
+        for (int i = 0; i < Vector128<uint>.Count; i++)
+        {
+            if (mask[i] != 0U && pixels[i] != 0U)
+            {
+                surface[i] = BlendBGRA(surface[i], pixels[i]);
+            }
+        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -127,7 +133,7 @@ internal readonly struct DrawAlphaPixel : IDrawPixel
 
         if (Sse2.IsSupported)
         {
-            blended = Sse2.Average(bgraDst.AsByte(), bgraSrc.AsByte()).AsUInt32();
+            blended = Sse2.Average(bgraDst.AsByte(), bgraSrc.AsByte()).AsUInt32() | Vector128.Create((uint)byte.MaxValue << 24);
             gMask = Vector128.GreaterThan(bgraSrc, Vector128<uint>.Zero);
 
             return Vector128.ConditionalSelect(gMask, blended, bgraDst);
@@ -163,7 +169,7 @@ internal readonly struct DrawAlphaPixel : IDrawPixel
 
         if (Avx2.IsSupported)
         {
-            blended = Avx2.Average(bgraDst.AsByte(), bgraSrc.AsByte()).AsUInt32();
+            blended = Avx2.Average(bgraDst.AsByte(), bgraSrc.AsByte()).AsUInt32() | Vector256.Create((uint)byte.MaxValue << 24);
             gMask = Vector256.GreaterThan(bgraSrc, Vector256<uint>.Zero);
 
             return Vector256.ConditionalSelect(gMask, blended, bgraDst);

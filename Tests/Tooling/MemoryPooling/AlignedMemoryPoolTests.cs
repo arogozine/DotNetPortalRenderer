@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.Intrinsics;
 using Tooling;
 using System.Runtime.InteropServices;
 using System.Runtime.CompilerServices;
@@ -26,6 +27,32 @@ public unsafe class AlignedMemoryPoolTests
             int start = buckets[i].StartByte;
             long addr = baseAddr + start;
             Assert.Equal(0, addr % alignment);
+        }
+    }
+
+    [Fact]
+    public void GeneratePool_BucketsAreAlignedToVector256ByteCount()
+    {
+        // Renderers use 32-byte aligned loads whenever Vector256 is accelerated, even if Vector<T> is narrower.
+        var pool = AlignedMemoryPool.GeneratePool(133, 7);
+
+        long baseAddr = pool._ptr.ToInt64();
+        foreach ((int startByte, _) in pool.Buckets)
+        {
+            Assert.Equal(0, (baseAddr + startByte) % Vector256<byte>.Count);
+        }
+    }
+
+    [Fact]
+    public void GetBucket_ResultCanBeVector256LoadedAligned()
+    {
+        var pool = AlignedMemoryPool.GeneratePool(133, 7);
+
+        for (int i = 0; i < 7; i++)
+        {
+            Span<int> bucket = pool.GetBucket<int>((MemoryPoolBucket)i);
+
+            _ = Vector256.LoadAligned((int*)Unsafe.AsPointer(ref bucket[0]));
         }
     }
 

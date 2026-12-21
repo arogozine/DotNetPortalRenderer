@@ -1,44 +1,11 @@
 using System.Numerics;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
-using Tooling;
 
 namespace RenderingEngine.Geometry;
 
 internal static class MinMax
 {
-    public static unsafe (uint min, uint max) GetMinMaxValue<I>(uint* ptr, int count)
-        where I : IMemoryAlignment
-    {
-        uint max_agg = uint.MinValue;
-        uint min_agg = uint.MaxValue;
-
-        if (Vector256.IsHardwareAccelerated && count > Vector256<int>.Count)
-        {
-            while (count > Vector256<uint>.Count)
-            {
-                (uint min, uint max) = GetMinMaxValue(I.Load256(ptr));
-
-                max_agg = Max(max_agg, max);
-                min_agg = Min(min_agg, min);
-
-                ptr += Vector256<uint>.Count;
-                count -= Vector256<uint>.Count;
-            }
-        }
-
-        while (count > 0)
-        {
-            max_agg = Max(max_agg, *ptr);
-            min_agg = Min(min_agg, *ptr);
-
-            ptr++;
-            count--;
-        }
-
-        return (min_agg, max_agg);
-    }
-
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static (uint min, uint max) GetMinMaxValue(Vector128<uint> value)
     {
