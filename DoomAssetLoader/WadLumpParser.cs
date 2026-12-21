@@ -50,13 +50,12 @@ public static class WadLumpParser
 
         const byte EndOfColumn = 0xFF;
 
-        // TODO: Can List be moved to Array?
-        List<Post>[] columns = new List<Post>[width];
+        List<Post> posts = [];
+        int[] columnStarts = new int[width + 1];
 
         for (int i = 0; i < width; i++)
         {
-            List<Post> posts = [];
-            columns[i] = posts;
+            columnStarts[i] = posts.Count;
 
             offset = (int)columnOffsets[i];
             int nextOffset = i + 1 < width ? (int)columnOffsets[i + 1] : bytes.Length;
@@ -69,17 +68,17 @@ public static class WadLumpParser
                 offset++;
                 // Unused padding byte
                 offset++;
-                byte[] data = bytes[offset..(offset + length)].ToArray();
+
+                posts.Add(new Post(topDelta, length, offset));
                 offset += length;
                 // Unused padding byte
                 offset++;
-
-                posts.Add(new Post(topDelta, length, data));
             }
-
         }
 
-        var header = new PatchHeader(width, height, leftOffset, topOffset, columns);
+        columnStarts[width] = posts.Count;
+
+        var header = new PatchHeader(width, height, leftOffset, topOffset, patchLump.Bytes, posts, columnStarts);
 
         return header;
     }

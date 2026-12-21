@@ -112,15 +112,14 @@ internal static class DoomTextureImporter
 
             for (int col = 0; col < header.Width; col++)
             {
-                ReadOnlySpan<Post> column = CollectionsMarshal.AsSpan(header.Columns[col]);
-
-                foreach (Post post in column)
+                foreach (Post post in header.GetColumn(col))
                 {
                     int y = post.TopDelta;
+                    ReadOnlySpan<byte> pixels = header.GetPixels(post);
 
                     for (int i = 0; i < post.Length; i++)
                     {
-                        byte paletteIndex = post.Data[i];
+                        byte paletteIndex = pixels[i];
                         int destY = y + i;
 
                         BGRA color = palette[paletteIndex];
@@ -198,17 +197,16 @@ internal static class DoomTextureImporter
                         continue;
                     }
 
-                    ReadOnlySpan<Post> column = CollectionsMarshal.AsSpan(header.Columns[col]);
-
-                    foreach (Post post in column)
+                    foreach (Post post in header.GetColumn(col))
                     {
                         int y = originY + post.TopDelta;
+                        ReadOnlySpan<byte> pixels = header.GetPixels(post);
 
                         for (int i = 0; i < post.Length; i++)
                         {
                             if (y + i >= 0 && y + i < height)
                             {
-                                byte paletteIndex = post.Data[i];
+                                byte paletteIndex = pixels[i];
 
                                 int destY = y + i;
 

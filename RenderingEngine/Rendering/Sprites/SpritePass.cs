@@ -212,6 +212,12 @@ internal sealed unsafe class SpritePass : RenderPass
         float textureLen = texture.Width / frame.Length;
         int length = spriteToX - spriteFromX;
 
+        int spriteStartY_Int = float.ConvertToIntegerNative<int>(spriteStartY);
+        int spriteEndY_Int = float.ConvertToIntegerNative<int>(spriteEndY);
+        int spriteHeight = spriteEndY_Int - spriteStartY_Int;
+        // an empty sprite never reaches the step below, as its clamped range is empty
+        int textureYIncr = spriteHeight > 0 ? (textureHeight << 16) / spriteHeight : 0;
+
         for (int x = spriteFromX; x <= spriteToX; x++, cameraRay += cameraWidthIncr)
         {
             int ceilingStart = wallStartSpan[x];
@@ -223,8 +229,6 @@ internal sealed unsafe class SpritePass : RenderPass
                 continue;
             }
 
-            int spriteStartY_Int = float.ConvertToIntegerNative<int>(spriteStartY);
-            int spriteEndY_Int = float.ConvertToIntegerNative<int>(spriteEndY);
             int clampedFromY = Math.Clamp(spriteStartY_Int, ceilingStart, floorEnd);
             int clampedToY = Math.Clamp(spriteEndY_Int, ceilingStart, floorEnd);
 
@@ -243,7 +247,6 @@ internal sealed unsafe class SpritePass : RenderPass
                 continue;
             }
 
-            int textureYIncr = (textureHeight << 16) / (spriteEndY_Int - spriteStartY_Int);
             textureXLocation *= textureHeight;
 
             int textureYPos = (clampedFromY - spriteStartY_Int) * textureYIncr;

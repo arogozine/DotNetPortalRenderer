@@ -112,8 +112,6 @@ internal sealed unsafe class BuildRules : GameRules
             if (fromToYdist > distance)
             {
                 repeatedCountPtr[x - wallFromX] = 0;
-                wallStartY += ceilDistIncr;
-                wallEndY += floorDistIncr;
                 continue;
             }
 

@@ -117,6 +117,10 @@ internal sealed unsafe class RenderWindowPass : RenderPass
         RenderColumnStatus status = default;
         int runStart = -1;
 
+        (float sectorHeight, float ceilOffset, float floorOffset) = wall.IsPortal
+            ? WallPass.CalculatePortalOffsets(sectors, wall)
+            : default;
+
         for (int x = wallFromX; x <= wallToX; x++)
         {
             RenderColumnStatus columnStatus = renderStatus[x];
@@ -142,8 +146,6 @@ internal sealed unsafe class RenderWindowPass : RenderPass
 
             if (sloped || wall.IsPortal)
             {
-                (float sectorHeight, float ceilOffset, float floorOffset) = WallPass.CalculatePortalOffsets(sectors, wall);
-
                 float pixelsPerHeight = (edges.EndY - edges.StartY) / sectorHeight;
 
                 float ceilPixelOffset = pixelsPerHeight * ceilOffset;

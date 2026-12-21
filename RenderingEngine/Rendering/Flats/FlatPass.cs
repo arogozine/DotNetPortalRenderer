@@ -314,6 +314,8 @@ internal sealed unsafe class FlatPass : RenderPass
         // X Map Position Multiplier
         Vector<int> widthDiv2V = Vector.Create(width >> 1) - Vector.CreateSequence(0, 1);
         Vector<float> xPosIncrV = Vector.Create(1f / (width * -EngineConstants.HeightToWidthRatio));
+        int widthDiv2 = width >> 1;
+        float xPosIncr = xPosIncrV[0];
         // For slopes
         Vector<float> nX, nY, nZ, pX, pY, pZ, dir_z;
 
@@ -353,8 +355,7 @@ internal sealed unsafe class FlatPass : RenderPass
                 int floorFromY = floorFrom[x - sectorFrom];
                 int floorToY = floorTo[x - sectorFrom];
 
-                int widthDiv2 = width >> 1;
-                float xMapPosMultiplierCache = (widthDiv2 - x) * xPosIncrV[0];
+                float xMapPosMultiplierCache = (widthDiv2 - x) * xPosIncr;
 
                 RenderColumn(floorToY, floorFromY, x, xMapPosMultiplierCache);
                 x++;

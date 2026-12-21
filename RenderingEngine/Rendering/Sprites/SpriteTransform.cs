@@ -110,9 +110,7 @@ internal sealed class SpriteTransform
             Array.Resize(ref _rotatedSprites, sprites.Length);
         }
 
-        Span<RenderableSprite> rotatedSprites = _rotatedSprites.AsSpan();
-        rotatedSprites.Clear();
-        rotatedSprites = rotatedSprites[..sprites.Length];
+        Span<RenderableSprite> rotatedSprites = _rotatedSprites.AsSpan(0, sprites.Length);
 
         float pSin = player.Sin;
         float pCos = player.Cos;
