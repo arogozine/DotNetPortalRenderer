@@ -332,7 +332,7 @@ internal sealed unsafe class SpritePass : RenderPass
 
             (float textureXLocation, float fromToYdist) = WallProjection.CalculateDistance(frame.R1, cameraRay, t1, d2y, d2x);
 
-            if (distance[x] < fromToYdist)
+            if ((int)distance[x] < (int)fromToYdist)
             {
                 repeatedCountPtr[x - spriteFromX] = 0;
                 continue;
