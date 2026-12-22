@@ -33,6 +33,9 @@ internal sealed class SpriteProjection
         GameTexture texture = _assets.GetTexture(textureInfo);
         float textureHeight = texture.Height * (textureInfo.YScale ?? 1f);
 
+        frame.SortBottom = yFloor;
+        frame.SortTop = yFloor + textureHeight;
+
         (float rx1, float ry1) = frame.R1;
         (float rx2, float ry2) = frame.R2;
 
@@ -184,6 +187,8 @@ internal sealed class SpriteProjection
     public void CalculateFloorPlane(RenderableFloorSprite sprite, ref SpriteFrame frame, ref FloorOutline outline, float yFloor, float yaw)
     {
         frame.IntersectsView = false;
+        frame.SortBottom = yFloor;
+        frame.SortTop = yFloor;
         outline.PointCount = 0;
 
         if (MathF.Abs(yFloor) < EdgeOnEpsilon)

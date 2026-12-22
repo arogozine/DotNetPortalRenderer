@@ -1,4 +1,4 @@
-﻿using Tooling;
+using Tooling;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
@@ -6,120 +6,177 @@ using RenderingEngine.Rendering.Memory;
 namespace RenderingEngine.Rendering.Sprites;
 
 // AI Assisted
-/// <summary>measures the depth of sprites and orders them for drawing</summary>
+/// <summary>
+/// orders sprites for drawing: by depth, then corrected for the pairs that share screen columns
+/// and are known from their planes to cover each other the other way round
+/// </summary>
 internal sealed class SpriteDepthSorter
 {
-    private readonly int _width;
     private readonly SpriteFrameBuffer _frames;
-    private SpriteDepthKey[] _depthKeys = new SpriteDepthKey[32];
+    private SpriteOrderKey[] _keys = new SpriteOrderKey[32];
 
-    public SpriteDepthSorter(int width, SpriteFrameBuffer frames)
+    // bit matrix: bit j of row i is set when i is drawn before j
+    private ulong[] _drawnBefore = [];
+    private int[] _waitingFor = [];
+
+    public SpriteDepthSorter(SpriteFrameBuffer frames)
     {
-        _width = width;
         _frames = frames;
     }
 
-    public void AssignDistance(scoped ReadOnlySpan<RenderableSprite> sprites)
+    public void Sort(Span<RenderableSprite> sprites)
     {
-        int width = this._width;
-        float cameraWidthIncr = 2.0f / width;
-
-        for (int j = 0; j < sprites.Length; j++)
+        if (_keys.Length < sprites.Length)
         {
-            RenderableSprite sprite = sprites[j];
+            Array.Resize(ref _keys, sprites.Length);
+        }
+
+        Span<SpriteOrderKey> keys = _keys.AsSpan(0, sprites.Length);
+
+        for (int i = 0; i < sprites.Length; i++)
+        {
+            RenderableSprite sprite = sprites[i];
             ref SpriteFrame frame = ref _frames.For(sprite);
 
-            if (sprite is RenderableBasicSprite)
+            keys[i] = new SpriteOrderKey
             {
-                frame.DistanceMin = CalculateDistance(in frame);
-                frame.DistanceMax = frame.DistanceMin;
+                Sprite = sprite,
+                Id = sprite.Id,
+                IsFlat = sprite is RenderableFloorSprite,
+                Depth = frame.Rotated.Y,
+                Bottom = frame.SortBottom,
+                Top = frame.SortTop,
+                A = frame.R1,
+                B = frame.R2,
+                XLeft = frame.XLeft,
+                XRight = frame.XRight
+            };
+        }
+
+        Order(keys, sprites);
+    }
+
+    /// <summary>writes the sprites of <paramref name="keys"/> to <paramref name="sprites"/> in drawing order. Reorders the keys.</summary>
+    public void Order(Span<SpriteOrderKey> keys, Span<RenderableSprite> sprites)
+    {
+        ArraySortHelper.Sort(keys, SpriteComparer.Instance);
+
+        int count = keys.Length;
+        int stride = (count + 63) >> 6;
+
+        if (!AddConstraints(keys, stride))
+        {
+            for (int i = 0; i < count; i++)
+            {
+                sprites[i] = keys[i].Sprite;
             }
-            else if (sprite is RenderableWallSprite)
+
+            return;
+        }
+
+        EmitInConstraintOrder(keys, sprites, stride);
+    }
+
+    // returns whether any pair has to be drawn against the depth order
+    private bool AddConstraints(ReadOnlySpan<SpriteOrderKey> keys, int stride)
+    {
+        int count = keys.Length;
+
+        if (_waitingFor.Length < count)
+        {
+            Array.Resize(ref _waitingFor, count);
+        }
+
+        if (_drawnBefore.Length < count * stride)
+        {
+            Array.Resize(ref _drawnBefore, count * stride);
+        }
+
+        _waitingFor.AsSpan(0, count).Clear();
+        _drawnBefore.AsSpan(0, count * stride).Clear();
+
+        bool reorders = false;
+
+        for (int i = 0; i < count; i++)
+        {
+            ref readonly SpriteOrderKey far = ref keys[i];
+
+            for (int j = i + 1; j < count; j++)
             {
-                (frame.DistanceMin, frame.DistanceMax) = CalculateDistanceForWallSprite(in frame);
-            }
-            else if (sprite is RenderableFloorSprite floorSprite)
-            {
-                (frame.DistanceMin, frame.DistanceMax) = CalculateDistanceForFloorSprite(in _frames.Outline(floorSprite));
+                ref readonly SpriteOrderKey near = ref keys[j];
+
+                if (far.XRight < near.XLeft || near.XRight < far.XLeft)
+                {
+                    continue;
+                }
+
+                int order = SpriteOcclusion.Order(in far, in near);
+
+                if (order < 0)
+                {
+                    AddConstraint(i, j);
+                }
+                else if (order > 0)
+                {
+                    AddConstraint(j, i);
+                    reorders = true;
+                }
             }
         }
 
-        return;
+        return reorders;
 
-        float CalculateDistance(in SpriteFrame frame)
+        void AddConstraint(int first, int second)
         {
-            (float textureWidth, _) = frame.Texture.GetScaledDimensions();
-
-            float ry = frame.Rotated.Y;
-
-            float d2x = textureWidth;
-            float t1 = -ry * d2x;
-
-            return t1 / -textureWidth;
-        }
-
-        (float DistanceMin, float DistanceMax) CalculateDistanceForWallSprite(in SpriteFrame frame)
-        {
-            float fromToYDistA = CalculateDistance2(frame.R1, frame.R2, frame.XLeft);
-            float fromToYDistB = CalculateDistance2(frame.R1, frame.R2, frame.XRight);
-
-            float distanceMin = MathF.Min(fromToYDistA, fromToYDistB);
-            float distanceMax = MathF.Max(fromToYDistA, fromToYDistB);
-
-            return (distanceMin, distanceMax);
-        }
-
-        static (float DistanceMin, float DistanceMax) CalculateDistanceForFloorSprite(in FloorOutline outline)
-        {
-            float distanceMin = float.MaxValue;
-            float distanceMax = float.MinValue;
-
-            for (int i = 0; i < outline.PointCount; i++)
-            {
-                float depth = outline.ClippedPoints[i].Y;
-                distanceMin = MathF.Min(distanceMin, depth);
-                distanceMax = MathF.Max(distanceMax, depth);
-            }
-
-            return (distanceMin, distanceMax);
-        }
-
-        float CalculateDistance2(Vector2 r1, Vector2 r2, int x)
-        {
-            float rx1 = r1.X;
-            float ry1 = r1.Y;
-            float d2x = r2.X - rx1;
-            float d2y = r2.Y - ry1;
-            float t1 = MathF.FusedMultiplyAdd(rx1, d2y, -ry1 * d2x);
-
-            float cameraRay = -EngineConstants.CameraPlaneX;
-            cameraRay += cameraWidthIncr * x;
-
-            return t1 / MathF.FusedMultiplyAdd(cameraRay, d2y, -d2x);
+            _drawnBefore[first * stride + (second >> 6)] |= 1UL << second;
+            _waitingFor[second]++;
         }
     }
 
-    // far to near, then by height, read from the frames once per sprite
-    public void SortByDepth(Span<RenderableSprite> sprites)
+    // takes the farthest sprite that waits for no other. In a cycle there is none, and the farthest one left is taken.
+    private void EmitInConstraintOrder(scoped ReadOnlySpan<SpriteOrderKey> keys, scoped Span<RenderableSprite> sprites, int stride)
     {
-        if (_depthKeys.Length < sprites.Length)
+        const int Emitted = -1;
+
+        Span<int> waitingFor = _waitingFor.AsSpan(0, keys.Length);
+        int first = 0;
+
+        for (int slot = 0; slot < keys.Length; slot++)
         {
-            Array.Resize(ref _depthKeys, sprites.Length);
-        }
+            while (waitingFor[first] == Emitted)
+            {
+                first++;
+            }
 
-        Span<SpriteDepthKey> keys = _depthKeys.AsSpan(0, sprites.Length);
+            int next = first;
 
-        for (int i = 0; i < sprites.Length; i++)
-        {
-            ref SpriteFrame frame = ref _frames.For(sprites[i]);
-            keys[i] = new SpriteDepthKey(frame.Rotated.Y, frame.SortHeight, sprites[i]);
-        }
+            for (int i = first; i < waitingFor.Length; i++)
+            {
+                if (waitingFor[i] == 0)
+                {
+                    next = i;
+                    break;
+                }
+            }
 
-        ArraySortHelper.Sort(keys, SpriteComparer.Instance);
+            sprites[slot] = keys[next].Sprite;
+            waitingFor[next] = Emitted;
 
-        for (int i = 0; i < sprites.Length; i++)
-        {
-            sprites[i] = keys[i].Sprite;
+            ReadOnlySpan<ulong> row = _drawnBefore.AsSpan(next * stride, stride);
+
+            for (int word = 0; word < row.Length; word++)
+            {
+                for (ulong bits = row[word]; bits != 0; bits &= bits - 1)
+                {
+                    int after = (word << 6) + BitOperations.TrailingZeroCount(bits);
+
+                    // already emitted if it was taken to break a cycle
+                    if (waitingFor[after] > 0)
+                    {
+                        waitingFor[after]--;
+                    }
+                }
+            }
         }
     }
 }

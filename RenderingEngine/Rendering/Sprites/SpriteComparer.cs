@@ -1,32 +1,51 @@
 using SoftwareRendererModels.RenderState;
+using System.Numerics;
 
 namespace RenderingEngine.Rendering.Sprites;
 
 // AI Assisted
-/// <summary>the values a sprite is drawn by, read once per frame so the sort does not touch the frame buffer</summary>
-internal readonly record struct SpriteDepthKey(float Depth, float Height, RenderableSprite Sprite);
+/// <summary>the values a sprite is ordered by, read once per frame so the sort does not touch the frame buffer</summary>
+internal readonly record struct SpriteOrderKey
+{
+    public RenderableSprite Sprite { get; init; }
+    public int Id { get; init; }
+    /// <summary>a floor sprite, which lies in the plane at <see cref="Bottom"/></summary>
+    public bool IsFlat { get; init; }
+    public float Depth { get; init; }
+    /// <summary>heights relative to the eye</summary>
+    public float Bottom { get; init; }
+    public float Top { get; init; }
+    /// <summary>the ends of an upright sprite in camera space</summary>
+    public Vector2 A { get; init; }
+    public Vector2 B { get; init; }
+    public int XLeft { get; init; }
+    public int XRight { get; init; }
+}
 
 // AI Assisted
-internal sealed class SpriteComparer : IComparer<SpriteDepthKey>
+internal sealed class SpriteComparer : IComparer<SpriteOrderKey>
 {
     private SpriteComparer() { }
 
     public readonly static SpriteComparer Instance = new();
 
-    public int Compare(SpriteDepthKey x, SpriteDepthKey y)
+    public int Compare(SpriteOrderKey x, SpriteOrderKey y)
     {
         // far to near by depth of the centre, like Build. At equal depth the sprite
-        // whose height is closest to the eye is drawn last (on top).
+        // whose height is closest to the eye is drawn last (on top), then by id.
         if (x.Depth != y.Depth)
         {
             return x.Depth > y.Depth ? -1 : 1;
         }
 
-        if (x.Height != y.Height)
+        float xHeight = MathF.Abs(x.Bottom);
+        float yHeight = MathF.Abs(y.Bottom);
+
+        if (xHeight != yHeight)
         {
-            return x.Height > y.Height ? -1 : 1;
+            return xHeight > yHeight ? -1 : 1;
         }
 
-        return 0;
+        return x.Id.CompareTo(y.Id);
     }
 }

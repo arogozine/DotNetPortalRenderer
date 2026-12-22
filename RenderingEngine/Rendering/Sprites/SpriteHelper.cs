@@ -16,6 +16,7 @@ internal sealed class SpriteHelper
     private readonly SpriteTransform _transform;
     private readonly SpriteCuller _culler;
     private readonly SpriteProjection _projection;
+    private readonly SpriteDistanceCalculator _distances;
     private readonly SpriteDepthSorter _sorter;
 
     public SpriteHelper(int width, int height, AssetStore assets, RenderContext context)
@@ -25,7 +26,8 @@ internal sealed class SpriteHelper
         _transform = new SpriteTransform(context);
         _culler = new SpriteCuller(width, height, _frames);
         _projection = new SpriteProjection(width, height, assets);
-        _sorter = new SpriteDepthSorter(width, _frames);
+        _distances = new SpriteDistanceCalculator(width, _frames);
+        _sorter = new SpriteDepthSorter(_frames);
     }
 
     public Span<RenderableSprite> GetSpritesForPlayer(PlayerFrame player, Span<RenderableSprite> sprites,
@@ -83,8 +85,6 @@ internal sealed class SpriteHelper
             RenderableSector sector = sectors[sprite.SectorId];
             float yFloor = sector.Floor - pz + sprite.Height;
 
-            frame.SortHeight = MathF.Abs(yFloor);
-
             if (sprite is RenderableFloorSprite floorSprite)
             {
                 _projection.CalculateFloorPlane(floorSprite, ref frame, ref _frames.Outline(floorSprite), yFloor, yaw);
@@ -96,9 +96,8 @@ internal sealed class SpriteHelper
         }
 
         _culler.FilterOutNonIntersectingSprites(ref rotatedSprites);
-        _sorter.AssignDistance(rotatedSprites);
-
-        _sorter.SortByDepth(rotatedSprites);
+        _distances.AssignDistance(rotatedSprites);
+        _sorter.Sort(rotatedSprites);
 
         return rotatedSprites;
     }

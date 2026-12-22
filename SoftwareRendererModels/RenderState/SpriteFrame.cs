@@ -22,7 +22,9 @@ public struct SpriteFrame
     public Vector2 R2;
     public Vector2 R3;
     public Vector2 R4;
-    public float SortHeight;
+    /// <summary>heights relative to the eye. Equal for a floor sprite.</summary>
+    public float SortBottom;
+    public float SortTop;
     public float DistanceMax;
     public float DistanceMin;
     public bool Flipped;
