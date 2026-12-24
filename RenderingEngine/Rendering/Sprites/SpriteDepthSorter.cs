@@ -5,10 +5,10 @@ using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Rendering.Sprites;
 
-// AI Assisted
 /// <summary>
-/// orders sprites for drawing: by depth, then corrected for the pairs that share screen columns
-/// and are known from their planes to cover each other the other way round
+/// Orders sprites for drawing: by depth, then corrected for the pairs that share screen columns
+/// and are known from their planes to cover each other the other way round.
+/// AI Assisted
 /// </summary>
 internal sealed class SpriteDepthSorter
 {
@@ -78,7 +78,7 @@ internal sealed class SpriteDepthSorter
     }
 
     // returns whether any pair has to be drawn against the depth order
-    private bool AddConstraints(ReadOnlySpan<SpriteOrderKey> keys, int stride)
+    private bool AddConstraints(scoped ReadOnlySpan<SpriteOrderKey> keys, int stride)
     {
         int count = keys.Length;
 
@@ -134,7 +134,10 @@ internal sealed class SpriteDepthSorter
     }
 
     // takes the farthest sprite that waits for no other. In a cycle there is none, and the farthest one left is taken.
-    private void EmitInConstraintOrder(scoped ReadOnlySpan<SpriteOrderKey> keys, scoped Span<RenderableSprite> sprites, int stride)
+    private void EmitInConstraintOrder(
+        scoped ReadOnlySpan<SpriteOrderKey> keys,
+        scoped Span<RenderableSprite> sprites,
+        int stride)
     {
         const int Emitted = -1;
 

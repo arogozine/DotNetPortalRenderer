@@ -1,15 +1,19 @@
-﻿using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Rendering.Sprites;
 
-// AI Assisted
-/// <summary>removes the sprites that cannot be seen</summary>
+/// <summary>
+/// Removes the sprites that cannot be seen.
+/// AI Assisted.
+/// </summary>
 internal sealed class SpriteCuller
 {
     private readonly int _width;
     private readonly int _height;
     private readonly SpriteFrameBuffer _frames;
+
+    private readonly List<RenderableSprite> _sprites = [];
 
     public SpriteCuller(int width, int height, SpriteFrameBuffer frames)
     {
@@ -18,10 +22,8 @@ internal sealed class SpriteCuller
         _frames = frames;
     }
 
-    private readonly List<RenderableSprite> _sprites = [];
-
     public List<RenderableSprite> FilterOutSpritesOutsideDepth(
-        scoped Span<RenderableSprite> rotatedSprites,
+        scoped ReadOnlySpan<RenderableSprite> rotatedSprites,
         IReadOnlySet<int> sectors,
         Span<float> maxDepth, Span<float> minDepth)
     {
@@ -162,7 +164,7 @@ internal sealed class SpriteCuller
         return rotatedSprites[..j];
     }
 
-    public void FilterOutNonIntersectingSprites(ref Span<RenderableSprite> rotatedSprites)
+    public Span<RenderableSprite> FilterOutNonIntersectingSprites(Span<RenderableSprite> rotatedSprites)
     {
         // in-place sort out sprites and trim the span
 
@@ -200,9 +202,7 @@ internal sealed class SpriteCuller
             j++;
         }
 
-        rotatedSprites = rotatedSprites[..j];
-
-        return;
+        return rotatedSprites[..j];
 
         bool IntersectsView(in SpriteFrame frame)
         {

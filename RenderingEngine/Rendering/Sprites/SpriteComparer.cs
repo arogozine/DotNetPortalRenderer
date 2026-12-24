@@ -3,8 +3,7 @@ using System.Numerics;
 
 namespace RenderingEngine.Rendering.Sprites;
 
-// AI Assisted
-/// <summary>the values a sprite is ordered by, read once per frame so the sort does not touch the frame buffer</summary>
+/// <summary>The values a sprite is ordered by, read once per frame so the sort does not touch the frame buffer. AI Assisted.</summary>
 internal readonly record struct SpriteOrderKey
 {
     public RenderableSprite Sprite { get; init; }

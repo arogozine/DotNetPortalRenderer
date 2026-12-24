@@ -3,10 +3,10 @@ using System.Collections.Concurrent;
 
 namespace RenderingEngine.Rendering.Textures;
 
-// AI Assisted
 /// <summary>
-/// the textures of one session after palette, shade and transform are applied. Images are made on first use and kept.
+/// The textures of one session after palette, shade and transform are applied. Images are made on first use and kept.
 /// Reads do not lock; two threads that miss at the same time may each make the image, and only the first one stored is used.
+/// AI Assisted.
 /// </summary>
 internal sealed class TextureStore
 {

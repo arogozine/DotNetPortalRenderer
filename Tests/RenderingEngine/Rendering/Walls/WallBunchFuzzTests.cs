@@ -17,8 +17,6 @@ public class WallBunchFuzzTests
         _output = output;
     }
 
-    private static float Cross(Vector2 a, Vector2 b) => (a.X * b.Y) - (a.Y * b.X);
-
     private static bool Crosses(Vector2 p, Vector2 q, Vector2 r, Vector2 s)
     {
         if (p == r || p == s || q == r || q == s)
@@ -28,8 +26,8 @@ public class WallBunchFuzzTests
 
         Vector2 d1 = q - p;
         Vector2 d2 = s - r;
-        float d1r = Cross(d1, r - p), d1s = Cross(d1, s - p);
-        float d2p = Cross(d2, p - r), d2q = Cross(d2, q - r);
+        float d1r = Vector2.Cross(d1, r - p), d1s = Vector2.Cross(d1, s - p);
+        float d2p = Vector2.Cross(d2, p - r), d2q = Vector2.Cross(d2, q - r);
         return d1r * d1s <= 0 && d2p * d2q <= 0;
     }
 

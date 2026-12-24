@@ -1,13 +1,13 @@
-﻿using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Mirrors;
 
 namespace RenderingEngine.Rendering.Sprites;
 
-// AI Assisted
 /// <summary>
-/// determines which sprites can be seen, in drawing order
+/// determines which sprites can be seen, in drawing order.
+/// AI Assisted.
 /// </summary>
 internal sealed class SpriteHelper
 {
@@ -95,7 +95,7 @@ internal sealed class SpriteHelper
             }
         }
 
-        _culler.FilterOutNonIntersectingSprites(ref rotatedSprites);
+        rotatedSprites = _culler.FilterOutNonIntersectingSprites(rotatedSprites);
         _distances.AssignDistance(rotatedSprites);
         _sorter.Sort(rotatedSprites);
 

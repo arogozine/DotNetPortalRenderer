@@ -2,10 +2,10 @@ using SoftwareRendererModels.RenderState;
 
 namespace RenderingEngine.Rendering.Memory;
 
-// AI Assisted
 /// <summary>
-/// the per-view state of the sprites of one renderer. Map sprites are stored at their index (&gt;= 0).
+/// The per-view state of the sprites of one renderer. Map sprites are stored at their index (&gt;= 0).
 /// Mirrored copies take negative indices from an arena that is reset every frame. Chunks never move, so references stay valid when a copy is added.
+/// AI Assisted.
 /// </summary>
 internal sealed class SpriteFrameBuffer
 {

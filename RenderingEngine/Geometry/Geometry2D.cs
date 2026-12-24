@@ -120,10 +120,10 @@ internal static class Geometry2D
 
     public static bool DoSegmentsIntersect(Vector2 p1, Vector2 p2, Vector2 p3, Vector2 p4)
     {
-        float d1 = Cross(p4 - p3, p1 - p3);
-        float d2 = Cross(p4 - p3, p2 - p3);
-        float d3 = Cross(p2 - p1, p3 - p1);
-        float d4 = Cross(p2 - p1, p4 - p1);
+        float d1 = Vector2.Cross(p4 - p3, p1 - p3);
+        float d2 = Vector2.Cross(p4 - p3, p2 - p3);
+        float d3 = Vector2.Cross(p2 - p1, p3 - p1);
+        float d4 = Vector2.Cross(p2 - p1, p4 - p1);
 
         if (((d1 > 0f && d2 < 0f) || (d1 < 0f && d2 > 0f))
             && ((d3 > 0f && d4 < 0f) || (d3 < 0f && d4 > 0f)))
@@ -152,8 +152,6 @@ internal static class Geometry2D
         }
 
         return false;
-
-        static float Cross(Vector2 a, Vector2 b) => a.X * b.Y - a.Y * b.X;
 
         static bool OnSegment(Vector2 p, Vector2 q, Vector2 r)
         {

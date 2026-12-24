@@ -1,4 +1,4 @@
-﻿using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Geometry;
@@ -14,6 +14,8 @@ internal sealed class SpriteTransform
     private readonly RenderContext _context;
     private readonly SpriteFrameBuffer _frames;
     private readonly SpriteViewSelector _viewSelector;
+
+    private RenderableSprite[] _rotatedSprites = new RenderableSprite[32];
 
     public SpriteTransform(RenderContext context)
     {
@@ -56,6 +58,7 @@ internal sealed class SpriteTransform
             frame.R4 = Rotate(floorSprite.PointD);
             frame.Flipped = flipped;
             frame.IntersectsView = false;
+
             return copy;
         }
 
@@ -73,6 +76,7 @@ internal sealed class SpriteTransform
             frame.R2 = Rotate(source.PointB);
             frame.Flipped = flipped;
             frame.IntersectsView = false;
+
             return copy;
         }
 
@@ -100,8 +104,6 @@ internal sealed class SpriteTransform
             return Geometry2D.RotateVertex(moved.X, moved.Y, pSin, pCos, px, py);
         }
     }
-
-    private RenderableSprite[] _rotatedSprites = new RenderableSprite[32];
 
     public Span<RenderableSprite> RotateSprites(scoped ReadOnlySpan<RenderableSprite> sprites, PlayerFrame player)
     {

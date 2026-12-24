@@ -1,6 +1,5 @@
 ﻿using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering.Memory;
-using static RenderingEngine.SharedHelpers;
 
 namespace RenderingEngine.Rendering.Walls;
 
@@ -67,7 +66,7 @@ internal sealed class WallCuller
             RenderableWall wall = rotatedWalls[i];
             ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
 
-            if (WithinInclusive(wallFrame.XLeft, xLeft, xRight) || WithinInclusive(wallFrame.XRight, xLeft, xRight) || WithinInclusive(xLeft, wallFrame.XLeft, wallFrame.XRight) || WithinInclusive(xRight, wallFrame.XLeft, wallFrame.XRight))
+            if (wallFrame.XLeft <= xRight && xLeft <= wallFrame.XRight)
             {
                 rotatedWalls[j] = wall;
                 j++;
@@ -85,13 +84,8 @@ internal sealed class WallCuller
 
             if (wall.Id == parentSectorWall.Id)
             {
-                for (int j = i + 1; j < rotatedWalls.Length; j++, i++)
-                {
-                    rotatedWalls[i] = rotatedWalls[j];
-                }
-
-                rotatedWalls = rotatedWalls[..i];
-                return rotatedWalls;
+                rotatedWalls[(i + 1)..].CopyTo(rotatedWalls[i..]);
+                return rotatedWalls[..^1];
             }
         }
 
@@ -104,7 +98,7 @@ internal sealed class WallCuller
         // given a span of sorted walls closest to furthest,
         // we can determine if further away walls can still be rendered
 
-        Span<bool> visibility = this._visibility;
+        Span<bool> visibility = _visibility;
         visibility.Fill(true);
 
         int j = 0;
@@ -118,7 +112,7 @@ internal sealed class WallCuller
             int xRightExclusive = Math.Min(xRight + 1, _width);
             Span<bool> subspan = visibility[xLeft..xRightExclusive];
             bool visible = subspan.Contains(true);
-            
+
             if (visible)
             {
                 subspan.Clear();

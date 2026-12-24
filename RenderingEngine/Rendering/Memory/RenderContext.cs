@@ -1,12 +1,12 @@
-﻿using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.RenderState;
 using Tooling;
 
 namespace RenderingEngine.Rendering.Memory;
 
-// AI Assisted
 /// <summary>
 /// PortalRender needs a lot of temporary objects. Each renderer owns one context, so renderers do not share pools.
 /// Object Pool is used to prevent GC pauses by re-using temporary objects.
+/// AI Assisted.
 /// </summary>
 internal sealed class RenderContext
 {

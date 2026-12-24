@@ -1,4 +1,4 @@
-﻿using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Geometry;
@@ -6,8 +6,10 @@ using RenderingEngine.Rendering.Walls;
 
 namespace RenderingEngine.Rendering.Sprites;
 
-// AI Assisted
-/// <summary>projects a sprite in camera space onto the screen</summary>
+/// <summary>
+/// Projects a sprite in camera space onto the screen.
+/// AI Assisted
+/// </summary>
 internal sealed class SpriteProjection
 {
     private const float EdgeOnEpsilon = 1e-3f;

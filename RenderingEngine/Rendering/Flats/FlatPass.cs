@@ -257,7 +257,7 @@ internal sealed unsafe class FlatPass : RenderPass
     }
 
     [SkipLocalsInit]
-    private unsafe void RenderFloorOrCeilingColumn(
+    private void RenderFloorOrCeilingColumn(
         Span<ushort> repeatedCount,
         uint* screenPtr,
         uint* texturePtr,
@@ -593,7 +593,7 @@ internal sealed unsafe class FlatPass : RenderPass
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static unsafe (int min_t, int max_t, int min_b, int max_b) CalculateLaneTopBottoms(
+    private static (int min_t, int max_t, int min_b, int max_b) CalculateLaneTopBottoms(
         int x, int* from, int* to, out Vector<int> fromVec, out Vector<int> toVec)
     {
         from += x;

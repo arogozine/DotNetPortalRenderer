@@ -1,4 +1,4 @@
-﻿﻿using System.Numerics;
+﻿using System.Numerics;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 using Tooling;
@@ -344,7 +344,7 @@ internal unsafe interface ICoreRenderer<T>
             if (max_t >= min_b)
             {
                 // no row is shared by all columns
-                RenderUnevenRows(screenIndexPtr, width, textureBuffer, min_t, max_b, startYV, endYV, texturePosV, textureYIncrV, ref textureYPosV);
+                _ = RenderUnevenRows(screenIndexPtr, width, textureBuffer, min_t, max_b, startYV, endYV, texturePosV, textureYIncrV, ref textureYPosV);
             }
             else
             {
@@ -357,7 +357,7 @@ internal unsafe interface ICoreRenderer<T>
                     textureYPosV += textureYIncrV;
                 }
 
-                RenderUnevenRows(screenIndexPtr, width, textureBuffer, min_b, max_b, startYV, endYV, texturePosV, textureYIncrV, ref textureYPosV);
+                _ = RenderUnevenRows(screenIndexPtr, width, textureBuffer, min_b, max_b, startYV, endYV, texturePosV, textureYIncrV, ref textureYPosV);
             }
 
             I.Store(textureYPos_u + i, textureYPosV);

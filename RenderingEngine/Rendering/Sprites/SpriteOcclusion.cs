@@ -52,7 +52,7 @@ internal static class SpriteOcclusion
         Vector2 direction = line.B - line.A;
         float tolerance = Epsilon * direction.Length();
 
-        float eye = Cross(direction, -line.A);
+        float eye = Vector2.Cross(direction, -line.A);
 
         // seen edge on
         if (MathF.Abs(eye) <= tolerance)
@@ -60,8 +60,8 @@ internal static class SpriteOcclusion
             return 0;
         }
 
-        float sideA = Cross(direction, other.A - line.A);
-        float sideB = Cross(direction, other.B - line.A);
+        float sideA = Vector2.Cross(direction, other.A - line.A);
+        float sideB = Vector2.Cross(direction, other.B - line.A);
 
         // positive is the side of the eye
         if (eye < 0f)
@@ -83,7 +83,5 @@ internal static class SpriteOcclusion
         }
 
         return 0;
-
-        static float Cross(Vector2 u, Vector2 v) => u.X * v.Y - u.Y * v.X;
     }
 }

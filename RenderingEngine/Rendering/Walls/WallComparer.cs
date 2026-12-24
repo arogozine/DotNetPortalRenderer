@@ -1,12 +1,12 @@
-﻿using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Rendering.Walls;
 
-// AI Assisted
 /// <summary>
-/// Build's "wallfront" side of line test, in camera space (camera at the origin)
+/// Build's "wallfront" side of line test, in camera space (camera at the origin).
+/// AI Assisted.
 /// </summary>
 internal static class WallComparer
 {
@@ -40,8 +40,8 @@ internal static class WallComparer
 
         // a cross product is the distance from the line scaled by the line's length
         float onLine = OnLineDistance * OnLineDistance * direction.LengthSquared();
-        float sideA = SnapToLine(Cross(direction, wallFrame.R1 - origin), onLine);
-        float sideB = SnapToLine(Cross(direction, wallFrame.R2 - origin), onLine);
+        float sideA = SnapToLine(Vector2.Cross(direction, wallFrame.R1 - origin), onLine);
+        float sideB = SnapToLine(Vector2.Cross(direction, wallFrame.R2 - origin), onLine);
 
         // a point on the line takes the side of the other point
         if (sideA == 0f)
@@ -60,13 +60,10 @@ internal static class WallComparer
             return false;
         }
 
-        onCameraSide = (Cross(direction, -origin) < 0f) == (sideA < 0f);
+        onCameraSide = (Vector2.Cross(direction, -origin) < 0f) == (sideA < 0f);
         return true;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static float SnapToLine(float side, float onLineSquared) => side * side <= onLineSquared ? 0f : side;
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static float Cross(Vector2 a, Vector2 b) => a.X * b.Y - a.Y * b.X;
 }

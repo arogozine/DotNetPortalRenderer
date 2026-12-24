@@ -20,6 +20,7 @@ internal sealed class RenderWorker : IDisposable
         _work = work;
     }
 
+    [MemberNotNull(nameof(_thread))]
     public void Start()
     {
         if (_thread is null)

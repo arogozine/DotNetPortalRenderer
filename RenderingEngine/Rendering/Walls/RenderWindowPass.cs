@@ -8,7 +8,7 @@ namespace RenderingEngine.Rendering.Walls;
 /// <summary>
 /// decides which columns of a sector's window each wall claims. Safe to call from both render threads.
 /// </summary>
-internal sealed unsafe class RenderWindowPass : RenderPass
+internal sealed class RenderWindowPass : RenderPass
 {
     public RenderWindowPass(FrameResources resources) : base(resources)
     {

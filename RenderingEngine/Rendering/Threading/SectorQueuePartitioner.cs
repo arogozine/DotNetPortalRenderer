@@ -1,10 +1,10 @@
-﻿using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.RenderState;
 
 namespace RenderingEngine.Rendering.Threading;
 
-// AI Assisted
 /// <summary>
-/// splits the sectors queued for a depth between the two render threads
+/// Splits the sectors queued for a depth between the two render threads.
+/// AI Assisted.
 /// </summary>
 internal static class SectorQueuePartitioner
 {
@@ -51,20 +51,22 @@ internal static class SectorQueuePartitioner
                 threadBQueue.Add(queue[i]);
             }
         }
+    }
 
-        static int CountRepeatedEntries(ReadOnlySpan<NeighborsToRender> queue, HashSet<RenderableSector> repeated)
+    private static int CountRepeatedEntries(
+        scoped ReadOnlySpan<NeighborsToRender> queue,
+        HashSet<RenderableSector> repeated)
+    {
+        int count = 0;
+
+        for (int i = 0; i < queue.Length; i++)
         {
-            int count = 0;
-
-            for (int i = 0; i < queue.Length; i++)
+            if (repeated.Contains(queue[i].Sector))
             {
-                if (repeated.Contains(queue[i].Sector))
-                {
-                    count++;
-                }
+                count++;
             }
-
-            return count;
         }
+
+        return count;
     }
 }
