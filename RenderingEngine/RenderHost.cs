@@ -39,6 +39,9 @@ public sealed class RenderHost : IDisposable
         _thread = null;
     }
 
+    // TEMP sprite dump
+    // public static void RequestSpriteDump() => Rendering.Sprites.SpriteDump.Request();
+
     public void RequestNextFrame()
     {
         _thread?.RequestNextFrame(_session.CaptureSnapshot());

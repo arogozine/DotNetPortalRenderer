@@ -434,6 +434,15 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
             mirroredSprites.Add(_spriteHelper.GetMirroredSprites(player, Sprites, Sectors, _mirrors.FrameViews[v], _mirrors.FrameSectorIds[v]));
         }
 
+        // TEMP sprite dump
+        // SpriteDump? dump = SpriteDump.TryBegin(player, _pixelWidth, _pixelHeight);
+        // dump?.View("main view", playerVisibleSprites, _context.SpriteFrames, _sectors);
+
+        // for (int v = 0; v < viewCount; v++)
+        // {
+            // dump?.View($"mirror view {v}", mirroredSprites[v].AsSpan(), _context.SpriteFrames, _sectors);
+        // }
+
         // render transparent walls and sprites
         Span<RenderWindowSnapshot> transparentWallsSpan = CollectionsMarshal.AsSpan(_transparentWalls);
         for (int i = transparentWallsSpan.Length - 1; i >= 0; i--)
@@ -442,6 +451,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
 
             if (renderableWall is RenderWindowWallSnapshot transparentWall)
             {
+                // dump?.DrawTransparentWall(transparentWall); // TEMP sprite dump
                 _spritePass.DrawTransparentWall(sectors, transparentWall);
             }
             else if (renderableWall is RenderWindowSpriteSnapshot sectorSprites)
@@ -451,11 +461,14 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
                 Span<float> nextDistance =
                     (--renderDepth) >= 0 ? depthBuffer[(_pixelWidth * renderDepth)..] : default;
 
+                // dump?.Layer(sectorSprites.RenderDepth); // TEMP sprite dump
+
                 List<RenderableSprite> sprites = _spriteHelper.FilterOutSpritesOutsideDepth(playerVisibleSprites,
                     _renderedSectors, currentDistance, nextDistance);
 
                 foreach (RenderableSprite s in sprites)
                 {
+                    // dump?.Draw(s); // TEMP sprite dump
                     _spritePass.DrawSprite(player, sectors, s, sectorSprites);
                 }
 
@@ -466,11 +479,14 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
 
                     foreach (RenderableSprite s in sprites)
                     {
+                        // dump?.Draw(s); // TEMP sprite dump
                         _spritePass.DrawSprite(player, sectors, s, sectorSprites);
                     }
                 }
             }
         }
+
+        // dump?.Save(); // TEMP sprite dump
     }
     
     private Span<RenderablePortalWall> RenderSector(

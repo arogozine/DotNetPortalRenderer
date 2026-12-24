@@ -99,6 +99,12 @@ public partial class SoftwareRendererWindow : GameWindow
         float scale = (float)(args.Time * 60.0);
         _session.Update(ReadPlayerInput(), scale);
 
+        // TEMP sprite dump
+        // if (KeyboardState.IsKeyPressed(Keys.F9))
+        // {
+            // RenderHost.RequestSpriteDump();
+        // }
+
         base.OnUpdateFrame(args);
     }
 
