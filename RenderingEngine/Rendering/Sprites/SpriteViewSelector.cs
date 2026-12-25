@@ -8,17 +8,21 @@ using RenderingEngine.Rendering.Memory;
 namespace RenderingEngine.Rendering.Sprites;
 
 // AI Assisted
-/// <summary>the animation frame and view angle a sprite shows to the player</summary>
+/// <summary>the animation frame and view angle a sprite shows to an eye</summary>
 internal sealed class SpriteViewSelector
 {
     private readonly SpriteFrameBuffer _frames;
+
+    // the sprite's texture with the tile of another view, kept so that changing views does not allocate
+    private readonly Dictionary<(GameTextureInfo, GameTexture), GameTextureInfo> _viewTextures = [];
 
     public SpriteViewSelector(SpriteFrameBuffer frames)
     {
         _frames = frames;
     }
 
-    public void DetermineAngle(RenderableSprite s, PlayerFrame player)
+    /// <param name="eye">where the sprite is seen from, in map coordinates</param>
+    public void DetermineAngle(RenderableSprite s, Vector2 eye, float animationSeconds)
     {
         SpriteDefinition sprite = s.Sprite;
 
@@ -29,30 +33,41 @@ internal sealed class SpriteViewSelector
         }
 
         (float mx, float my) = s.Location;
-        float dx = player.X - mx;
-        float dy = player.Y - my;
+        float dx = eye.X - mx;
+        float dy = eye.Y - my;
 
         ref SpriteFrame frame = ref _frames.For(s);
 
-        // the view is chosen by where the player stands relative to where the sprite faces
+        // the view is chosen by where the eye is relative to where the sprite faces
         frame.AngleToPlayer = MathFormulas.ClampAngle(MathF.Atan2(dy, dx) - sprite.Facing);
 
         TextureAngle[][] frames = animation.AnimationToAngleToTexture;
-        TextureAngle selectedAngle = SelectView(frames[SelectFrame(frames.Length, animation.FrameSeconds, player.AnimationSeconds)], frame.AngleToPlayer);
+        TextureAngle selectedAngle = SelectView(frames[SelectFrame(frames.Length, animation.FrameSeconds, animationSeconds)], frame.AngleToPlayer);
 
         // two views can share a tile and differ only by the mirroring
         frame.ViewFlipped = selectedAngle.Flipped;
 
         if (frame.Texture.Texture != selectedAngle.Texture)
         {
-            // the copy belongs to this view, the shared sprite is not changed
-            frame.Texture = sprite.Texture.Copy(selectedAngle.Texture);
+            // the shared sprite is not changed
+            frame.Texture = ViewTexture(sprite.Texture, selectedAngle.Texture);
 
             (float width, _) = frame.Texture.GetScaledDimensions();
 
             frame.Length = width;
             frame.ViewResized = selectedAngle.Texture != sprite.Texture.Texture;
         }
+    }
+
+    private GameTextureInfo ViewTexture(GameTextureInfo original, GameTexture tile)
+    {
+        if (!_viewTextures.TryGetValue((original, tile), out GameTextureInfo? texture))
+        {
+            texture = original.Copy(tile);
+            _viewTextures.Add((original, tile), texture);
+        }
+
+        return texture;
     }
 
     /// <summary>whether the sprite shows different tiles by angle or time</summary>

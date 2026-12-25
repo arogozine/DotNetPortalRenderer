@@ -37,6 +37,8 @@ internal static class BuildSpriteConverter
             float xScale = ((texture.Width * xRepeat) >> 5) / (float)texture.Width;
             float yScale = textureHeight / texture.Height;
 
+            float alpha = sprite.CStat.HasFlag(SpriteCStat.Translucent) ? 0.5f : 1f;
+
             Dictionary<string, int>? additionalInfo = null;
 
             if (sprite.HiTag != default)
@@ -66,7 +68,7 @@ internal static class BuildSpriteConverter
                         RenderingOptions = ToRenderingOptions(sprite.CStat),
                         XScale = xScale,
                         YScale = yScale,
-                        Alpha = 1f,
+                        Alpha = alpha,
                         XOffset = 0,
                         YOffset = 0,
                         Palette = sprite.Pal,
@@ -91,7 +93,7 @@ internal static class BuildSpriteConverter
                         RenderingOptions = ToRenderingOptions(sprite.CStat),
                         XScale = xScale,
                         YScale = yScale,
-                        Alpha = 1f,
+                        Alpha = alpha,
                         XOffset = 0,
                         YOffset = 0,
                         Palette = sprite.Pal,
@@ -116,7 +118,7 @@ internal static class BuildSpriteConverter
                         RenderingOptions = ToRenderingOptions(sprite.CStat),
                         XScale = xScale,
                         YScale = yScale,
-                        Alpha = 1f,
+                        Alpha = alpha,
                         XOffset = 0,
                         YOffset = 0,
                         Palette = sprite.Pal

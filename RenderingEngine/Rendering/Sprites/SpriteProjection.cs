@@ -39,6 +39,12 @@ internal sealed class SpriteProjection
         frame.Bottom = yFloor;
         frame.Top = yFloor + textureHeight;
 
+        // the reflected ends of a mirrored wall sprite already mirror its image, the flip for that is only for culling
+        if (isWall)
+        {
+            frame.Flipped = frame.ViewFlipped;
+        }
+
         (float rx1, float ry1) = frame.R1;
         (float rx2, float ry2) = frame.R2;
 

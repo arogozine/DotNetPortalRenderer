@@ -39,62 +39,49 @@ internal sealed class SpriteTransform
         Matrix3x2 transform = view.Transform;
 
         ref SpriteFrame source = ref _frames.For(s);
-        bool flipped = view.Flipped ? !source.ViewFlipped : source.ViewFlipped;
-        Vector2 rotated = Rotate(s.Location);
+
+        RenderableSprite copy = s switch
+        {
+            RenderableFloorSprite => _context.MirroredFloorSprite.GetOrCreate(),
+            RenderableWallSprite => _context.MirroredWallSprite.GetOrCreate(),
+            _ => _context.MirroredBasicSprite.GetOrCreate()
+        };
+
+        copy.Sprite = s.Sprite;
+        copy.CopyPlacementFrom(s);
+        copy.Index = _frames.AcquireCopy();
+
+        ref SpriteFrame frame = ref _frames.For(copy);
+        frame.CopyViewFrom(in source);
+
+        // a mirror shows the side of the sprite that faces the reflected eye
+        Refresh(copy, Vector2.Transform(new Vector2(px, py), view.InverseTransform), player.AnimationSeconds);
+
+        frame.Rotated = Rotate(s.Location);
+        frame.Flipped = view.Flipped ? !frame.ViewFlipped : frame.ViewFlipped;
+        frame.IntersectsView = false;
 
         if (s is RenderableFloorSprite floorSprite)
         {
-            RenderableFloorSprite copy = _context.MirroredFloorSprite.GetOrCreate();
-            copy.Sprite = s.Sprite;
-            copy.CopyPlacementFrom(s);
-            copy.Index = _frames.AcquireCopy();
-
-            ref SpriteFrame frame = ref _frames.For(copy);
-            frame.CopyViewFrom(in source);
-            frame.Rotated = rotated;
-            frame.R1 = Rotate(source.PointA);
-            frame.R2 = Rotate(source.PointB);
+            frame.R1 = Rotate(frame.PointA);
+            frame.R2 = Rotate(frame.PointB);
             frame.R3 = Rotate(floorSprite.PointC);
             frame.R4 = Rotate(floorSprite.PointD);
-            frame.Flipped = flipped;
-            frame.IntersectsView = false;
-
-            return copy;
         }
-
-        if (s is RenderableWallSprite)
+        else if (s is RenderableWallSprite)
         {
-            RenderableWallSprite copy = _context.MirroredWallSprite.GetOrCreate();
-            copy.Sprite = s.Sprite;
-            copy.CopyPlacementFrom(s);
-            copy.Index = _frames.AcquireCopy();
+            frame.R1 = Rotate(frame.PointA);
+            frame.R2 = Rotate(frame.PointB);
+        }
+        else
+        {
+            (float textureWidth, _) = frame.Texture.GetScaledDimensions();
 
-            ref SpriteFrame frame = ref _frames.For(copy);
-            frame.CopyViewFrom(in source);
-            frame.Rotated = rotated;
-            frame.R1 = Rotate(source.PointA);
-            frame.R2 = Rotate(source.PointB);
-            frame.Flipped = flipped;
-            frame.IntersectsView = false;
-
-            return copy;
+            frame.R1 = new Vector2(frame.Rotated.X - textureWidth / 2, frame.Rotated.Y);
+            frame.R2 = new Vector2(frame.Rotated.X + textureWidth / 2, frame.Rotated.Y);
         }
 
-        RenderableBasicSprite basicCopy = _context.MirroredBasicSprite.GetOrCreate();
-        (float textureWidth, _) = source.Texture.GetScaledDimensions();
-
-        basicCopy.Sprite = s.Sprite;
-        basicCopy.CopyPlacementFrom(s);
-        basicCopy.Index = _frames.AcquireCopy();
-
-        ref SpriteFrame basicFrame = ref _frames.For(basicCopy);
-        basicFrame.CopyViewFrom(in source);
-        basicFrame.Rotated = rotated;
-        basicFrame.R1 = new Vector2(rotated.X - textureWidth / 2, rotated.Y);
-        basicFrame.R2 = new Vector2(rotated.X + textureWidth / 2, rotated.Y);
-        basicFrame.Flipped = flipped;
-        basicFrame.IntersectsView = false;
-        return basicCopy;
+        return copy;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         Vector2 Rotate(Vector2 p)
@@ -108,9 +95,9 @@ internal sealed class SpriteTransform
     /// <summary>
     /// brings the sprite's frame up to date with the view it shows and with where it is now
     /// </summary>
-    public void Refresh(RenderableSprite s, PlayerFrame player)
+    public void Refresh(RenderableSprite s, Vector2 eye, float animationSeconds)
     {
-        _viewSelector.DetermineAngle(s, player);
+        _viewSelector.DetermineAngle(s, eye, animationSeconds);
 
         ref SpriteFrame frame = ref _frames.For(s);
 
@@ -147,7 +134,7 @@ internal sealed class SpriteTransform
 
         void RotateSprite(RenderableSprite s)
         {
-            Refresh(s, player);
+            Refresh(s, new Vector2(px, py), player.AnimationSeconds);
 
             ref SpriteFrame frame = ref _frames.For(s);
             GameTextureInfo texture = frame.Texture;

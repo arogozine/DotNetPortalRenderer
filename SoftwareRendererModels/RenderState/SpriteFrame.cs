@@ -49,6 +49,7 @@ public struct SpriteFrame
         Length = source.Length;
         PointA = source.PointA;
         PointB = source.PointB;
+        ViewResized = source.ViewResized;
         Initialized = true;
     }
 }
