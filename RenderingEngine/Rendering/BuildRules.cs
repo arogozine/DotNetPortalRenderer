@@ -33,14 +33,13 @@ internal sealed unsafe class BuildRules : GameRules
 
     public override ushort* CalculateTransparentWall(
         ReadOnlySpan<RenderableSector> sectors,
-        RenderWindowWallSnapshot renderableWall)
+        RenderWindowWallSnapshot renderableWall,
+        ReadOnlySpan<int> columnReach)
     {
         int width = PixelWidth;
 
         int offset = PixelWidth * renderableWall.Depth;
 
-        Span<float> spriteDistance = SpriteCacheMemoryPool.GetBucket<float>(SpriteCachePoolBucket.Distance)[offset..];
-        Span<RenderColumnStatus> columnStatus = SpriteCacheMemoryPool.GetBucket<RenderColumnStatus>(SpriteCachePoolBucket.RenderStatus)[offset..];
 
         Span<int> wallStart = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WallStart)[offset..];
         Span<int> wallEnd = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WallEnd)[offset..];
@@ -95,25 +94,17 @@ internal sealed unsafe class BuildRules : GameRules
 
         for (int x = wallFromX; x <= wallToX; x++, cameraRay += cameraWidthIncr, wallStartY += ceilDistIncr, wallEndY += floorDistIncr)
         {
-            RenderColumnStatus columnStatusY = columnStatus[x];
-
-            if (columnStatusY.PortalRenderable)
+            // a nearer layer closed this column
+            if (columnReach[x] < renderableWall.Depth)
             {
                 repeatedCountPtr[x - wallFromX] = 0;
                 continue;
             }
 
-            float distance = spriteDistance[x];
             int floorEndY = wallEnd[x];
             int ceilingStartY = wallStart[x];
 
-            (float distanceY, float fromToYdist) = WallProjection.CalculateDistance(wallFrame.R1, cameraRay, t1, d2y, d2x);
-
-            if (fromToYdist > distance)
-            {
-                repeatedCountPtr[x - wallFromX] = 0;
-                continue;
-            }
+            (float distanceY, _) = WallProjection.CalculateDistance(wallFrame.R1, cameraRay, t1, d2y, d2x);
 
             float pixelsPerUnit = (wallEndY - wallStartY) * oneOverSectorHeight;
 

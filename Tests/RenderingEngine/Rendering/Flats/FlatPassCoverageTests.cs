@@ -32,7 +32,10 @@ public unsafe class FlatPassCoverageTests
     public void RenderFlat_CoversExactlyFromToRows(bool floor, int stagger, bool oneColumnAtATime)
     {
         AlignedMemoryPool memoryPool = AlignedMemoryPool.GeneratePool(Width, (int)MemoryPoolBucket.Buffer + Height + 1);
-        DynamicAlignedMemoryPool spriteCachePool = DynamicAlignedMemoryPool.GeneratePool(Width, (int)SpriteCachePoolBucket.RenderStatus + 1);
+        DynamicAlignedMemoryPool spriteCachePool = DynamicAlignedMemoryPool.GeneratePool(Width, (int)SpriteCachePoolBucket.WallEnd + 1);
+
+        AlignedMemoryPool rowDistancePool = AlignedMemoryPool.GeneratePool(Height + Vector<float>.Count, 1);
+        float* rowDistances = (float*)rowDistancePool.GetBucketPtr(0);
 
         try
         {
@@ -42,13 +45,12 @@ public unsafe class FlatPassCoverageTests
                 PixelHeight = Height,
                 Buffer = memoryPool.GetBucketPtr(MemoryPoolBucket.Buffer),
                 MemoryPool = memoryPool,
+                RowDistances = rowDistances,
                 SpriteCacheMemoryPool = spriteCachePool,
                 Context = new RenderContext(),
                 Textures = new TextureStore(),
                 Assets = new AssetStore()
             };
-
-            float* rowDistances = memoryPool.GetBucketPtr<float>(MemoryPoolBucket.CameraHeightToMapYPos);
 
             for (int y = 0; y < Height; y++)
             {
@@ -122,6 +124,7 @@ public unsafe class FlatPassCoverageTests
         {
             spriteCachePool.Dispose();
             memoryPool.Dispose();
+            rowDistancePool.Dispose();
         }
     }
 

@@ -14,6 +14,7 @@ internal sealed class MirrorView
     public MirrorView(int id, MirrorView? parent, Matrix3x2 transform)
     {
         Id = id;
+        Parent = parent;
         ReflectionCount = (parent?.ReflectionCount ?? 0) + 1;
         Transform = transform;
 
@@ -23,6 +24,9 @@ internal sealed class MirrorView
     }
 
     public int Id { get; }
+
+    /// <summary>the view the mirror is seen from, null when it is the real view</summary>
+    public MirrorView? Parent { get; }
 
     public int ReflectionCount { get; }
 

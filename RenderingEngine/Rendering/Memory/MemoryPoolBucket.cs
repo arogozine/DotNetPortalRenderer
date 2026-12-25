@@ -7,10 +7,6 @@ internal enum MemoryPoolBucket
     /// </summary>
     AngleCache,
     /// <summary>
-    /// Generated once per window size
-    /// </summary>
-    CameraHeightToMapYPos,
-    /// <summary>
     /// Rendering / rendered status of each column
     /// </summary>
     RenderColumnStatus,

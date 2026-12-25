@@ -40,14 +40,13 @@ internal sealed unsafe class DoomRules : GameRules
 
     public override ushort* CalculateTransparentWall(
         ReadOnlySpan<RenderableSector> sectors,
-        RenderWindowWallSnapshot renderableWall)
+        RenderWindowWallSnapshot renderableWall,
+        ReadOnlySpan<int> columnReach)
     {
         int width = PixelWidth;
 
         int bufferOffset = PixelWidth * (renderableWall.Depth + 1);
 
-        Span<float> distanceSpan = SpriteCacheMemoryPool.GetBucket<float>(SpriteCachePoolBucket.Distance)[bufferOffset..];
-        Span<RenderColumnStatus> columnStatus = SpriteCacheMemoryPool.GetBucket<RenderColumnStatus>(SpriteCachePoolBucket.RenderStatus)[bufferOffset..];
 
         Span<int> wallStart = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WallStart)[bufferOffset..];
         Span<int> wallEnd = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WallEnd)[bufferOffset..];
@@ -101,25 +100,17 @@ internal sealed unsafe class DoomRules : GameRules
 
         for (int x = wallFromX; x <= wallToX; x++, cameraRay += cameraWidthIncr, wallStartY += ceilDistIncr, wallEndY += floorDistIncr)
         {
-            RenderColumnStatus status = columnStatus[x];
-
-            if (status.PortalRenderable)
+            // a nearer layer closed this column
+            if (columnReach[x] < renderableWall.Depth)
             {
                 repeatedCountPtr[x - wallFromX] = 0;
                 continue;
             }
 
-            float dist = distanceSpan[x];
             int floorEnd = wallEnd[x];
             int ceilingStart = wallStart[x];
 
-            (float distance, float fromToYdist) = WallProjection.CalculateDistance(wallFrame.R1, cameraRay, t1, d2y, d2x);
-
-            if (fromToYdist > dist)
-            {
-                repeatedCountPtr[x - wallFromX] = 0;
-                continue;
-            }
+            (float distance, _) = WallProjection.CalculateDistance(wallFrame.R1, cameraRay, t1, d2y, d2x);
 
             float pixelsPerUnit = (wallEndY - wallStartY) * oneOverSectorHeight;
 

@@ -59,7 +59,7 @@ public class SpriteFrameUpdate
     [Benchmark]
     public int GetSpritesForPlayer()
     {
-        return _helper.GetSpritesForPlayer(_player, _sprites, _sectors).Length;
+        return _helper.GetSpritesForPlayer(_player, _sprites, _sectors, _viewSectorIds).Length;
     }
 
     [Benchmark]

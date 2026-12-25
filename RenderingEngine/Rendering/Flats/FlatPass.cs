@@ -319,7 +319,7 @@ internal sealed unsafe class FlatPass : RenderPass
         // For slopes
         Vector<float> nX, nY, nZ, pX, pY, pZ, dir_z;
 
-        float* incrCachePtr = MemoryPool.GetBucketPtr<float>(MemoryPoolBucket.CameraHeightToMapYPos);
+        float* incrCachePtr = RowDistances;
 
         CreateSlopeVectors();
 

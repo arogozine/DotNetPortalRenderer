@@ -1,4 +1,5 @@
 using SoftwareRendererModels.RenderState;
+using RenderingEngine.Rendering.Walls;
 
 namespace RenderingEngine.Rendering.Threading;
 
@@ -21,4 +22,5 @@ internal sealed class RenderThreadState
     public readonly List<NeighborsToRender> SectorQueue = [];
     public readonly List<RenderablePortalWall> RenderableWalls = [];
     public readonly List<RenderablePortalWall> NeighborsForDepth = [];
+    public readonly List<LayerWall> Walls = [];
 }

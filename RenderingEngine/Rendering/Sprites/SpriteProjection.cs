@@ -14,6 +14,7 @@ internal sealed class SpriteProjection
 {
     private const float EdgeOnEpsilon = 1e-3f;
     private const float MinDepth = 1e-6f;
+    private const float RowRounding = 1f / 256f;
 
     private readonly int _width;
     private readonly int _height;
@@ -35,8 +36,8 @@ internal sealed class SpriteProjection
         GameTexture texture = _assets.GetTexture(textureInfo);
         float textureHeight = texture.Height * (textureInfo.YScale ?? 1f);
 
-        frame.SortBottom = yFloor;
-        frame.SortTop = yFloor + textureHeight;
+        frame.Bottom = yFloor;
+        frame.Top = yFloor + textureHeight;
 
         (float rx1, float ry1) = frame.R1;
         (float rx2, float ry2) = frame.R2;
@@ -189,8 +190,8 @@ internal sealed class SpriteProjection
     public void CalculateFloorPlane(RenderableFloorSprite sprite, ref SpriteFrame frame, ref FloorOutline outline, float yFloor, float yaw)
     {
         frame.IntersectsView = false;
-        frame.SortBottom = yFloor;
-        frame.SortTop = yFloor;
+        frame.Bottom = yFloor;
+        frame.Top = yFloor;
         outline.PointCount = 0;
 
         if (MathF.Abs(yFloor) < EdgeOnEpsilon)
@@ -230,7 +231,7 @@ internal sealed class SpriteProjection
         float halfWidth = _width / 2f;
         float halfHeight = _height / 2f;
         float maxX = _width - 1f;
-        float maxY = _height - 1f;
+        float maxY = _height;
 
         float minScreenX = float.MaxValue;
         float maxScreenX = float.MinValue;
@@ -242,6 +243,12 @@ internal sealed class SpriteProjection
 
             float screenX = Math.Clamp(halfWidth - p.X / depth * scale, 0f, maxX);
             float screenY = Math.Clamp(halfHeight - (yFloor / depth - yaw) * _height, 0f, maxY);
+
+            // rows are truncated, so an edge rounded to just above the bottom of the screen would lose the last row
+            if (screenY > maxY - RowRounding)
+            {
+                screenY = maxY;
+            }
 
             outline.ClippedPoints[i] = p;
             outline.ScreenPoints[i] = new Vector2(screenX, screenY);

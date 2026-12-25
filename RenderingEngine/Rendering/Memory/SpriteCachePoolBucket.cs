@@ -5,8 +5,6 @@
 /// </summary>
 internal enum SpriteCachePoolBucket
 {
-    Distance,
     WallStart,
-    WallEnd,
-    RenderStatus
+    WallEnd
 }

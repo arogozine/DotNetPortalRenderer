@@ -15,7 +15,11 @@ public struct SpriteFrame
     public float Length;
     public Vector2 PointA;
     public Vector2 PointB;
+    /// <summary>the view shown has another tile than the sprite's own, so the ends follow its width</summary>
+    public bool ViewResized;
     public float AngleToPlayer;
+    /// <summary>the mirroring of the view shown. <see cref="Flipped"/> starts from it and is changed by projection.</summary>
+    public bool ViewFlipped;
     public bool IntersectsView;
     public Vector2 Rotated;
     public Vector2 R1;
@@ -23,8 +27,8 @@ public struct SpriteFrame
     public Vector2 R3;
     public Vector2 R4;
     /// <summary>heights relative to the eye. Equal for a floor sprite.</summary>
-    public float SortBottom;
-    public float SortTop;
+    public float Bottom;
+    public float Top;
     public float DistanceMax;
     public float DistanceMin;
     public bool Flipped;
@@ -34,6 +38,10 @@ public struct SpriteFrame
     public int YLeftFloor;
     public int YRightCeil;
     public int YRightFloor;
+    /// <summary>where the sprite clipper keeps the columns, and the range of the portal layers that draw the sprite</summary>
+    public int LayerStart;
+    public int NearLayer;
+    public int FarLayer;
 
     public void CopyViewFrom(in SpriteFrame source)
     {

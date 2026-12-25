@@ -4,6 +4,9 @@ using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Security.Cryptography;
 using RenderingEngine.Rendering;
+using RenderingEngine.Simulation;
+using SkiaSharp;
+using System.Numerics;
 
 namespace RegressionTools;
 
@@ -14,9 +17,16 @@ internal static unsafe class FrameHash
     private const int Width = 640;
     private const int Height = 400;
     private const int AngleSteps = 16;
+    private const int SpriteViewpoints = 48;
+    private const float ViewDistance = 96f;
 
-    public static string[] Render(Arguments arguments)
+    public static string[] Render(Arguments arguments, string? dumpDirectory)
     {
+        if (dumpDirectory is not null)
+        {
+            _ = Directory.CreateDirectory(dumpDirectory);
+        }
+
         var session = new GameSession(arguments);
         IFrameRenderer renderer = session.ResourceType == GameResourceType.Doom
             ? new DoomRenderer(Width, Height, session.Assets, session.Textures) { Sprites = session.Map.Sprites, Sectors = session.Map.Sectors }
@@ -38,10 +48,29 @@ internal static unsafe class FrameHash
                         Angle = angle, Yaw = 0f, AnimationSeconds = animation
                     };
 
-                    _ = renderer.DrawFrame(frame);
+                    string view = $"{label} angle={step} anim={animation:F1}";
+
+                    // a pixel the renderer leaves undrawn must not show the previous view
+                    new Span<uint>(renderer.Buffer, Width * Height).Clear();
+
+                    try
+                    {
+                        _ = renderer.DrawFrame(frame);
+                    }
+                    catch (ArgumentOutOfRangeException exception)
+                    {
+                        // a view the renderer cannot draw is a result to compare too
+                        lines.Add($"{view} error={exception.TargetSite?.DeclaringType?.Name}.{exception.TargetSite?.Name}");
+                        continue;
+                    }
+
+                    if (dumpDirectory is not null)
+                    {
+                        Save(renderer.Buffer, Path.Combine(dumpDirectory, $"{label}_{step}_{animation * 10:F0}.png"));
+                    }
 
                     ReadOnlySpan<byte> pixels = new(renderer.Buffer, Width * Height * sizeof(uint));
-                    lines.Add($"{label} angle={step} anim={animation:F1} sha={Convert.ToHexString(SHA256.HashData(pixels))}");
+                    lines.Add($"{view} sha={Convert.ToHexString(SHA256.HashData(pixels))}");
                 }
             }
         }
@@ -55,9 +84,33 @@ internal static unsafe class FrameHash
         (float sx, float sy, float sz) = session.Player.Where;
         yield return (sx, sy, sz, session.Player.Sector, "spawn");
 
-        foreach (RenderableSprite sprite in session.Map.Sprites.Where(s => s.SectorId >= 0).Take(4))
+        // sprites spread over the whole map, each seen from the four sides
+        RenderableSprite[] sprites = session.Map.Sprites.Where(static s => s.SectorId >= 0).ToArray();
+        int stride = Math.Max(1, sprites.Length / SpriteViewpoints);
+        Vector2[] sides = [new(0f, -ViewDistance), new(ViewDistance, 0f), new(0f, ViewDistance), new(-ViewDistance, 0f)];
+
+        for (int i = 0; i < sprites.Length; i += stride)
         {
-            yield return (sprite.Location.X, sprite.Location.Y - 96f, sz, sprite.SectorId, $"sprite{sprite.Id}");
+            RenderableSprite sprite = sprites[i];
+            Vector2 eye = sprite.Location + sides[i / stride % sides.Length];
+
+            if (SectorLocator.FindConnected(session.Map.Sectors, sprite.SectorId, eye) is not { } sector)
+            {
+                continue;
+            }
+
+            float z = session.Map.Sectors[sector].Floor + EngineConstants.PlayerHeight;
+
+            yield return (eye.X, eye.Y, z, sector, $"sprite{i}");
         }
+    }
+
+    private static void Save(void* buffer, string path)
+    {
+        SKImageInfo info = new(Width, Height, SKColorType.Bgra8888, SKAlphaType.Opaque);
+        using SKImage image = SKImage.FromPixelCopy(info, (nint)buffer, info.RowBytes);
+        using SKData data = image.Encode(SKEncodedImageFormat.Png, 100);
+        using FileStream stream = File.Create(path);
+        data.SaveTo(stream);
     }
 }

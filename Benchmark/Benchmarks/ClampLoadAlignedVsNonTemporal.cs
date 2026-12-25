@@ -51,7 +51,7 @@ public unsafe class ClampLoadAlignedVsNonTemporal
     public void LoadAligned()
     {
         Vector<int> zero = Vector<int>.Zero;
-        Vector<int> max = Vector.Create(PixelHeight - 1);
+        Vector<int> max = Vector.Create(PixelHeight);
 
         for (int i = 0; i < Width; i += Vector<int>.Count)
         {
@@ -75,7 +75,7 @@ public unsafe class ClampLoadAlignedVsNonTemporal
     public void LoadAlignedNonTemporal()
     {
         Vector<int> zero = Vector<int>.Zero;
-        Vector<int> max = Vector.Create(PixelHeight - 1);
+        Vector<int> max = Vector.Create(PixelHeight);
 
         for (int i = 0; i < Width; i += Vector<int>.Count)
         {

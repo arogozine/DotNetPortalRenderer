@@ -14,22 +14,25 @@ internal static class FrameHashCommand
         var mapOption = new Option<string>("--map") { Description = "Map name or identifier", Required = true };
         var baselineOption = new Option<string>("--baseline") { Description = "Baseline hash file path", Required = true };
 
+        var dumpOption = new Option<string?>("--dump") { Description = "Directory to write every frame to as PNG" };
+
         var record = new Command("record", "Render fixed views and write the frame hashes to the baseline file")
         {
-            iwadOption, pwadOption, grpOption, mapOption, baselineOption
+            iwadOption, pwadOption, grpOption, mapOption, baselineOption, dumpOption
         };
 
         var compare = new Command("compare", "Render fixed views and compare the frame hashes with the baseline file")
         {
-            iwadOption, pwadOption, grpOption, mapOption, baselineOption
+            iwadOption, pwadOption, grpOption, mapOption, baselineOption, dumpOption
         };
 
         record.SetAction(parseResult =>
         {
-            string[] lines = FrameHash.Render(ReadArguments(parseResult));
+            string[] lines = FrameHash.Render(ReadArguments(parseResult), parseResult.GetValue(dumpOption));
             File.WriteAllLines(parseResult.GetRequiredValue(baselineOption), lines);
-            Console.WriteLine($"Recorded {lines.Length} frame hashes");
-            return 0;
+            int errors = CountErrors(lines);
+            Console.WriteLine($"Recorded {lines.Length} frame hashes{DescribeErrors(errors)}");
+            return errors == 0 ? 0 : 1;
         });
 
         compare.SetAction(parseResult =>
@@ -42,7 +45,7 @@ internal static class FrameHashCommand
             }
 
             string[] expected = File.ReadAllLines(baselinePath);
-            string[] actual = FrameHash.Render(ReadArguments(parseResult));
+            string[] actual = FrameHash.Render(ReadArguments(parseResult), parseResult.GetValue(dumpOption));
 
             int mismatches = Math.Abs(expected.Length - actual.Length);
             for (int i = 0; i < Math.Min(expected.Length, actual.Length); i++)
@@ -55,14 +58,21 @@ internal static class FrameHashCommand
                 Console.Error.WriteLine($"         actual:   {actual[i]}");
             }
 
-            Console.WriteLine(mismatches == 0 ? $"OK: {actual.Length} frame hashes match" : $"FAILED: {mismatches} mismatches");
-            return mismatches == 0 ? 0 : 1;
+            string result = mismatches == 0 ? $"OK: {actual.Length} frame hashes match" : $"FAILED: {mismatches} mismatches";
+            // a view that fails to render fails the run, even when the baseline has the same failure
+            int errors = CountErrors(actual);
+            Console.WriteLine(result + DescribeErrors(errors));
+            return mismatches == 0 && errors == 0 ? 0 : 1;
         });
 
         return new Command("frame-hash", "Frame hash regression check")
         {
             record, compare
         };
+
+        static int CountErrors(string[] lines) => lines.Count(static line => line.Contains(" error=", StringComparison.Ordinal));
+
+        static string DescribeErrors(int errors) => errors == 0 ? string.Empty : $" ({errors} views failed to render)";
 
         Arguments ReadArguments(ParseResult parseResult) => new()
         {

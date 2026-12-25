@@ -1,6 +1,7 @@
 ﻿using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
+using System.Diagnostics.CodeAnalysis;
 using RenderingEngine.Geometry;
 using RenderingEngine.Rendering.Memory;
 
@@ -21,8 +22,9 @@ internal sealed class SpriteViewSelector
     {
         SpriteDefinition sprite = s.Sprite;
 
-        if (sprite.AnimationAngle is not { AnimationToAngleToTexture.Length: > 0 } animation)
+        if (!HasViews(sprite, out GameSpriteAnimation? animation))
         {
+            _frames.For(s).ViewFlipped = false;
             return;
         }
 
@@ -39,7 +41,7 @@ internal sealed class SpriteViewSelector
         TextureAngle selectedAngle = SelectView(frames[SelectFrame(frames.Length, animation.FrameSeconds, player.AnimationSeconds)], frame.AngleToPlayer);
 
         // two views can share a tile and differ only by the mirroring
-        frame.Flipped = selectedAngle.Flipped;
+        frame.ViewFlipped = selectedAngle.Flipped;
 
         if (frame.Texture.Texture != selectedAngle.Texture)
         {
@@ -48,17 +50,17 @@ internal sealed class SpriteViewSelector
 
             (float width, _) = frame.Texture.GetScaledDimensions();
 
-            (float x, float y) = sprite.Location;
-
-            float rx1 = x - width * 0.5f;
-            float rx2 = x + width * 0.5f;
-            float ry1 = y;
-            float ry2 = y;
-
             frame.Length = width;
-            frame.PointA = new Vector2(rx1, ry1);
-            frame.PointB = new Vector2(rx2, ry2);
+            frame.ViewResized = selectedAngle.Texture != sprite.Texture.Texture;
         }
+    }
+
+    /// <summary>whether the sprite shows different tiles by angle or time</summary>
+    public static bool HasViews(SpriteDefinition sprite, [NotNullWhen(true)] out GameSpriteAnimation? animation)
+    {
+        animation = sprite.AnimationAngle;
+
+        return animation is { AnimationToAngleToTexture.Length: > 0 };
     }
 
     /// <summary>the animation frame shown <paramref name="seconds"/> into the animation.</summary>

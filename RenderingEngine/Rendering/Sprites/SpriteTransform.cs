@@ -27,6 +27,7 @@ internal sealed class SpriteTransform
     /// <summary>
     /// a copy of <paramref name="s"/> moved into <paramref name="view"/> and rotated relative to the player.
     /// The copies come from object pools, and their view state from the frame buffer's copy arena.
+    /// The frame of <paramref name="s"/> must be up to date, see <see cref="RotateSprites"/>.
     /// </summary>
     public RenderableSprite CreateMirroredCopy(RenderableSprite s, PlayerFrame player, MirrorView view)
     {
@@ -36,17 +37,15 @@ internal sealed class SpriteTransform
         float py = player.Y;
         Matrix3x2 transform = view.Transform;
 
-        _viewSelector.DetermineAngle(s, player);
-
         ref SpriteFrame source = ref _frames.For(s);
-        bool flipped = view.Flipped ? !source.Flipped : source.Flipped;
+        bool flipped = view.Flipped ? !source.ViewFlipped : source.ViewFlipped;
         Vector2 rotated = Rotate(s.Location);
 
         if (s is RenderableFloorSprite floorSprite)
         {
             RenderableFloorSprite copy = _context.MirroredFloorSprite.GetOrCreate();
             copy.Sprite = s.Sprite;
-            copy.SectorId = s.SectorId;
+            copy.CopyPlacementFrom(s);
             copy.Index = _frames.AcquireCopy();
 
             ref SpriteFrame frame = ref _frames.For(copy);
@@ -66,7 +65,7 @@ internal sealed class SpriteTransform
         {
             RenderableWallSprite copy = _context.MirroredWallSprite.GetOrCreate();
             copy.Sprite = s.Sprite;
-            copy.SectorId = s.SectorId;
+            copy.CopyPlacementFrom(s);
             copy.Index = _frames.AcquireCopy();
 
             ref SpriteFrame frame = ref _frames.For(copy);
@@ -81,10 +80,10 @@ internal sealed class SpriteTransform
         }
 
         RenderableBasicSprite basicCopy = _context.MirroredBasicSprite.GetOrCreate();
-        float textureWidth = source.Texture.Width * (source.Texture.XScale ?? 1f);
+        (float textureWidth, _) = source.Texture.GetScaledDimensions();
 
         basicCopy.Sprite = s.Sprite;
-        basicCopy.SectorId = s.SectorId;
+        basicCopy.CopyPlacementFrom(s);
         basicCopy.Index = _frames.AcquireCopy();
 
         ref SpriteFrame basicFrame = ref _frames.For(basicCopy);
@@ -102,6 +101,28 @@ internal sealed class SpriteTransform
             // into the mirrored view, then to face 'up' from the player at (0, 0)
             Vector2 moved = Vector2.Transform(p, transform);
             return Geometry2D.RotateVertex(moved.X, moved.Y, pSin, pCos, px, py);
+        }
+    }
+
+    /// <summary>
+    /// brings the sprite's frame up to date with the view it shows and with where it is now
+    /// </summary>
+    public void Refresh(RenderableSprite s, PlayerFrame player)
+    {
+        _viewSelector.DetermineAngle(s, player);
+
+        ref SpriteFrame frame = ref _frames.For(s);
+
+        if (frame.ViewResized)
+        {
+            Vector2 halfWidth = new(frame.Length * 0.5f, 0f);
+            frame.PointA = s.Location - halfWidth;
+            frame.PointB = s.Location + halfWidth;
+        }
+        else
+        {
+            frame.PointA = s.PointA;
+            frame.PointB = s.PointB;
         }
     }
 
@@ -130,12 +151,15 @@ internal sealed class SpriteTransform
 
         void RotateSprite(RenderableSprite s)
         {
+            Refresh(s, player);
+
             ref SpriteFrame frame = ref _frames.For(s);
             GameTextureInfo texture = frame.Texture;
 
-            Vector2 rotated = RotateVertex(s.Location);
+            // projection changes it, so every frame starts from the view's own
+            frame.Flipped = frame.ViewFlipped;
 
-            _viewSelector.DetermineAngle(s, player);
+            Vector2 rotated = RotateVertex(s.Location);
 
             if (s is RenderableFloorSprite floorSprite)
             {
@@ -149,7 +173,6 @@ internal sealed class SpriteTransform
                 frame.R2 = r2;
                 frame.R3 = r3;
                 frame.R4 = r4;
-                frame.Flipped = false;
             }
             else if (s is RenderableWallSprite)
             {
@@ -159,11 +182,10 @@ internal sealed class SpriteTransform
                 frame.Rotated = rotated;
                 frame.R1 = r1;
                 frame.R2 = r2;
-                frame.Flipped = false;
             }
             else
             {
-                float textureWidth = texture.Width * (texture.XScale ?? 1f);
+                (float textureWidth, _) = texture.GetScaledDimensions();
 
                 float rx1 = rotated.X - textureWidth / 2;
                 float rx2 = rotated.X + textureWidth / 2;

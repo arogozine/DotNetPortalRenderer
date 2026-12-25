@@ -2,6 +2,7 @@ using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Mirrors;
+using System.Numerics;
 
 namespace RenderingEngine.Rendering.Sprites;
 
@@ -15,6 +16,7 @@ internal sealed class SpriteHelper
     private readonly SpriteFrameBuffer _frames;
     private readonly SpriteTransform _transform;
     private readonly SpriteCuller _culler;
+    private readonly SpriteSectorVisibility _visibility;
     private readonly SpriteProjection _projection;
     private readonly SpriteDistanceCalculator _distances;
     private readonly SpriteDepthSorter _sorter;
@@ -25,21 +27,28 @@ internal sealed class SpriteHelper
         _frames = context.SpriteFrames;
         _transform = new SpriteTransform(context);
         _culler = new SpriteCuller(width, height, _frames);
+        _visibility = new SpriteSectorVisibility(_frames);
         _projection = new SpriteProjection(width, height, assets);
         _distances = new SpriteDistanceCalculator(width, _frames);
         _sorter = new SpriteDepthSorter(_frames);
     }
 
     public Span<RenderableSprite> GetSpritesForPlayer(PlayerFrame player, Span<RenderableSprite> sprites,
-        RenderableSector[] sectors)
+        RenderableSector[] sectors, IReadOnlySet<int> renderedSectors)
     {
         Span<RenderableSprite> rotatedSprites = _transform.RotateSprites(sprites, player);
+
+        rotatedSprites = _culler.FilterOutSpritesBehindPlayer(rotatedSprites);
+        rotatedSprites = SpriteCuller.FilterOutSpritesWithoutSector(rotatedSprites);
+        rotatedSprites = _visibility.FilterOutSpritesInHiddenSectors(rotatedSprites, sectors, renderedSectors,
+            BillboardAxis(player));
 
         return GetSpritesForPlayerShared(player, rotatedSprites, sectors);
     }
 
     /// <summary>
-    /// copies the sprites that stand in the sectors seen through <paramref name="view"/> and moves the copies into the view
+    /// copies the sprites that reach into the sectors seen through <paramref name="view"/> and moves the copies into the view.
+    /// Follows <see cref="GetSpritesForPlayer"/>, which brings the sprites' frames up to date.
     /// </summary>
     public Tooling.ArraySegment<RenderableSprite> GetMirroredSprites(PlayerFrame player, Span<RenderableSprite> sprites,
         RenderableSector[] sectors, MirrorView view, IReadOnlySet<int> viewSectorIds)
@@ -51,15 +60,26 @@ internal sealed class SpriteHelper
 
         Tooling.ArraySegment<RenderableSprite> mirrored = _context.MirroredSpriteArrayPool.Request(sprites.Length);
         Span<RenderableSprite> mirroredSpan = mirrored.AsSpan();
+        Vector2 billboardAxis = Vector2.TransformNormal(BillboardAxis(player), view.InverseTransform);
+
+        SpriteSectorVisibility.Bounds bounds = SpriteSectorVisibility.BoundsOf(sectors, viewSectorIds);
 
         int count = 0;
         for (int i = 0; i < sprites.Length; i++)
         {
             RenderableSprite sprite = sprites[i];
 
-            if (viewSectorIds.Contains(sprite.SectorId))
+            if (!_visibility.MayReach(sprite, in bounds, viewSectorIds, billboardAxis))
             {
-                mirroredSpan[count++] = _transform.CreateMirroredCopy(sprite, player, view);
+                continue;
+            }
+
+            RenderableSprite copy = _transform.CreateMirroredCopy(sprite, player, view);
+
+            // following the portals costs the most, so it is left for the copies that are in front of the player
+            if (_culler.IsInView(copy) && _visibility.IsVisible(sprite, sectors, viewSectorIds, billboardAxis))
+            {
+                mirroredSpan[count++] = copy;
             }
         }
 
@@ -68,12 +88,12 @@ internal sealed class SpriteHelper
         return mirrored.Slice(0, rotatedSprites.Length);
     }
 
+    // screen x as a direction in the map
+    private static Vector2 BillboardAxis(PlayerFrame player) => new(player.Sin, -player.Cos);
+
     private Span<RenderableSprite> GetSpritesForPlayerShared(PlayerFrame player, Span<RenderableSprite> rotatedSprites,
         RenderableSector[] sectors)
     {
-        rotatedSprites = _culler.FilterOutSpritesBehindPlayer(rotatedSprites);
-        rotatedSprites = SpriteCuller.FilterOutSpritesWithoutSector(rotatedSprites);
-
         float yaw = player.Yaw;
         float pz = player.Z;
 
@@ -102,11 +122,8 @@ internal sealed class SpriteHelper
         return rotatedSprites;
     }
 
-    public List<RenderableSprite> FilterOutSpritesOutsideDepth(
-        scoped Span<RenderableSprite> rotatedSprites,
-        IReadOnlySet<int> sectors,
-        Span<float> maxDepth, Span<float> minDepth)
+    public List<RenderableSprite> FilterOutSpritesOutsideLayer(scoped ReadOnlySpan<RenderableSprite> rotatedSprites, int layer)
     {
-        return _culler.FilterOutSpritesOutsideDepth(rotatedSprites, sectors, maxDepth, minDepth);
+        return _culler.FilterOutSpritesOutsideLayer(rotatedSprites, layer);
     }
 }

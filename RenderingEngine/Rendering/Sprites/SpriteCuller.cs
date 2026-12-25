@@ -22,64 +22,22 @@ internal sealed class SpriteCuller
         _frames = frames;
     }
 
-    public List<RenderableSprite> FilterOutSpritesOutsideDepth(
-        scoped ReadOnlySpan<RenderableSprite> rotatedSprites,
-        IReadOnlySet<int> sectors,
-        Span<float> maxDepth, Span<float> minDepth)
+    public List<RenderableSprite> FilterOutSpritesOutsideLayer(scoped ReadOnlySpan<RenderableSprite> rotatedSprites, int layer)
     {
         _sprites.Clear();
 
         for (int i = 0; i < rotatedSprites.Length; i++)
         {
             RenderableSprite sprite = rotatedSprites[i];
-            
-            if (WithinDepth(sprite, maxDepth, minDepth))
+            ref SpriteFrame frame = ref _frames.For(sprite);
+
+            if (frame.NearLayer <= layer && layer <= frame.FarLayer)
             {
                 _sprites.Add(sprite);
             }
         }
 
         return _sprites;
-
-
-        bool WithinDepth(RenderableSprite sprite, Span<float> maxDepth, Span<float> minDepth)
-        {
-            ref SpriteFrame frame = ref _frames.For(sprite);
-            float distanceMin = frame.DistanceMin;
-            float distanceMax = frame.DistanceMax;
-
-            if (!minDepth.IsEmpty)
-            {
-                for (int x = frame.XLeft; x <= frame.XRight; x++)
-                {
-                    float minDepthX = minDepth[x];
-                    float maxDepthX = maxDepth[x];
-
-                    if (minDepthX >= maxDepthX)
-                        continue;
-
-                    if (SharedHelpers.WithinInclusive(distanceMin, minDepthX, maxDepthX) ||
-                        SharedHelpers.WithinInclusive(distanceMax, minDepthX, maxDepthX) ||
-                        SharedHelpers.WithinInclusive(minDepthX, distanceMin, distanceMax) ||
-                        SharedHelpers.WithinInclusive(maxDepthX, distanceMin, distanceMax))
-                    {
-                        return sectors.Contains(sprite.SectorId);
-                    }
-                }
-
-                return false;
-            }
-
-            for (int x = frame.XLeft; x <= frame.XRight; x++)
-            {
-                if (maxDepth[x] >= distanceMin || maxDepth[x] >= distanceMax)
-                {
-                    return sectors.Contains(sprite.SectorId);
-                }
-            }
-
-            return false;
-        }
     }
 
     public Span<RenderableSprite> FilterOutSpritesBehindPlayer(Span<RenderableSprite> rotatedSprites)
@@ -91,57 +49,66 @@ internal sealed class SpriteCuller
         for (int i = 0; i < rotatedSprites.Length; i++)
         {
             RenderableSprite sprite = rotatedSprites[i];
-            ref SpriteFrame frame = ref _frames.For(sprite);
 
-            (float x1, float y1) = frame.R1;
-            (float x2, float y2) = frame.R2;
-
-            // Similar to Walls
-            // 1. We cull sprites that are behind the player
-            // 2. We cull sprites where all points are outside the view cone
-            // 3. We performn backface culling where appropriate
-
-            if (sprite is RenderableFloorSprite)
+            if (IsInView(sprite))
             {
-                (float x3, float y3) = frame.R3;
-                (float x4, float y4) = frame.R4;
-
-                if (y1 <= 0f && y2 <= 0f && y3 <= 0f && y4 <= 0f)
-                {
-                    continue;
-                }
-
-                if ((x1 < -y1 && x2 < -y2 && x3 < -y3 && x4 < -y4) || (x1 > y1 && x2 > y2 && x3 > y3 && x4 > y4))
-                {
-                    continue;
-                }
-
+                rotatedSprites[j++] = sprite;
             }
-            else
-            {
-                if (y1 <= 0f && y2 <= 0f)
-                {
-                    continue;
-                }
-
-                if ((x1 < -y1 && x2 < -y2) || (x1 > y1 && x2 > y2))
-                {
-                    continue;
-                }
-
-                if ((sprite is RenderableWallSprite wallSprite) && wallSprite.TwoSided == false &&
-                    (frame.Flipped ? (x2 * y1 < y2 * x1) : (x2 * y1 > y2 * x1)))
-                {
-                    continue;
-                }
-
-            }
-
-            rotatedSprites[j] = sprite;
-            j++;
         }
 
         return rotatedSprites[..j];
+    }
+
+    /// <summary>false for a sprite that is behind the player, beside the view or facing away</summary>
+    public bool IsInView(RenderableSprite sprite)
+    {
+        ref SpriteFrame frame = ref _frames.For(sprite);
+
+        (float x1, float y1) = frame.R1;
+        (float x2, float y2) = frame.R2;
+
+        // Similar to Walls
+        // 1. We cull sprites that are behind the player
+        // 2. We cull sprites where all points are outside the view cone
+        // 3. We performn backface culling where appropriate
+
+        if (sprite is RenderableFloorSprite)
+        {
+            (float x3, float y3) = frame.R3;
+            (float x4, float y4) = frame.R4;
+
+            if (y1 <= 0f && y2 <= 0f && y3 <= 0f && y4 <= 0f)
+            {
+                return false;
+            }
+
+            if ((x1 < -y1 && x2 < -y2 && x3 < -y3 && x4 < -y4) || (x1 > y1 && x2 > y2 && x3 > y3 && x4 > y4))
+            {
+                return false;
+            }
+
+        }
+        else
+        {
+            if (y1 <= 0f && y2 <= 0f)
+            {
+                return false;
+            }
+
+            if ((x1 < -y1 && x2 < -y2) || (x1 > y1 && x2 > y2))
+            {
+                return false;
+            }
+
+            if ((sprite is RenderableWallSprite wallSprite) && wallSprite.TwoSided == false &&
+                (frame.Flipped ? (x2 * y1 < y2 * x1) : (x2 * y1 > y2 * x1)))
+            {
+                return false;
+            }
+
+        }
+
+        return true;
     }
 
     public static Span<RenderableSprite> FilterOutSpritesWithoutSector(Span<RenderableSprite> rotatedSprites)

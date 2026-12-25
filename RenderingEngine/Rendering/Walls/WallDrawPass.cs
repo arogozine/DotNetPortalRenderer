@@ -96,7 +96,6 @@ internal sealed unsafe class WallDrawPass : RenderPass
 
         if (textureInfo.RenderingOptions.IsSkybox)
         {
-            _walls.CalculateDistance(renderableWall);
             return _skybox.DrawBasicSkyboxWall(player, renderableWall, usePrimaryTempBuckets);
         }
 
@@ -147,7 +146,6 @@ internal sealed unsafe class WallDrawPass : RenderPass
         // so no wall is drawn
         if (!renderLower && !renderUpper)
         {
-            _walls.CalculateDistance(renderableWall);
             return true;
         }
 
@@ -159,7 +157,8 @@ internal sealed unsafe class WallDrawPass : RenderPass
 
             if (lowerTexture.RenderingOptions.IsSkybox)
             {
-                _walls.CalculateDistance(renderableWall);
+                // the upper texture takes its positions from the distances
+                if (renderUpper) { _walls.CalculateDistance(renderableWall); }
                 DrawLowerSkyboxPortalWall(player, renderableWall, usePrimaryTempBuckets);
             }
             else
@@ -176,7 +175,6 @@ internal sealed unsafe class WallDrawPass : RenderPass
 
             if (upperTexture.RenderingOptions.IsSkybox)
             {
-                if (!renderLower) { _walls.CalculateDistance(renderableWall); }
                 DrawUpperSkyboxPortalWall(player, renderableWall, usePrimaryTempBuckets);
             }
             else

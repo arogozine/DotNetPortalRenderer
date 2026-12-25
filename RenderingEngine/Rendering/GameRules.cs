@@ -33,5 +33,6 @@ internal abstract unsafe class GameRules : RenderPass
 
     public abstract ushort* CalculateTransparentWall(
         ReadOnlySpan<RenderableSector> sectors,
-        RenderWindowWallSnapshot renderableWall);
+        RenderWindowWallSnapshot renderableWall,
+        ReadOnlySpan<int> columnReach);
 }
