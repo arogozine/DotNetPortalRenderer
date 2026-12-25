@@ -7,57 +7,66 @@ namespace BuildAssetLoader;
 
 public static class BuildFileParser
 {
-    public static unsafe List<MapFile> ExtractMapFiles(GrpFile grpFile)
+    public static List<MapFile> ExtractMapFiles(GrpFile grpFile)
     {
         List<MapFile> mapFiles = [];
 
         foreach (var fileAndBinary in grpFile.Files.Where(IsMapFile))
         {
-            (int start, int length) sectors, walls, sprites;
-
-            string fileName = fileAndBinary.Key;
-            Span<byte> binary = fileAndBinary.Value;
-            int offset = 0;
-
-            uint mapVersion = BitConverter.ToUInt32(binary[offset..]);
-            if (mapVersion != 7)
-            {
-                throw new NotSupportedException("We only support v7 maps");
-            }
-            offset += sizeof(uint);
-
-            StartingPosition mapHeader = MemoryMarshal.Read<StartingPosition>(binary[offset..]);
-            offset += sizeof(StartingPosition);
-
-            // sectors
-            ushort numSectors = BitConverter.ToUInt16(binary[offset..]);
-            offset += sizeof(ushort);
-            int sectorSizeInBytes = numSectors * sizeof(SectorType);
-            sectors = (offset, sectorSizeInBytes);
-            offset += sectorSizeInBytes;
-
-            // walls
-            ushort numWalls = BitConverter.ToUInt16(binary[offset..]);
-            offset += sizeof(ushort);
-            int wallSizeInBytes = numWalls * sizeof(WallType);
-            walls = (offset, wallSizeInBytes);
-            offset += wallSizeInBytes;
-
-            // sprites
-            ushort numSprites = BitConverter.ToUInt16(binary[offset..]);
-            offset += sizeof(ushort);
-            int spriteSizeInBytes = numSprites * sizeof(SpriteType);
-            sprites = (offset, spriteSizeInBytes);
-
-            mapFiles.Add(new MapFile(fileAndBinary.Value, sectors, walls, sprites)
-            {
-                MapName = Path.GetFileNameWithoutExtension(fileName),
-                Version = mapVersion,
-                StartingPosition = mapHeader,
-            });
+            mapFiles.Add(ParseMapFile(fileAndBinary.Key, fileAndBinary.Value));
         }
 
         return mapFiles;
+    }
+
+    public static unsafe MapFile ParseMapFile(string fileName, byte[] file)
+    {
+        (int start, int length) sectors, walls, sprites;
+
+        Span<byte> binary = file;
+        int offset = 0;
+
+        uint mapVersion = BitConverter.ToUInt32(binary[offset..]);
+        if (mapVersion != 7)
+        {
+            throw new NotSupportedException("We only support v7 maps");
+        }
+        offset += sizeof(uint);
+
+        StartingPosition mapHeader = MemoryMarshal.Read<StartingPosition>(binary[offset..]);
+        offset += sizeof(StartingPosition);
+
+        // sectors
+        ushort numSectors = BitConverter.ToUInt16(binary[offset..]);
+        offset += sizeof(ushort);
+        int sectorSizeInBytes = numSectors * sizeof(SectorType);
+        sectors = (offset, sectorSizeInBytes);
+        offset += sectorSizeInBytes;
+
+        // walls
+        ushort numWalls = BitConverter.ToUInt16(binary[offset..]);
+        offset += sizeof(ushort);
+        int wallSizeInBytes = numWalls * sizeof(WallType);
+        walls = (offset, wallSizeInBytes);
+        offset += wallSizeInBytes;
+
+        // sprites
+        ushort numSprites = BitConverter.ToUInt16(binary[offset..]);
+        offset += sizeof(ushort);
+        int spriteSizeInBytes = numSprites * sizeof(SpriteType);
+        sprites = (offset, spriteSizeInBytes);
+
+        return new MapFile(file, sectors, walls, sprites)
+        {
+            MapName = Path.GetFileNameWithoutExtension(fileName),
+            Version = mapVersion,
+            StartingPosition = mapHeader,
+        };
+    }
+
+    public static bool IsMapFileName(string fileName)
+    {
+        return fileName.EndsWith(".MAP", StringComparison.OrdinalIgnoreCase);
     }
 
     public static List<ArtFile> ExtractArtFiles(GrpFile grpFile)
@@ -133,6 +142,6 @@ public static class BuildFileParser
 
     private static bool IsMapFile(KeyValuePair<string, byte[]> fileName)
     {
-        return fileName.Key.EndsWith(".MAP", StringComparison.OrdinalIgnoreCase);
+        return IsMapFileName(fileName.Key);
     }
 }

@@ -11,6 +11,11 @@ internal static class GrpReader
 {
     public static MapDefinition LoadBuildMap(GrpFile grp, string mapName, Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames, AssetStore assets)
     {
+        if (BuildFileParser.IsMapFileName(mapName))
+        {
+            return BuildMapConverter.ExtractBuildMap(BuildFileLoader.LoadMapFile(mapName), spriteToAngleFrames, assets);
+        }
+
         var maps = BuildFileParser.ExtractMapFiles(grp);
 
         MapFile? map = maps.FirstOrDefault(x => x.MapName.Equals(mapName, StringComparison.InvariantCultureIgnoreCase));

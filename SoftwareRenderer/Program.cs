@@ -1,4 +1,5 @@
-﻿using SoftwareRendererModels;
+﻿using BuildAssetLoader;
+using SoftwareRendererModels;
 using Tooling;
 using System.CommandLine;
 using System.Diagnostics;
@@ -23,7 +24,7 @@ internal partial class Program
 
         var mapOption = new Option<string>("--map")
         {
-            Description = "Map name or identifier",
+            Description = "Map name or identifier. With --grp, also a path to a .MAP file",
             Required = true
         };
 
@@ -36,10 +37,22 @@ internal partial class Program
         {
             string? map = result.GetValue(mapOption);
 
-            if (!IsValidMapName(map))
-            {
-                const string error = "Invalid map value. Must be 1..32 characters and contain only letters, digits, '_' or '-'.";
+            string? error = null;
 
+            if (map is not null && BuildFileParser.IsMapFileName(map))
+            {
+                if (string.IsNullOrEmpty(result.GetValue(dukeGrpOption)))
+                    error = "A .MAP file can only be loaded together with --grp.";
+                else if (!File.Exists(map))
+                    error = $"File '{map}' doesn't exist";
+            }
+            else if (!IsValidMapName(map))
+            {
+                error = "Invalid map value. Must be a .MAP file path, or 1..32 characters containing only letters, digits, '_' or '-'.";
+            }
+
+            if (error is not null)
+            {
                 AsyncLogger.Default.AddLog(LogSeverity.Warning, error);
 
                 result.AddError($"Error: {error}");

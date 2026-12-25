@@ -1,4 +1,5 @@
-﻿using BuildAssetLoader.Texture;
+﻿using BuildAssetLoader.Map;
+using BuildAssetLoader.Texture;
 using System.Diagnostics;
 using System.Text;
 
@@ -61,6 +62,16 @@ public static class BuildFileLoader
         }
 
         return new GrpFile(files);
+    }
+
+    public static MapFile LoadMapFile(string filePath)
+    {
+        if (!File.Exists(filePath))
+        {
+            throw new ArgumentException("Not Found", nameof(filePath));
+        }
+
+        return BuildFileParser.ParseMapFile(Path.GetFileName(filePath), File.ReadAllBytes(filePath));
     }
 
     public static LookupFile LoadLookupFile(byte[] file)
