@@ -38,6 +38,9 @@ internal sealed class LayerWalls
 
     public int LayerCount => _layerEnds.Count;
 
+    /// <summary>the walls of all layers, nearest layer first</summary>
+    public ReadOnlySpan<LayerWall> All => CollectionsMarshal.AsSpan(_walls);
+
     public ReadOnlySpan<LayerWall> this[int depth]
     {
         get

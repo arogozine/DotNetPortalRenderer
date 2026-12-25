@@ -461,12 +461,22 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
             mirroredSprites.Add(_spriteHelper.GetMirroredSprites(player, Sprites, Sectors, _mirrors.FrameViews[v], _mirrors.FrameSectorIds[v]));
         }
 
-        _spriteClipper.BeginFrame(LayerWalls, player.Yaw);
-        _spriteClipper.Clip(playerVisibleSprites, LayerWalls, null);
+        bool hasSprites = !playerVisibleSprites.IsEmpty;
 
         for (int v = 0; v < viewCount; v++)
         {
-            _spriteClipper.Clip(mirroredSprites[v].AsSpan(), LayerWalls, _mirrors.FrameViews[v]);
+            hasSprites |= !mirroredSprites[v].AsSpan().IsEmpty;
+        }
+
+        if (hasSprites)
+        {
+            _spriteClipper.BeginFrame(LayerWalls, player.Yaw);
+            _spriteClipper.Clip(playerVisibleSprites, LayerWalls, null);
+
+            for (int v = 0; v < viewCount; v++)
+            {
+                _spriteClipper.Clip(mirroredSprites[v].AsSpan(), LayerWalls, _mirrors.FrameViews[v]);
+            }
         }
 
         // render transparent walls and sprites
@@ -477,7 +487,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
 
             if (renderableWall is RenderWindowWallSnapshot transparentWall)
             {
-                _spritePass.DrawTransparentWall(sectors, transparentWall, _spriteClipper.ColumnReach);
+                _spritePass.DrawTransparentWall(sectors, transparentWall);
             }
             else if (renderableWall is RenderWindowSpriteSnapshot sectorSprites)
             {

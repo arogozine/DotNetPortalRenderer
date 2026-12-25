@@ -124,8 +124,7 @@ internal sealed unsafe class SpritePass : RenderPass
 
     public void DrawTransparentWall(
         ReadOnlySpan<RenderableSector> sectors,
-        RenderWindowWallSnapshot renderableWall,
-        ReadOnlySpan<int> columnReach)
+        RenderWindowWallSnapshot renderableWall)
     {
         RenderableWall wall = renderableWall.Wall;
         GameTextureInfo textureInfo = wall.MiddleTexture!;
@@ -133,7 +132,7 @@ internal sealed unsafe class SpritePass : RenderPass
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
 
-        ushort* repeatedCount = _rules.CalculateTransparentWall(sectors, renderableWall, columnReach);
+        ushort* repeatedCount = _rules.CalculateTransparentWall(sectors, renderableWall);
 
         _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCount, wallToX - wallFromX + 1);
 
@@ -327,7 +326,7 @@ internal sealed unsafe class SpritePass : RenderPass
                 continue;
             }
 
-            (float textureXLocation, _) = WallProjection.CalculateDistance(frame.R1, cameraRay, t1, d2y, d2x);
+            float textureXLocation = WallProjection.CalculateDistance(frame.R1, cameraRay, t1, d2y, d2x);
 
             textureXLocation = MathF.FusedMultiplyAdd(textureXLocation, xScale, xOffset);
 

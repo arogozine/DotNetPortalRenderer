@@ -33,13 +33,11 @@ internal sealed unsafe class BuildRules : GameRules
 
     public override ushort* CalculateTransparentWall(
         ReadOnlySpan<RenderableSector> sectors,
-        RenderWindowWallSnapshot renderableWall,
-        ReadOnlySpan<int> columnReach)
+        RenderWindowWallSnapshot renderableWall)
     {
         int width = PixelWidth;
 
         int offset = PixelWidth * renderableWall.Depth;
-
 
         Span<int> wallStart = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WallStart)[offset..];
         Span<int> wallEnd = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WallEnd)[offset..];
@@ -51,7 +49,6 @@ internal sealed unsafe class BuildRules : GameRules
         int wallToX = renderableWall.XRight;
 
         (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wallFrame.R1, wallFrame.R2, width, wallFromX);
-
 
         RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in wallFrame, wallFromXOffset);
         float wallStartY = yPlaneInfo.WallStartY;
@@ -94,17 +91,10 @@ internal sealed unsafe class BuildRules : GameRules
 
         for (int x = wallFromX; x <= wallToX; x++, cameraRay += cameraWidthIncr, wallStartY += ceilDistIncr, wallEndY += floorDistIncr)
         {
-            // a nearer layer closed this column
-            if (columnReach[x] < renderableWall.Depth)
-            {
-                repeatedCountPtr[x - wallFromX] = 0;
-                continue;
-            }
-
             int floorEndY = wallEnd[x];
             int ceilingStartY = wallStart[x];
 
-            (float distanceY, _) = WallProjection.CalculateDistance(wallFrame.R1, cameraRay, t1, d2y, d2x);
+            float distanceY = WallProjection.CalculateDistance(wallFrame.R1, cameraRay, t1, d2y, d2x);
 
             float pixelsPerUnit = (wallEndY - wallStartY) * oneOverSectorHeight;
 

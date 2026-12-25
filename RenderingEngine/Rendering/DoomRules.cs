@@ -40,13 +40,11 @@ internal sealed unsafe class DoomRules : GameRules
 
     public override ushort* CalculateTransparentWall(
         ReadOnlySpan<RenderableSector> sectors,
-        RenderWindowWallSnapshot renderableWall,
-        ReadOnlySpan<int> columnReach)
+        RenderWindowWallSnapshot renderableWall)
     {
         int width = PixelWidth;
 
         int bufferOffset = PixelWidth * (renderableWall.Depth + 1);
-
 
         Span<int> wallStart = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WallStart)[bufferOffset..];
         Span<int> wallEnd = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WallEnd)[bufferOffset..];
@@ -58,7 +56,6 @@ internal sealed unsafe class DoomRules : GameRules
         int wallToX = renderableWall.XRight;
 
         (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wallFrame.R1, wallFrame.R2, width, wallFromX);
-
 
         RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in wallFrame, wallFromXOffset);
         float wallStartY = yPlaneInfo.WallStartY;
@@ -97,20 +94,12 @@ internal sealed unsafe class DoomRules : GameRules
 
         bool renderFromTop = textureInfo.RenderingOptions.HasFlag(TextureRenderingOptions.FromTop);
 
-
         for (int x = wallFromX; x <= wallToX; x++, cameraRay += cameraWidthIncr, wallStartY += ceilDistIncr, wallEndY += floorDistIncr)
         {
-            // a nearer layer closed this column
-            if (columnReach[x] < renderableWall.Depth)
-            {
-                repeatedCountPtr[x - wallFromX] = 0;
-                continue;
-            }
-
             int floorEnd = wallEnd[x];
             int ceilingStart = wallStart[x];
 
-            (float distance, _) = WallProjection.CalculateDistance(wallFrame.R1, cameraRay, t1, d2y, d2x);
+            float distance = WallProjection.CalculateDistance(wallFrame.R1, cameraRay, t1, d2y, d2x);
 
             float pixelsPerUnit = (wallEndY - wallStartY) * oneOverSectorHeight;
 
@@ -153,7 +142,6 @@ internal sealed unsafe class DoomRules : GameRules
             float textureYIncr = sectorHeight / (wallEndY - wallStartY);
             int textureXPos = ((float.ConvertToIntegerNative<int>(distance) + xOffset) % textureHeight) * textureWidth;
             float textureYPos = MathF.FusedMultiplyAdd(textureYIncr, offset, textureWidth);
-
 
             textureYIncr *= (1 << 16);
             textureYPos *= (1 << 16);

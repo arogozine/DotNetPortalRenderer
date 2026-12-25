@@ -23,7 +23,7 @@ internal static class WallProjection
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static (float TextureLocation, float FromToYDist) CalculateDistance(
+    internal static float CalculateDistance(
         Vector2 r1,
         float cameraRay,
         float t1, float d2y, float d2x)
@@ -35,9 +35,7 @@ internal static class WallProjection
         float distX = fromToXDist - r1.X;
         float distY = fromToYDist - r1.Y;
 
-        float textureXLocation = MathF.Sqrt(distX * distX + distY * distY);
-
-        return (textureXLocation, fromToYDist);
+        return MathF.Sqrt(distX * distX + distY * distY);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

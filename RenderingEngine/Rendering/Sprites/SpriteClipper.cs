@@ -10,7 +10,6 @@ namespace RenderingEngine.Rendering.Sprites;
 /// finds what every portal layer sees of each sprite, going by the side of the walls the sprite is on.
 /// An upright sprite's column belongs to one layer: the first whose wall the sprite is not behind.
 /// A floor sprite's column is split between the layers, at the rows where it crosses their walls.
-/// Also tells how many layers each column is open through, which is all a transparent wall needs.
 /// AI Assisted.
 /// </summary>
 internal sealed class SpriteClipper
@@ -28,7 +27,7 @@ internal sealed class SpriteClipper
 
     private float _yaw;
 
-    // the wall of each column of each layer, as an index into the layer. -1 where there is none.
+    // the wall of each column of each layer, as an index into the walls of all layers. -1 where there is none.
     private int[] _wallOfColumn = [];
     // upright sprites: the layer of each column. Floor sprites: for each layer, the top and then the bottom row of each column.
     private int[] _columns = [];
@@ -36,8 +35,6 @@ internal sealed class SpriteClipper
 
     // the depth each column of a floor sprite has been given to the layers up to
     private readonly float[] _reached;
-
-    private readonly int[] _columnReach;
 
     private readonly HashSet<int> _ancestorViews = [];
 
@@ -47,11 +44,7 @@ internal sealed class SpriteClipper
         _height = height;
         _frames = frames;
         _reached = new float[width];
-        _columnReach = new int[width];
     }
-
-    /// <summary>the deepest layer each column of the screen is seen into</summary>
-    public ReadOnlySpan<int> ColumnReach => _columnReach;
 
     /// <summary>upright sprites: the layer of each column, from the left edge. <see cref="Hidden"/> where it is not seen.</summary>
     public ReadOnlySpan<int> ColumnLayers(RenderableSprite sprite)
@@ -87,7 +80,8 @@ internal sealed class SpriteClipper
         }
 
         _wallOfColumn.AsSpan(0, length).Fill(-1);
-        _columnReach.AsSpan().Clear();
+
+        int layerStart = 0;
 
         for (int depth = 0; depth < layers.LayerCount; depth++)
         {
@@ -96,22 +90,11 @@ internal sealed class SpriteClipper
 
             for (int i = 0; i < walls.Length; i++)
             {
-                LayerWall wall = walls[i];
-                columns[wall.XLeft..(wall.XRight + 1)].Fill(i);
-
-                if (wall.Solid)
-                {
-                    continue;
-                }
-
-                for (int x = wall.XLeft; x <= wall.XRight; x++)
-                {
-                    if (_columnReach[x] == depth)
-                    {
-                        _columnReach[x] = depth + 1;
-                    }
-                }
+                ref readonly LayerWall wall = ref walls[i];
+                columns[wall.XLeft..(wall.XRight + 1)].Fill(layerStart + i);
             }
+
+            layerStart += walls.Length;
         }
     }
 
@@ -134,6 +117,8 @@ internal sealed class SpriteClipper
         }
 
         int viewId = view?.Id ?? 0;
+        ReadOnlySpan<LayerWall> walls = layers.All;
+        int layerCount = layers.LayerCount;
 
         foreach (RenderableSprite sprite in sprites)
         {
@@ -143,16 +128,16 @@ internal sealed class SpriteClipper
 
             if (sprite is RenderableFloorSprite)
             {
-                ClipFloor(ref frame, layers, viewId);
+                ClipFloor(ref frame, walls, layerCount, viewId);
             }
             else
             {
-                ClipUpright(ref frame, layers, viewId, sprite is RenderableWallSprite ? WallSpriteSlack : RoundingSlack);
+                ClipUpright(ref frame, walls, layerCount, viewId, sprite is RenderableWallSprite ? WallSpriteSlack : RoundingSlack);
             }
         }
     }
 
-    private void ClipUpright(ref SpriteFrame frame, LayerWalls layers, int viewId, float slack)
+    private void ClipUpright(ref SpriteFrame frame, ReadOnlySpan<LayerWall> walls, int layerCount, int viewId, float slack)
     {
         int count = frame.XRight - frame.XLeft + 1;
 
@@ -172,7 +157,7 @@ internal sealed class SpriteClipper
             float denominator = along.X - (along.Y * cameraRay);
             float depth = denominator != 0f ? startCross / denominator : start.Y;
 
-            int layer = FindLayer(layers, frame.XLeft + i, new Vector2(depth * cameraRay, depth), viewId, slack);
+            int layer = FindLayer(walls, layerCount, frame.XLeft + i, new Vector2(depth * cameraRay, depth), viewId, slack);
             columnLayers[i] = layer;
 
             if (layer != Hidden)
@@ -183,7 +168,7 @@ internal sealed class SpriteClipper
         }
     }
 
-    private void ClipFloor(ref SpriteFrame frame, LayerWalls layers, int viewId)
+    private void ClipFloor(ref SpriteFrame frame, ReadOnlySpan<LayerWall> walls, int layerCount, int viewId)
     {
         int count = frame.XRight - frame.XLeft + 1;
         float yFloor = frame.Bottom;
@@ -196,7 +181,7 @@ internal sealed class SpriteClipper
         float cameraWidthIncr = 2.0f / _width * EngineConstants.CameraPlaneX;
         int open = count;
 
-        for (int depth = 0; depth < layers.LayerCount && open > 0; depth++)
+        for (int depth = 0; depth < layerCount && open > 0; depth++)
         {
             Span<int> rows = Allocate(count * 2);
             Span<int> tops = rows[..count];
@@ -211,7 +196,7 @@ internal sealed class SpriteClipper
 
                 if (near != float.PositiveInfinity)
                 {
-                    float next = Reach(layers, depth, frame.XLeft + i, cameraRay, viewId, near, ref far);
+                    float next = Reach(walls, depth, frame.XLeft + i, cameraRay, viewId, near, ref far);
                     reached[i] = next;
 
                     if (next == float.PositiveInfinity)
@@ -246,7 +231,7 @@ internal sealed class SpriteClipper
     /// follows one column of the floor through a layer. <paramref name="far"/> becomes the depth the layer draws it up to,
     /// and the result is the depth the layers after it start from, infinity when nothing is left for them.
     /// </summary>
-    private float Reach(LayerWalls layers, int depth, int x, float cameraRay, int viewId, float near, ref float far)
+    private float Reach(ReadOnlySpan<LayerWall> walls, int depth, int x, float cameraRay, int viewId, float near, ref float far)
     {
         int index = _wallOfColumn[(depth * _width) + x];
 
@@ -257,7 +242,7 @@ internal sealed class SpriteClipper
             return far;
         }
 
-        LayerWall wall = layers[depth][index];
+        ref readonly LayerWall wall = ref walls[index];
         bool sameView = wall.ViewId == viewId;
 
         // a mirrored copy is past the walls in front of its mirror. Anything else is another space.
@@ -298,9 +283,9 @@ internal sealed class SpriteClipper
         return columns;
     }
 
-    private int FindLayer(LayerWalls layers, int x, Vector2 point, int viewId, float slack)
+    private int FindLayer(ReadOnlySpan<LayerWall> walls, int layerCount, int x, Vector2 point, int viewId, float slack)
     {
-        for (int depth = 0; depth < layers.LayerCount; depth++)
+        for (int depth = 0; depth < layerCount; depth++)
         {
             int index = _wallOfColumn[(depth * _width) + x];
 
@@ -310,7 +295,7 @@ internal sealed class SpriteClipper
                 return depth;
             }
 
-            LayerWall wall = layers[depth][index];
+            ref readonly LayerWall wall = ref walls[index];
 
             if (wall.ViewId == viewId)
             {
