@@ -5,6 +5,7 @@ using System.Numerics;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Mirrors;
 using RenderingEngine.Rendering.Sprites;
+using RenderingEngine.Rendering.Walls;
 using Tests.RenderingEngine.Rendering.Walls;
 
 namespace Tests.RenderingEngine.Rendering.Mirrors;
@@ -17,7 +18,18 @@ public class MirroredSpriteTests
 
     private readonly RenderContext _context = new();
 
-    private SpriteHelper Helper() => new(WallTestFactory.Width, WallTestFactory.Height, new AssetStore(), _context);
+    private SpriteHelper Helper()
+    {
+        SpriteHelper helper = new(WallTestFactory.Width, WallTestFactory.Height, new AssetStore(), _context,
+            new SpriteClipper(WallTestFactory.Width, WallTestFactory.Height, _context.SpriteFrames));
+
+        // one layer without walls, so nothing hides the sprites
+        LayerWalls layers = new();
+        layers.AddLayer([], []);
+        helper.BeginFrame(layers, 0f);
+
+        return helper;
+    }
 
     private SpriteTransform Transform() => new(_context);
 
@@ -118,11 +130,11 @@ public class MirroredSpriteTests
     };
 
     [Fact]
-    public void CreateMirroredCopy_WallSprite_ReflectsBothEndsAndFlips()
+    public void Place_MirroredWallSprite_ReflectsBothEndsAndFlips()
     {
         RenderableWallSprite sprite = WallSprite();
 
-        RenderableSprite copy = Transform().CreateMirroredCopy(sprite, Player, Reflect(10));
+        RenderableSprite copy = Transform().Place(sprite, new SpriteCamera(Player, Reflect(10)));
 
         Assert.IsType<RenderableWallSprite>(copy);
         AssertClose(new Vector2(-1, 16), F(copy).R1);
@@ -132,32 +144,38 @@ public class MirroredSpriteTests
 
     // its ends are given right to left, so projecting it turns its mirroring around
     [Fact]
-    public void CreateMirroredCopy_WallSpriteProjectedInTheMainView_FlipsAsBefore()
+    public void Place_MirroredWallSpriteProjectedInTheMainView_FlipsAsBefore()
     {
         RenderableWallSprite sprite = WallSprite(a: new Vector2(4, 3), b: new Vector2(4, 1));
         SpriteTransform transform = Transform();
-        _ = transform.RotateSprites([sprite], Player);
+        _ = transform.Place(sprite, new SpriteCamera(Player));
 
         new SpriteProjection(WallTestFactory.Width, WallTestFactory.Height, new AssetStore())
             .CalculateSpritePlane(sprite, ref F(sprite), 0f, 0f);
 
         Assert.True(F(sprite).Flipped);
-        Assert.True(F(transform.CreateMirroredCopy(sprite, Player, Reflect(10))).Flipped);
+        Assert.True(F(transform.Place(sprite, new SpriteCamera(Player, Reflect(10)))).Flipped);
     }
 
     [Fact]
-    public void RotateSprites_MirroringChangedByProjection_ReturnsToTheViews()
+    public void Place_MirroringChangedByProjection_ReturnsToTheViews()
     {
         RenderableSprite[] sprites = [BasicSprite(4, 0, new Vector2(4, 0)), WallSprite(), FloorSprite()];
         SpriteTransform transform = Transform();
-        _ = transform.RotateSprites(sprites, Player);
+        foreach (RenderableSprite each in sprites)
+        {
+            _ = transform.Place(each, new SpriteCamera(Player));
+        }
 
         foreach (RenderableSprite sprite in sprites)
         {
             F(sprite).Flipped = true;
         }
 
-        _ = transform.RotateSprites(sprites, Player);
+        foreach (RenderableSprite each in sprites)
+        {
+            _ = transform.Place(each, new SpriteCamera(Player));
+        }
 
         Assert.All(sprites, sprite => Assert.False(F(sprite).Flipped));
     }
@@ -166,14 +184,14 @@ public class MirroredSpriteTests
     [Theory]
     [InlineData(1f, 3f)]
     [InlineData(3f, 1f)]
-    public void CreateMirroredCopy_ProjectedWallSprite_ImageStartsAtTheReflectionOfTheSameEnd(float aY, float bY)
+    public void Place_MirroredProjectedWallSprite_ImageStartsAtTheReflectionOfTheSameEnd(float aY, float bY)
     {
         RenderableWallSprite sprite = WallSprite(a: new Vector2(4, aY), b: new Vector2(4, bY));
         SpriteTransform transform = Transform();
-        _ = transform.RotateSprites([sprite], Player);
+        _ = transform.Place(sprite, new SpriteCamera(Player));
         var projection = new SpriteProjection(WallTestFactory.Width, WallTestFactory.Height, new AssetStore());
 
-        Assert.Equal(ImageStart(sprite), ImageStart(transform.CreateMirroredCopy(sprite, Player, Reflect(10))));
+        Assert.Equal(ImageStart(sprite), ImageStart(transform.Place(sprite, new SpriteCamera(Player, Reflect(10)))));
 
         // the end, A or B, that the first column of the image is on
         char ImageStart(RenderableSprite shown)
@@ -187,7 +205,7 @@ public class MirroredSpriteTests
     }
 
     [Fact]
-    public void CreateMirroredCopy_AnimatedSprite_ShowsTheSideFacingTheReflectedEye()
+    public void Place_MirroredAnimatedSprite_ShowsTheSideFacingTheReflectedEye()
     {
         var eastTile = new TestTexture();
         var westTile = new TestTexture();
@@ -195,10 +213,10 @@ public class MirroredSpriteTests
         PlayerFrame eastOfSprite = new() { Sin = 0f, Cos = 1f, X = 10f, Y = 0f, Z = 0f };
 
         SpriteTransform transform = Transform();
-        _ = transform.RotateSprites([sprite], eastOfSprite);
+        _ = transform.Place(sprite, new SpriteCamera(eastOfSprite));
 
         // a mirror west of the sprite, so it reflects the sprite's west side
-        RenderableSprite copy = transform.CreateMirroredCopy(sprite, eastOfSprite, Reflect(-5));
+        RenderableSprite copy = transform.Place(sprite, new SpriteCamera(eastOfSprite, Reflect(-5)));
 
         Assert.Same(westTile, F(copy).Texture.Texture);
         Assert.Same(eastTile, F(sprite).Texture.Texture);
@@ -206,25 +224,25 @@ public class MirroredSpriteTests
     }
 
     [Fact]
-    public void CreateMirroredCopy_AnimatedSprite_ReusesTheTextureOfAView()
+    public void Place_MirroredAnimatedSprite_ReusesTheTextureOfAView()
     {
         RenderableBasicSprite sprite = AnimatedBasicSprite(new TestTexture(), new TestTexture());
         PlayerFrame eastOfSprite = new() { Sin = 0f, Cos = 1f, X = 10f, Y = 0f, Z = 0f };
         SpriteTransform transform = Transform();
-        _ = transform.RotateSprites([sprite], eastOfSprite);
+        _ = transform.Place(sprite, new SpriteCamera(eastOfSprite));
 
-        GameTextureInfo first = F(transform.CreateMirroredCopy(sprite, eastOfSprite, Reflect(-5))).Texture;
-        GameTextureInfo second = F(transform.CreateMirroredCopy(sprite, eastOfSprite, Reflect(-5))).Texture;
+        GameTextureInfo first = F(transform.Place(sprite, new SpriteCamera(eastOfSprite, Reflect(-5)))).Texture;
+        GameTextureInfo second = F(transform.Place(sprite, new SpriteCamera(eastOfSprite, Reflect(-5)))).Texture;
 
         Assert.Same(first, second);
     }
 
     [Fact]
-    public void CreateMirroredCopy_FloorSprite_ReflectsAllFourCorners()
+    public void Place_MirroredFloorSprite_ReflectsAllFourCorners()
     {
         RenderableFloorSprite sprite = FloorSprite();
 
-        var copy = Assert.IsType<RenderableFloorSprite>(Transform().CreateMirroredCopy(sprite, Player, Reflect(10)));
+        var copy = Assert.IsType<RenderableFloorSprite>(Transform().Place(sprite, new SpriteCamera(Player, Reflect(10))));
 
         AssertClose(new Vector2(-1, 17), F(copy).R1);
         AssertClose(new Vector2(-3, 17), F(copy).R2);
@@ -234,23 +252,23 @@ public class MirroredSpriteTests
     }
 
     [Fact]
-    public void CreateMirroredCopy_TwoReflections_ShiftsTheSpriteAndRestoresTheFlip()
+    public void Place_TwoReflections_ShiftsTheSpriteAndRestoresTheFlip()
     {
         MirrorView second = Reflect(20, Reflect(10));
         RenderableWallSprite sprite = WallSprite();
 
-        RenderableSprite copy = Transform().CreateMirroredCopy(sprite, Player, second);
+        RenderableSprite copy = Transform().Place(sprite, new SpriteCamera(Player, second));
 
         AssertClose(new Vector2(-2, 24), F(copy).Rotated);
         Assert.False(F(copy).Flipped);
     }
 
     [Fact]
-    public void CreateMirroredCopy_DoesNotChangeTheOriginal()
+    public void Place_MirroredSprite_LeavesTheOriginalUnchanged()
     {
         RenderableWallSprite sprite = WallSprite();
 
-        RenderableSprite copy = Transform().CreateMirroredCopy(sprite, Player, Reflect(10));
+        RenderableSprite copy = Transform().Place(sprite, new SpriteCamera(Player, Reflect(10)));
 
         Assert.NotSame(sprite, copy);
         Assert.Same(sprite.Sprite, copy.Sprite);
@@ -259,7 +277,7 @@ public class MirroredSpriteTests
     }
 
     [Fact]
-    public void CreateMirroredCopy_AnimatedSprite_CopiesTheViewThatIsShown()
+    public void Place_MirroredAnimatedSprite_CopiesTheViewThatIsShown()
     {
         var eastTile = new TestTexture();
         var westTile = new TestTexture();
@@ -267,9 +285,9 @@ public class MirroredSpriteTests
         PlayerFrame eastOfSprite = new() { Sin = 0f, Cos = 1f, X = 10f, Y = 0f, Z = 0f };
 
         SpriteTransform transform = Transform();
-        _ = transform.RotateSprites([sprite], eastOfSprite);
+        _ = transform.Place(sprite, new SpriteCamera(eastOfSprite));
 
-        RenderableSprite copy = transform.CreateMirroredCopy(sprite, eastOfSprite, Reflect(20));
+        RenderableSprite copy = transform.Place(sprite, new SpriteCamera(eastOfSprite, Reflect(20)));
 
         Assert.Same(eastTile, F(copy).Texture.Texture);
         Assert.True(F(copy).Length > 0f);
@@ -280,26 +298,26 @@ public class MirroredSpriteTests
     }
 
     [Fact]
-    public void GetMirroredSprites_NoSectorsInTheView_ReturnsNothing()
+    public void AddView_MirroredViewWithoutSectors_ReturnsNothing()
     {
         var helper = Helper();
         RenderableSprite[] sprites = [BasicSprite(1, 0, new Vector2(4, 0))];
 
-        var result = helper.GetMirroredSprites(Player, sprites, [WallTestFactory.CreateSector(0)], Reflect(10), new HashSet<int>());
+        var result = helper.AddView(Player, sprites, [WallTestFactory.CreateSector(0)], new HashSet<int>(), Reflect(10));
 
-        Assert.Empty(result.AsSpan().ToArray());
+        Assert.Empty(result.ToArray());
     }
 
     [Fact]
-    public void GetMirroredSprites_OnlyCopiesSpritesOfTheSectorsInTheView()
+    public void AddView_MirroredView_OnlyCopiesSpritesOfTheSectorsInTheView()
     {
         var helper = Helper();
         RenderableSprite[] sprites = [BasicSprite(1, 0, new Vector2(4, 0)), BasicSprite(2, 1, new Vector2(4, 0))];
         RenderableSector[] sectors = [WallTestFactory.CreateSector(0), WallTestFactory.CreateSector(1)];
 
-        var result = helper.GetMirroredSprites(Player, sprites, sectors, Reflect(10), new HashSet<int> { 0 });
+        var result = helper.AddView(Player, sprites, sectors, new HashSet<int> { 0 }, Reflect(10));
 
-        RenderableSprite copied = Assert.Single(result.AsSpan().ToArray());
+        RenderableSprite copied = Assert.Single(result.ToArray());
         Assert.Equal(0, copied.SectorId);
     }
 

@@ -8,7 +8,7 @@ namespace RenderingEngine.Rendering.Sprites;
 /// Orders sprites for drawing: by depth, then corrected for the pairs that share screen columns
 /// and are known from their planes to cover each other the other way round. The other pairs that
 /// share columns are ordered by their depth where they overlap, or else by their centres.
-/// Pairs that cannot meet on screen are not constrained.
+/// Pairs that cannot meet on screen or are never drawn in the same layer are not constrained.
 /// AI Assisted
 /// </summary>
 internal sealed class SpriteDepthSorter
@@ -50,7 +50,9 @@ internal sealed class SpriteDepthSorter
         A = frame.R1,
         B = frame.R2,
         XLeft = frame.XLeft,
-        XRight = frame.XRight
+        XRight = frame.XRight,
+        NearLayer = frame.NearLayer,
+        FarLayer = frame.FarLayer
     };
 
     /// <summary>writes the sprites of <paramref name="keys"/> to <paramref name="sprites"/> in drawing order. Reorders the keys.</summary>
@@ -92,7 +94,8 @@ internal sealed class SpriteDepthSorter
             {
                 ref readonly SpriteOrderKey near = ref keys[j];
 
-                if (far.XRight < near.XLeft || near.XRight < far.XLeft || OnOppositeSidesOfTheHorizon(in far, in near))
+                if (far.XRight < near.XLeft || near.XRight < far.XLeft || !ShareALayer(in far, in near) ||
+                    OnOppositeSidesOfTheHorizon(in far, in near))
                 {
                     continue;
                 }
@@ -120,6 +123,10 @@ internal sealed class SpriteDepthSorter
 
         return reorders;
     }
+
+    // the layers are drawn one after the other, so only sprites of the same layer need an order between them
+    private static bool ShareALayer(in SpriteOrderKey a, in SpriteOrderKey b) =>
+        a.NearLayer <= b.FarLayer && b.NearLayer <= a.FarLayer;
 
     // what is above the eye and what is below it never meet on screen, wherever the horizon is
     public static bool OnOppositeSidesOfTheHorizon(in SpriteOrderKey a, in SpriteOrderKey b) =>

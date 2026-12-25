@@ -3,7 +3,7 @@
 // AI Assisted
 /// <summary>
 /// which mirrored views had sectors entered this frame, and which real sectors those were.
-/// Sprites standing in those sectors are drawn again, mirrored, for each view.
+/// Sprites that reach into those sectors are drawn again, mirrored, for each view.
 /// </summary>
 internal sealed class MirroredViewSprites
 {

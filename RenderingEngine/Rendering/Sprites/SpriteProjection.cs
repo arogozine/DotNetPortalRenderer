@@ -30,7 +30,7 @@ internal sealed class SpriteProjection
     // clips an upright sprite to the view and projects it
     public void CalculateSpritePlane(RenderableSprite sprite, ref SpriteFrame frame, float yFloor, float yaw)
     {
-        // wall and basic sprites differ only in how the mirroring is tracked
+        // wall and face sprites differ only in how the mirroring is tracked
         bool isWall = sprite is RenderableWallSprite;
         GameTextureInfo textureInfo = frame.Texture;
         GameTexture texture = _assets.GetTexture(textureInfo);
@@ -72,7 +72,7 @@ internal sealed class SpriteProjection
             }
         }
 
-        // part of the wall is in the back
+        // an end of the sprite is behind the eye
         if (ry1 <= 0f || ry2 <= 0f)
         {
             float d2x = rx2 - rx1;
@@ -127,9 +127,7 @@ internal sealed class SpriteProjection
             }
             else
             {
-                // despite one the wall going behind the player's view
-                // player's view doesn't intersect at corners
-                // we assume wall can't be drawn
+                // an end is behind the eye and the sprite crosses neither side of the view, so none of it is in view
                 frame.IntersectsView = false;
                 return;
             }
@@ -241,6 +239,8 @@ internal sealed class SpriteProjection
 
         float minScreenX = float.MaxValue;
         float maxScreenX = float.MinValue;
+        float minDepth = float.MaxValue;
+        float maxDepth = float.MinValue;
 
         for (int i = 0; i < count; i++)
         {
@@ -261,6 +261,8 @@ internal sealed class SpriteProjection
 
             minScreenX = MathF.Min(minScreenX, screenX);
             maxScreenX = MathF.Max(maxScreenX, screenX);
+            minDepth = MathF.Min(minDepth, p.Y);
+            maxDepth = MathF.Max(maxDepth, p.Y);
         }
 
         int xLeft = float.ConvertToIntegerNative<int>(MathF.Ceiling(minScreenX));
@@ -273,6 +275,8 @@ internal sealed class SpriteProjection
         }
 
         outline.PointCount = count;
+        frame.DistanceMin = minDepth;
+        frame.DistanceMax = maxDepth;
         frame.XLeft = xLeft;
         frame.XRight = xRight;
         frame.IntersectsView = true;

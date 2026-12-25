@@ -46,8 +46,8 @@ internal sealed unsafe class DoomRules : GameRules
 
         int bufferOffset = PixelWidth * (renderableWall.Depth + 1);
 
-        Span<int> wallStart = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WallStart)[bufferOffset..];
-        Span<int> wallEnd = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WallEnd)[bufferOffset..];
+        Span<int> windowTop = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[bufferOffset..];
+        Span<int> windowBottom = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[bufferOffset..];
 
         RenderableWall wall = renderableWall.Wall;
         ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
@@ -96,8 +96,8 @@ internal sealed unsafe class DoomRules : GameRules
 
         for (int x = wallFromX; x <= wallToX; x++, cameraRay += cameraWidthIncr, wallStartY += ceilDistIncr, wallEndY += floorDistIncr)
         {
-            int floorEnd = wallEnd[x];
-            int ceilingStart = wallStart[x];
+            int floorEnd = windowBottom[x];
+            int ceilingStart = windowTop[x];
 
             float distance = WallProjection.CalculateDistance(wallFrame.R1, cameraRay, t1, d2y, d2x);
 

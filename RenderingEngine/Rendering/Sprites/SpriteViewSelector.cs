@@ -1,4 +1,4 @@
-﻿using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using System.Diagnostics.CodeAnalysis;
@@ -15,6 +15,7 @@ internal sealed class SpriteViewSelector
 
     // the sprite's texture with the tile of another view, kept so that changing views does not allocate
     private readonly Dictionary<(GameTextureInfo, GameTexture), GameTextureInfo> _viewTextures = [];
+    private readonly Dictionary<SpriteDefinition, float> _widestViews = new(ReferenceEqualityComparer.Instance);
 
     public SpriteViewSelector(SpriteFrameBuffer frames)
     {
@@ -39,10 +40,10 @@ internal sealed class SpriteViewSelector
         ref SpriteFrame frame = ref _frames.For(s);
 
         // the view is chosen by where the eye is relative to where the sprite faces
-        frame.AngleToPlayer = MathFormulas.ClampAngle(MathF.Atan2(dy, dx) - sprite.Facing);
+        float angleToEye = MathFormulas.ClampAngle(MathF.Atan2(dy, dx) - sprite.Facing);
 
         TextureAngle[][] frames = animation.AnimationToAngleToTexture;
-        TextureAngle selectedAngle = SelectView(frames[SelectFrame(frames.Length, animation.FrameSeconds, animationSeconds)], frame.AngleToPlayer);
+        TextureAngle selectedAngle = SelectView(frames[SelectFrame(frames.Length, animation.FrameSeconds, animationSeconds)], angleToEye);
 
         // two views can share a tile and differ only by the mirroring
         frame.ViewFlipped = selectedAngle.Flipped;
@@ -57,6 +58,30 @@ internal sealed class SpriteViewSelector
             frame.Length = width;
             frame.ViewResized = selectedAngle.Texture != sprite.Texture.Texture;
         }
+    }
+
+    /// <summary>the width of the widest tile the sprite can show</summary>
+    public float WidestView(SpriteDefinition sprite)
+    {
+        if (!HasViews(sprite, out GameSpriteAnimation? animation))
+        {
+            return sprite.Texture.GetScaledDimensions().Width;
+        }
+
+        if (!_widestViews.TryGetValue(sprite, out float widest))
+        {
+            (widest, _) = sprite.Texture.GetScaledDimensions();
+
+            foreach (TextureAngle view in animation.AnimationToAngleToTexture.SelectMany(static angles => angles))
+            {
+                (float width, _) = ViewTexture(sprite.Texture, view.Texture).GetScaledDimensions();
+                widest = MathF.Max(widest, width);
+            }
+
+            _widestViews.Add(sprite, widest);
+        }
+
+        return widest;
     }
 
     private GameTextureInfo ViewTexture(GameTextureInfo original, GameTexture tile)

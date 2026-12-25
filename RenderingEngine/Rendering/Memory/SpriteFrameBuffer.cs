@@ -47,14 +47,13 @@ internal sealed class SpriteFrameBuffer
     }
 
     /// <summary>
-    /// a fresh frame for a mirrored copy, which the caller fills with <see cref="SpriteFrame.CopyViewFrom"/>.
+    /// a fresh frame for a mirrored copy, which starts from the sprite like any other.
     /// Returns its index, which is negative.
     /// </summary>
     public int AcquireCopy()
     {
         ref SpriteFrame frame = ref CopySlot(_copyCount);
         frame = default;
-        frame.Initialized = true;
         _copyCount++;
 
         return -_copyCount;

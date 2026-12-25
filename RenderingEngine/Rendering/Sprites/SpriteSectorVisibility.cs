@@ -6,7 +6,7 @@ using RenderingEngine.Rendering.Memory;
 namespace RenderingEngine.Rendering.Sprites;
 
 /// <summary>
-/// Keeps the sprites that reach into a rendered sector. A sprite can be wider than the sector it stands in,
+/// Tests whether a sprite reaches into a rendered sector. A sprite can be wider than the sector it stands in,
 /// so the sectors are followed through the portals the sprite reaches. Nothing is cached between calls,
 /// as sprites and walls may move.
 /// AI Assisted.
@@ -26,32 +26,12 @@ internal sealed class SpriteSectorVisibility
         _frames = frames;
     }
 
-    /// <param name="sprites">sprites whose frames are up to date with where they are</param>
+    /// <summary>
+    /// whether the sprite reaches a rendered sector. Its frame must be up to date, and <see cref="MayReach"/> true.
+    /// </summary>
     /// <param name="sectors">the sectors of the map</param>
     /// <param name="renderedSectors">ids of the sectors that were drawn</param>
-    /// <param name="billboardAxis">the direction in the map along which the basic sprites are spread</param>
-    public Span<RenderableSprite> FilterOutSpritesInHiddenSectors(
-        Span<RenderableSprite> sprites,
-        ReadOnlySpan<RenderableSector> sectors,
-        IReadOnlySet<int> renderedSectors,
-        Vector2 billboardAxis)
-    {
-        Bounds bounds = BoundsOf(sectors, renderedSectors);
-        int j = 0;
-
-        for (int i = 0; i < sprites.Length; i++)
-        {
-            RenderableSprite sprite = sprites[i];
-
-            if (MayReach(sprite, in bounds, renderedSectors, billboardAxis) && IsVisible(sprite, sectors, renderedSectors, billboardAxis))
-            {
-                sprites[j++] = sprite;
-            }
-        }
-
-        return sprites[..j];
-    }
-
+    /// <param name="billboardAxis">the direction in the map along which the face sprites are spread</param>
     public bool IsVisible(
         RenderableSprite sprite,
         ReadOnlySpan<RenderableSector> sectors,
@@ -71,7 +51,8 @@ internal sealed class SpriteSectorVisibility
         }
 
         Span<Vector2> footprint = stackalloc Vector2[MaxFootprintPoints];
-        footprint = footprint[..Footprint(sprite, billboardAxis, footprint)];
+        (float width, _) = _frames.For(sprite).Texture.GetScaledDimensions();
+        footprint = footprint[..Footprint(sprite, width, billboardAxis, footprint)];
 
         _visited.Clear();
         _pending.Clear();
@@ -143,8 +124,13 @@ internal sealed class SpriteSectorVisibility
         }
     }
 
-    /// <summary>a cheap test to run before <see cref="IsVisible"/>. False means the sprite is not visible.</summary>
-    public bool MayReach(RenderableSprite sprite, in Bounds bounds, IReadOnlySet<int> renderedSectors, Vector2 billboardAxis)
+    /// <summary>
+    /// a cheap test to run before <see cref="IsVisible"/>. It only needs the map, not the sprite's frame.
+    /// False means the sprite is not visible.
+    /// </summary>
+    /// <param name="widestView">the width of the widest tile the sprite can show</param>
+    public static bool MayReach(RenderableSprite sprite, float widestView, in Bounds bounds, IReadOnlySet<int> renderedSectors,
+        Vector2 billboardAxis)
     {
         if (renderedSectors.Contains(sprite.SectorId))
         {
@@ -152,7 +138,7 @@ internal sealed class SpriteSectorVisibility
         }
 
         Span<Vector2> footprint = stackalloc Vector2[MaxFootprintPoints];
-        int count = Footprint(sprite, billboardAxis, footprint);
+        int count = Footprint(sprite, widestView, billboardAxis, footprint);
 
         Vector2 min = footprint[0];
         Vector2 max = footprint[0];
@@ -167,14 +153,12 @@ internal sealed class SpriteSectorVisibility
     }
 
     // where the sprite is in the map. Returns the number of points.
-    private int Footprint(RenderableSprite sprite, Vector2 billboardAxis, Span<Vector2> footprint)
+    private static int Footprint(RenderableSprite sprite, float width, Vector2 billboardAxis, Span<Vector2> footprint)
     {
-        ref SpriteFrame frame = ref _frames.For(sprite);
-
         if (sprite is RenderableFloorSprite floorSprite)
         {
-            footprint[0] = frame.PointA;
-            footprint[1] = frame.PointB;
+            footprint[0] = floorSprite.PointA;
+            footprint[1] = floorSprite.PointB;
             footprint[2] = floorSprite.PointD;
             footprint[3] = floorSprite.PointC;
             return 4;
@@ -182,12 +166,11 @@ internal sealed class SpriteSectorVisibility
 
         if (sprite is RenderableWallSprite)
         {
-            footprint[0] = frame.PointA;
-            footprint[1] = frame.PointB;
+            footprint[0] = sprite.PointA;
+            footprint[1] = sprite.PointB;
         }
         else
         {
-            (float width, _) = frame.Texture.GetScaledDimensions();
             Vector2 halfWidth = billboardAxis * (width * 0.5f);
 
             footprint[0] = sprite.Location - halfWidth;

@@ -104,6 +104,20 @@ public class SpriteDepthSorterTests
         Assert.Equal([2, 1], Order(floor, standing));
     }
 
+    [Theory]
+    // the wall sprite's plane puts the other behind it, which only counts when a layer draws both
+    [InlineData(0, 0, 1, 1, new[] { 1, 2 })]
+    [InlineData(1, 1, 0, 0, new[] { 1, 2 })]
+    [InlineData(0, 1, 1, 2, new[] { 2, 1 })]
+    public void Order_SpritesBesideASlantedWallSprite_AreConstrainedOnlyWhenTheyShareALayer(
+        int wallNear, int wallFar, int near, int far, int[] expected)
+    {
+        SpriteOrderKey wall = Upright(1, new Vector2(-50, 60), new Vector2(50, 140)) with { NearLayer = wallNear, FarLayer = wallFar };
+        SpriteOrderKey standing = Facing(2, -30, 90) with { NearLayer = near, FarLayer = far };
+
+        Assert.Equal(expected, Order(wall, standing));
+    }
+
     [Fact]
     public void Order_EqualDepthAndHeight_DoesNotDependOnTheInputOrder()
     {

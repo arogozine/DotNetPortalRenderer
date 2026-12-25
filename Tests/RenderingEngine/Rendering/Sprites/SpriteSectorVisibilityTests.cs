@@ -2,6 +2,7 @@ using static Tests.RenderingEngine.Rendering.Mirrors.MirrorTestFactory;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
+using RenderingEngine;
 using RenderingEngine.Loading;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Sprites;
@@ -112,14 +113,15 @@ public class SpriteSectorVisibilityTests
     [Theory]
     [InlineData(9, true)]
     [InlineData(2, false)]
-    public void Filter_SpriteOutsideTheRenderedSectors_IsKeptOnlyWhenItReachesThem(float x, bool expected)
+    public void MayReachThenIsVisible_SpriteOutsideTheRenderedSectors_IsKeptOnlyWhenItReachesThem(float x, bool expected)
     {
-        RenderableSprite[] sprites = [Basic(new Vector2(x, 5))];
+        RenderableBasicSprite sprite = Basic(new Vector2(x, 5));
+        HashSet<int> rendered = [1];
+        SpriteSectorVisibility.Bounds bounds = SpriteSectorVisibility.BoundsOf(Rooms, rendered);
+        (float width, _) = sprite.Sprite.Texture.GetScaledDimensions();
 
-        Span<RenderableSprite> kept = new SpriteSectorVisibility(_context.SpriteFrames)
-            .FilterOutSpritesInHiddenSectors(sprites, Rooms, new HashSet<int> { 1 }, Vector2.UnitX);
-
-        Assert.Equal(expected, kept.Length == 1);
+        Assert.Equal(expected,
+            SpriteSectorVisibility.MayReach(sprite, width, in bounds, rendered, Vector2.UnitX) && IsVisible(sprite, 1));
     }
 
     [Fact]
@@ -165,7 +167,7 @@ public class SpriteSectorVisibilityTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    public void Refresh_MovedSprite_MatchesASpritePlacedThere(int kind)
+    public void Place_MovedSprite_MatchesASpritePlacedThere(int kind)
     {
         Vector2 offset = new(3, 1);
         PlayerFrame player = new() { Sin = 0f, Cos = 1f, X = -5f, Y = 5f, Z = 0f };
@@ -173,10 +175,10 @@ public class SpriteSectorVisibilityTests
         RenderableSprite placed = Create(kind, offset);
         RenderContext other = new();
 
-        _ = new SpriteTransform(_context).RotateSprites([moved], player);
+        _ = new SpriteTransform(_context).Place(moved, new SpriteCamera(player));
         moved.MoveTo(moved.Location + offset, 0);
-        _ = new SpriteTransform(_context).RotateSprites([moved], player);
-        _ = new SpriteTransform(other).RotateSprites([placed], player);
+        _ = new SpriteTransform(_context).Place(moved, new SpriteCamera(player));
+        _ = new SpriteTransform(other).Place(placed, new SpriteCamera(player));
 
         SpriteFrame actual = _context.SpriteFrames.For(moved);
         SpriteFrame expected = other.SpriteFrames.For(placed);

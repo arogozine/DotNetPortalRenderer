@@ -2,130 +2,125 @@ using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Mirrors;
-using System.Numerics;
+using RenderingEngine.Rendering.Walls;
 
 namespace RenderingEngine.Rendering.Sprites;
 
 /// <summary>
-/// determines which sprites can be seen, in drawing order.
+/// determines which sprites each portal layer draws, and in which order.
 /// AI Assisted.
 /// </summary>
 internal sealed class SpriteHelper
 {
-    private readonly RenderContext _context;
     private readonly SpriteFrameBuffer _frames;
     private readonly SpriteTransform _transform;
     private readonly SpriteCuller _culler;
     private readonly SpriteSectorVisibility _visibility;
     private readonly SpriteProjection _projection;
-    private readonly SpriteDistanceCalculator _distances;
+    private readonly SpriteClipper _clipper;
     private readonly SpriteDepthSorter _sorter;
 
-    public SpriteHelper(int width, int height, AssetStore assets, RenderContext context)
+    private readonly SpriteLayers _layers = new();
+    private readonly List<RenderableSprite> _visible = [];
+
+    public SpriteHelper(int width, int height, AssetStore assets, RenderContext context, SpriteClipper clipper)
     {
-        _context = context;
         _frames = context.SpriteFrames;
         _transform = new SpriteTransform(context);
-        _culler = new SpriteCuller(width, height, _frames);
+        _culler = new SpriteCuller(width, height);
         _visibility = new SpriteSectorVisibility(_frames);
         _projection = new SpriteProjection(width, height, assets);
-        _distances = new SpriteDistanceCalculator(width, _frames);
+        _clipper = clipper;
         _sorter = new SpriteDepthSorter(_frames);
     }
 
-    public Span<RenderableSprite> GetSpritesForPlayer(PlayerFrame player,
-        Span<RenderableSprite> sprites,
-        ReadOnlySpan<RenderableSector> sectors,
-        IReadOnlySet<int> renderedSectors)
+    /// <summary>the sprites of a portal layer, in drawing order</summary>
+    public ReadOnlySpan<RenderableSprite> Layer(int layer) => _layers[layer];
+
+    /// <param name="layerWalls">the walls of the frame, which hide the sprites behind them</param>
+    public void BeginFrame(LayerWalls layerWalls, float yaw)
     {
-        Span<RenderableSprite> rotatedSprites = _transform.RotateSprites(sprites, player);
-
-        rotatedSprites = _culler.FilterOutSpritesBehindPlayer(rotatedSprites);
-        rotatedSprites = SpriteCuller.FilterOutSpritesWithoutSector(rotatedSprites);
-        rotatedSprites = _visibility.FilterOutSpritesInHiddenSectors(rotatedSprites, sectors, renderedSectors,
-            BillboardAxis(player));
-
-        return GetSpritesForPlayerShared(player, rotatedSprites, sectors);
+        _layers.Clear(layerWalls.LayerCount);
+        _clipper.BeginFrame(layerWalls, yaw);
     }
 
     /// <summary>
-    /// copies the sprites that reach into the sectors seen through <paramref name="view"/> and moves the copies into the view.
-    /// Follows <see cref="GetSpritesForPlayer"/>, which brings the sprites' frames up to date.
+    /// adds the sprites seen in one view to the layers. A layer draws the views in the order they were added.
     /// </summary>
-    public ArraySegment<RenderableSprite> GetMirroredSprites(PlayerFrame player, Span<RenderableSprite> sprites,
-        RenderableSector[] sectors, MirrorView view, IReadOnlySet<int> viewSectorIds)
+    /// <param name="viewSectorIds">ids of the sectors that were drawn in the view</param>
+    /// <param name="view">a mirrored view, whose sprites are copies. Null for the player's own view.</param>
+    /// <returns>the sprites of the view that can be seen, in drawing order. Valid until the next call.</returns>
+    public ReadOnlySpan<RenderableSprite> AddView(PlayerFrame player, ReadOnlySpan<RenderableSprite> sprites,
+        ReadOnlySpan<RenderableSector> sectors, IReadOnlySet<int> viewSectorIds, MirrorView? view)
     {
+        _visible.Clear();
+
         if (viewSectorIds.Count == 0)
         {
-            return ArraySegment<RenderableSprite>.Empty;
+            return [];
         }
 
-        ArraySegment<RenderableSprite> mirrored = _context.MirroredSpriteArrayPool.Request(sprites.Length);
-        Span<RenderableSprite> mirroredSpan = mirrored.AsSpan();
-        Vector2 billboardAxis = Vector2.TransformNormal(BillboardAxis(player), view.InverseTransform);
-
+        SpriteCamera camera = new(player, view);
         SpriteSectorVisibility.Bounds bounds = SpriteSectorVisibility.BoundsOf(sectors, viewSectorIds);
+        _clipper.BeginView(view);
 
-        int count = 0;
-        for (int i = 0; i < sprites.Length; i++)
+        foreach (RenderableSprite sprite in sprites)
         {
-            RenderableSprite sprite = sprites[i];
-
-            if (!_visibility.MayReach(sprite, in bounds, viewSectorIds, billboardAxis))
+            // what only needs the map goes first, so that nothing is prepared for most of the sprites
+            if (sprite.SectorId < 0 ||
+                !SpriteSectorVisibility.MayReach(sprite, _transform.WidestView(sprite.Sprite), in bounds, viewSectorIds, camera.BillboardAxis) ||
+                SpriteCuller.IsBehind(sprite, in camera))
             {
                 continue;
             }
 
-            RenderableSprite copy = _transform.CreateMirroredCopy(sprite, player, view);
+            RenderableSprite placed = _transform.Place(sprite, in camera);
+            ref SpriteFrame frame = ref _frames.For(placed);
 
-            // following the portals costs the most, so it is left for the copies that are in front of the player
-            if (_culler.IsInView(copy) && _visibility.IsVisible(sprite, sectors, viewSectorIds, billboardAxis))
+            // following the portals costs more than the view cone, so it comes second
+            if (!SpriteCuller.IsInView(placed, in frame) ||
+                !_visibility.IsVisible(placed, sectors, viewSectorIds, camera.BillboardAxis))
             {
-                mirroredSpan[count++] = copy;
+                continue;
+            }
+
+            Project(placed, ref frame, sectors[placed.SectorId], player);
+
+            if (!_culler.IsOnScreen(placed, in frame))
+            {
+                continue;
+            }
+
+            // hidden sprites are not sorted
+            if (_clipper.Clip(placed))
+            {
+                _visible.Add(placed);
             }
         }
 
-        Span<RenderableSprite> rotatedSprites = GetSpritesForPlayerShared(player, mirroredSpan[..count], sectors);
+        Span<RenderableSprite> visible = CollectionsMarshal.AsSpan(_visible);
+        _sorter.Sort(visible);
 
-        return mirrored.Slice(0, rotatedSprites.Length);
-    }
-
-    // screen x as a direction in the map
-    private static Vector2 BillboardAxis(PlayerFrame player) => new(player.Sin, -player.Cos);
-
-    private Span<RenderableSprite> GetSpritesForPlayerShared(PlayerFrame player, Span<RenderableSprite> rotatedSprites,
-        ReadOnlySpan<RenderableSector> sectors)
-    {
-        float yaw = player.Yaw;
-        float pz = player.Z;
-
-        for (int i = 0; i < rotatedSprites.Length; i++)
+        foreach (RenderableSprite sprite in visible)
         {
-            RenderableSprite sprite = rotatedSprites[i];
-            ref SpriteFrame frame = ref _frames.For(sprite);
-
-            RenderableSector sector = sectors[sprite.SectorId];
-            float yFloor = sector.Floor - pz + sprite.Height;
-
-            if (sprite is RenderableFloorSprite floorSprite)
-            {
-                _projection.CalculateFloorPlane(floorSprite, ref frame, ref _frames.Outline(floorSprite), yFloor, yaw);
-            }
-            else
-            {
-                _projection.CalculateSpritePlane(sprite, ref frame, yFloor, yaw);
-            }
+            ref readonly SpriteFrame frame = ref _frames.For(sprite);
+            _layers.Add(sprite, frame.NearLayer, frame.FarLayer);
         }
 
-        rotatedSprites = _culler.FilterOutNonIntersectingSprites(rotatedSprites);
-        _distances.AssignDistance(rotatedSprites);
-        _sorter.Sort(rotatedSprites);
-
-        return rotatedSprites;
+        return visible;
     }
 
-    public List<RenderableSprite> FilterOutSpritesOutsideLayer(scoped ReadOnlySpan<RenderableSprite> rotatedSprites, int layer)
+    private void Project(RenderableSprite sprite, ref SpriteFrame frame, RenderableSector sector, PlayerFrame player)
     {
-        return _culler.FilterOutSpritesOutsideLayer(rotatedSprites, layer);
+        float yFloor = sector.Floor - player.Z + sprite.Height;
+
+        if (sprite is RenderableFloorSprite floorSprite)
+        {
+            _projection.CalculateFloorPlane(floorSprite, ref frame, ref _frames.Outline(floorSprite), yFloor, player.Yaw);
+        }
+        else
+        {
+            _projection.CalculateSpritePlane(sprite, ref frame, yFloor, player.Yaw);
+        }
     }
 }

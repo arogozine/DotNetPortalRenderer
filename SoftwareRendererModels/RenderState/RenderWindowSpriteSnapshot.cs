@@ -2,8 +2,7 @@
 
 namespace SoftwareRendererModels.RenderState;
 
-[DebuggerDisplay("XLeft = {XLeft}, XRight = {XRight}, Depth = {Depth}, RenderDepth = {RenderDepth}")]
+[DebuggerDisplay("XLeft = {XLeft}, XRight = {XRight}, Depth = {Depth}")]
 public sealed class RenderWindowSpriteSnapshot : RenderWindowSnapshot
 {
-    public int RenderDepth { get; set; }
 }

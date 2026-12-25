@@ -1,10 +1,7 @@
-using Tooling;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
-using RenderingEngine.Geometry;
 using RenderingEngine.Rendering.Memory;
-using RenderingEngine.Rendering.Mirrors;
 
 namespace RenderingEngine.Rendering.Sprites;
 
@@ -16,8 +13,6 @@ internal sealed class SpriteTransform
     private readonly SpriteFrameBuffer _frames;
     private readonly SpriteViewSelector _viewSelector;
 
-    private RenderableSprite[] _rotatedSprites = new RenderableSprite[32];
-
     public SpriteTransform(RenderContext context)
     {
         _context = context;
@@ -25,21 +20,65 @@ internal sealed class SpriteTransform
         _viewSelector = new SpriteViewSelector(_frames);
     }
 
+    /// <summary>the width of the widest tile the sprite can show</summary>
+    public float WidestView(SpriteDefinition sprite) => _viewSelector.WidestView(sprite);
+
     /// <summary>
-    /// a copy of <paramref name="s"/> moved into <paramref name="view"/> and rotated relative to the player.
+    /// chooses the tile <paramref name="s"/> shows to the camera and moves its points into camera space.
+    /// Returns the sprite to draw: <paramref name="s"/> itself, or a copy of it for a mirrored view.
     /// The copies come from object pools, and their view state from the frame buffer's copy arena.
-    /// The frame of <paramref name="s"/> must be up to date, see <see cref="RotateSprites"/>.
     /// </summary>
-    public RenderableSprite CreateMirroredCopy(RenderableSprite s, PlayerFrame player, MirrorView view)
+    public RenderableSprite Place(RenderableSprite s, in SpriteCamera camera)
     {
-        float pSin = player.Sin;
-        float pCos = player.Cos;
-        float px = player.X;
-        float py = player.Y;
-        Matrix3x2 transform = view.Transform;
+        RenderableSprite placed = camera.View is null ? s : Copy(s);
 
-        ref SpriteFrame source = ref _frames.For(s);
+        _viewSelector.DetermineAngle(placed, camera.Eye, camera.AnimationSeconds);
 
+        ref SpriteFrame frame = ref _frames.For(placed);
+
+        if (frame.ViewResized)
+        {
+            Vector2 halfWidth = new(frame.Length * 0.5f, 0f);
+            frame.PointA = placed.Location - halfWidth;
+            frame.PointB = placed.Location + halfWidth;
+        }
+        else
+        {
+            frame.PointA = placed.PointA;
+            frame.PointB = placed.PointB;
+        }
+
+        // projection changes it, so every frame starts from the view's own
+        frame.Flipped = frame.ViewFlipped ^ (camera.View?.Flipped ?? false);
+        frame.IntersectsView = false;
+        frame.Rotated = camera.ToCamera(placed.Location);
+
+        if (placed is RenderableFloorSprite floorSprite)
+        {
+            frame.R1 = camera.ToCamera(frame.PointA);
+            frame.R2 = camera.ToCamera(frame.PointB);
+            frame.R3 = camera.ToCamera(floorSprite.PointC);
+            frame.R4 = camera.ToCamera(floorSprite.PointD);
+        }
+        else if (placed is RenderableWallSprite)
+        {
+            frame.R1 = camera.ToCamera(frame.PointA);
+            frame.R2 = camera.ToCamera(frame.PointB);
+        }
+        else
+        {
+            // a face sprite is turned to the camera, around its centre
+            (float textureWidth, _) = frame.Texture.GetScaledDimensions();
+
+            frame.R1 = new Vector2(frame.Rotated.X - textureWidth / 2, frame.Rotated.Y);
+            frame.R2 = new Vector2(frame.Rotated.X + textureWidth / 2, frame.Rotated.Y);
+        }
+
+        return placed;
+    }
+
+    private RenderableSprite Copy(RenderableSprite s)
+    {
         RenderableSprite copy = s switch
         {
             RenderableFloorSprite => _context.MirroredFloorSprite.GetOrCreate(),
@@ -51,144 +90,6 @@ internal sealed class SpriteTransform
         copy.CopyPlacementFrom(s);
         copy.Index = _frames.AcquireCopy();
 
-        ref SpriteFrame frame = ref _frames.For(copy);
-        frame.CopyViewFrom(in source);
-
-        // a mirror shows the side of the sprite that faces the reflected eye
-        Refresh(copy, Vector2.Transform(new Vector2(px, py), view.InverseTransform), player.AnimationSeconds);
-
-        frame.Rotated = Rotate(s.Location);
-        frame.Flipped = view.Flipped ? !frame.ViewFlipped : frame.ViewFlipped;
-        frame.IntersectsView = false;
-
-        if (s is RenderableFloorSprite floorSprite)
-        {
-            frame.R1 = Rotate(frame.PointA);
-            frame.R2 = Rotate(frame.PointB);
-            frame.R3 = Rotate(floorSprite.PointC);
-            frame.R4 = Rotate(floorSprite.PointD);
-        }
-        else if (s is RenderableWallSprite)
-        {
-            frame.R1 = Rotate(frame.PointA);
-            frame.R2 = Rotate(frame.PointB);
-        }
-        else
-        {
-            (float textureWidth, _) = frame.Texture.GetScaledDimensions();
-
-            frame.R1 = new Vector2(frame.Rotated.X - textureWidth / 2, frame.Rotated.Y);
-            frame.R2 = new Vector2(frame.Rotated.X + textureWidth / 2, frame.Rotated.Y);
-        }
-
         return copy;
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        Vector2 Rotate(Vector2 p)
-        {
-            // into the mirrored view, then to face 'up' from the player at (0, 0)
-            Vector2 moved = Vector2.Transform(p, transform);
-            return Geometry2D.RotateVertex(moved.X, moved.Y, pSin, pCos, px, py);
-        }
-    }
-
-    /// <summary>
-    /// brings the sprite's frame up to date with the view it shows and with where it is now
-    /// </summary>
-    public void Refresh(RenderableSprite s, Vector2 eye, float animationSeconds)
-    {
-        _viewSelector.DetermineAngle(s, eye, animationSeconds);
-
-        ref SpriteFrame frame = ref _frames.For(s);
-
-        if (frame.ViewResized)
-        {
-            Vector2 halfWidth = new(frame.Length * 0.5f, 0f);
-            frame.PointA = s.Location - halfWidth;
-            frame.PointB = s.Location + halfWidth;
-        }
-        else
-        {
-            frame.PointA = s.PointA;
-            frame.PointB = s.PointB;
-        }
-    }
-
-    public Span<RenderableSprite> RotateSprites(scoped ReadOnlySpan<RenderableSprite> sprites, PlayerFrame player)
-    {
-        Span<RenderableSprite> rotatedSprites = Array.EnsureCapacityUnclearedSpan(ref _rotatedSprites, sprites.Length);
-
-        float pSin = player.Sin;
-        float pCos = player.Cos;
-        float px = player.X;
-        float py = player.Y;
-
-        for (int i = 0; i < sprites.Length; i++)
-        {
-            RenderableSprite s = sprites[i];
-            RotateSprite(s);
-            rotatedSprites[i] = s;
-        }
-
-        return rotatedSprites;
-
-        void RotateSprite(RenderableSprite s)
-        {
-            Refresh(s, new Vector2(px, py), player.AnimationSeconds);
-
-            ref SpriteFrame frame = ref _frames.For(s);
-            GameTextureInfo texture = frame.Texture;
-
-            // projection changes it, so every frame starts from the view's own
-            frame.Flipped = frame.ViewFlipped;
-
-            Vector2 rotated = RotateVertex(s.Location);
-
-            if (s is RenderableFloorSprite floorSprite)
-            {
-                Vector2 r1 = Geometry2D.RotateVertex(frame.PointA, pSin, pCos, px, py);
-                Vector2 r2 = Geometry2D.RotateVertex(frame.PointB, pSin, pCos, px, py);
-                Vector2 r3 = Geometry2D.RotateVertex(floorSprite.PointC, pSin, pCos, px, py);
-                Vector2 r4 = Geometry2D.RotateVertex(floorSprite.PointD, pSin, pCos, px, py);
-
-                frame.Rotated = rotated;
-                frame.R1 = r1;
-                frame.R2 = r2;
-                frame.R3 = r3;
-                frame.R4 = r4;
-            }
-            else if (s is RenderableWallSprite)
-            {
-                Vector2 r1 = RotateVertex(frame.PointA);
-                Vector2 r2 = RotateVertex(frame.PointB);
-
-                frame.Rotated = rotated;
-                frame.R1 = r1;
-                frame.R2 = r2;
-            }
-            else
-            {
-                (float textureWidth, _) = texture.GetScaledDimensions();
-
-                float rx1 = rotated.X - textureWidth / 2;
-                float rx2 = rotated.X + textureWidth / 2;
-                float ry1 = rotated.Y;
-                float ry2 = rotated.Y;
-
-                Vector2 r1 = new(rx1, ry1);
-                Vector2 r2 = new(rx2, ry2);
-
-                frame.Rotated = rotated;
-                frame.R1 = r1;
-                frame.R2 = r2;
-            }
-        }
-
-        Vector2 RotateVertex(Vector2 p)
-        {
-            // offset by player coordinates for easier calculations
-            // rotate vertex points to face 'up' from player at (0, 0)
-            return Geometry2D.RotateVertex(p.X, p.Y, pSin, pCos, px, py);
-        }
     }
 }

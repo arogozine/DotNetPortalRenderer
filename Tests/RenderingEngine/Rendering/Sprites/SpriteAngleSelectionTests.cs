@@ -73,7 +73,7 @@ public class SpriteAngleSelectionTests
     private void Rotate(RenderableSprite sprite, PlayerFrame player)
     {
         var transform = new SpriteTransform(_context);
-        _ = transform.RotateSprites([sprite], player);
+        _ = transform.Place(sprite, new SpriteCamera(player));
     }
 
     // the player stands 10 units from the sprite, at the given counter-clockwise angle from the +X axis
@@ -151,7 +151,7 @@ public class SpriteAngleSelectionTests
     }
 
     [Fact]
-    public void RotateSprites_AnimatedSprite_LeavesTheSharedSpriteUnchanged()
+    public void Place_AnimatedSprite_LeavesTheSharedSpriteUnchanged()
     {
         GameTexture[] tiles = Tiles(5);
         Vector2 location = new(0, 0);
@@ -165,7 +165,7 @@ public class SpriteAngleSelectionTests
     }
 
     [Fact]
-    public void RotateSprites_TileSharedByMirroredAndUnmirroredViews_UpdatesTheFlip()
+    public void Place_TileSharedByMirroredAndUnmirroredViews_UpdatesTheFlip()
     {
         GameTexture[] tiles = Tiles(5);
         Vector2 location = new(0, 0);
@@ -193,7 +193,7 @@ public class SpriteAngleSelectionTests
     [InlineData(90f, 270f, 2)]
     [InlineData(180f, 135f, 3)]
     [InlineData(250f, 315f, 1)]
-    public void RotateSprites_SpriteFacing_SelectsTheViewRelativeToItsHeading(float facingDegrees, float degreesFromHeading, int expectedTile)
+    public void Place_SpriteFacing_SelectsTheViewRelativeToItsHeading(float facingDegrees, float degreesFromHeading, int expectedTile)
     {
         GameTexture[] tiles = Tiles(5);
         Vector2 location = new(3, -2);
@@ -205,7 +205,7 @@ public class SpriteAngleSelectionTests
     }
 
     [Fact]
-    public void RotateSprites_PlayerInFrontOfTheSprite_SeesTheFrontWhateverTheHeading()
+    public void Place_PlayerInFrontOfTheSprite_SeesTheFrontWhateverTheHeading()
     {
         GameTexture[] tiles = Tiles(5);
         Vector2 location = new(0, 0);
@@ -222,7 +222,7 @@ public class SpriteAngleSelectionTests
     }
 
     [Fact]
-    public void RotateSprites_PlayerBehindTheSprite_SeesTheBack()
+    public void Place_PlayerBehindTheSprite_SeesTheBack()
     {
         GameTexture[] tiles = Tiles(5);
         Vector2 location = new(0, 0);
@@ -234,7 +234,7 @@ public class SpriteAngleSelectionTests
     }
 
     [Fact]
-    public void RotateSprites_AnimationClockAdvances_ShowsTheNextFrame()
+    public void Place_AnimationClockAdvances_ShowsTheNextFrame()
     {
         GameTexture[] frameOne = Tiles(5);
         GameTexture[] frameTwo = Tiles(5);
@@ -261,7 +261,7 @@ public class SpriteAngleSelectionTests
     [InlineData(1000)]
     [InlineData(1536)]
     [InlineData(2047)]
-    public void RotateSprites_BuildSprite_SelectsTheSameViewAsDukeAnimateSprites(int spriteAngle)
+    public void Place_BuildSprite_SelectsTheSameViewAsDukeAnimateSprites(int spriteAngle)
     {
         GameTexture[] tiles = Tiles(5);
         const int spriteX = 40960;

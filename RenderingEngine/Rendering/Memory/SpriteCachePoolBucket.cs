@@ -1,10 +1,10 @@
 ﻿namespace RenderingEngine.Rendering.Memory;
 
 /// <summary>
-/// Distance (Z) and Y Bounds for Sprite Rendering
+/// the open rows of each column for every portal layer, used to clip sprites and transparent walls
 /// </summary>
 internal enum SpriteCachePoolBucket
 {
-    WallStart,
-    WallEnd
+    WindowTop,
+    WindowBottom
 }

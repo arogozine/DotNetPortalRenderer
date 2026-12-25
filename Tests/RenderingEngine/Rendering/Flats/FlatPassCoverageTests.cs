@@ -32,7 +32,7 @@ public unsafe class FlatPassCoverageTests
     public void RenderFlat_CoversExactlyFromToRows(bool floor, int stagger, bool oneColumnAtATime)
     {
         AlignedMemoryPool memoryPool = AlignedMemoryPool.GeneratePool(Width, (int)MemoryPoolBucket.Buffer + Height + 1);
-        DynamicAlignedMemoryPool spriteCachePool = DynamicAlignedMemoryPool.GeneratePool(Width, (int)SpriteCachePoolBucket.WallEnd + 1);
+        DynamicAlignedMemoryPool spriteCachePool = DynamicAlignedMemoryPool.GeneratePool(Width, (int)SpriteCachePoolBucket.WindowBottom + 1);
 
         AlignedMemoryPool rowDistancePool = AlignedMemoryPool.GeneratePool(Height + Vector<float>.Count, 1);
         float* rowDistances = (float*)rowDistancePool.GetBucketPtr(0);

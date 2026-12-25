@@ -9,7 +9,8 @@ internal static class Program
     {
         var rootCommand = new RootCommand("Regression tools for the software renderer")
         {
-            FrameHashCommand.Create()
+            FrameHashCommand.Create(),
+            PerfCommand.Create()
         };
 
         return rootCommand.Parse(args).Invoke();

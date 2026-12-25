@@ -4,7 +4,7 @@ using Tooling;
 namespace RenderingEngine.Rendering.Memory;
 
 /// <summary>
-/// PortalRender needs a lot of temporary objects. Each renderer owns one context, so renderers do not share pools.
+/// PortalRenderer needs a lot of temporary objects. Each renderer owns one context, so renderers do not share pools.
 /// Object Pool is used to prevent GC pauses by re-using temporary objects.
 /// AI Assisted.
 /// </summary>
@@ -39,8 +39,6 @@ internal sealed class RenderContext
     public readonly DynamicObjectPool<RenderableFloorSprite> MirroredFloorSprite
         = new(static () => new RenderableFloorSprite { Sprite = null! }, ClearMirroredFloorSprite);
 
-    public readonly QuickArrayPool<RenderableSprite> MirroredSpriteArrayPool = new();
-
     public readonly QuickArrayPool<RenderablePortalWall> RenderablePortalWall = new();
 
     public readonly DynamicObjectPool<RenderablePortalWall> RenderablePortalWallPool = new(static r => r.Reset());
@@ -54,7 +52,6 @@ internal sealed class RenderContext
         MirroredBasicSprite.Reset();
         MirroredWallSprite.Reset();
         MirroredFloorSprite.Reset();
-        MirroredSpriteArrayPool.ClearAndOptimize();
         SpriteFrames.ResetCopies();
         RenderablePortalWall.ClearAndOptimize();
         RenderablePortalWallPool.Reset();
@@ -67,7 +64,7 @@ internal sealed class RenderContext
 
     private static void ClearSnapshot(RenderWindowSpriteSnapshot s)
     {
-        s.Depth = s.XRight = s.XLeft = s.RenderDepth = default;
+        s.Depth = s.XRight = s.XLeft = default;
     }
 
     private static void ClearSnapshot(RenderWindowWallSnapshot rw)

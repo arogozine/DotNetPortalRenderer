@@ -27,14 +27,17 @@ internal sealed class SpriteClipper
     private readonly SpriteFrameBuffer _frames;
 
     private float _yaw;
+    private LayerWalls _layers = null!;
+    // the view whose sprites are being clipped
+    private int _viewId;
 
     // the wall of each column of each layer, as an index into the walls of all layers. -1 where there is none.
     private int[] _wallOfColumn = [];
     // upright sprites: the layer of each column. Floor sprites: for each layer, the top and then the bottom row of each column.
-    private int[] _columns = [];
+    private int[] _clipData = [];
     private int _used;
 
-    // the depth each column of a floor sprite has been given to the layers up to
+    // for each column of a floor sprite, the depth up to which the floor has been handed to layers
     private readonly float[] _reached;
 
     private readonly HashSet<int> _ancestorViews = [];
@@ -51,7 +54,7 @@ internal sealed class SpriteClipper
     public ReadOnlySpan<int> ColumnLayers(RenderableSprite sprite)
     {
         ref readonly SpriteFrame frame = ref _frames.For(sprite);
-        return _columns.AsSpan(frame.LayerStart, frame.XRight - frame.XLeft + 1);
+        return _clipData.AsSpan(frame.LayerStart, frame.XRight - frame.XLeft + 1);
     }
 
     /// <summary>
@@ -64,14 +67,15 @@ internal sealed class SpriteClipper
         int count = frame.XRight - frame.XLeft + 1;
         int start = frame.LayerStart + (layer * count * 2);
 
-        tops = _columns.AsSpan(start, count);
-        bottoms = _columns.AsSpan(start + count, count);
+        tops = _clipData.AsSpan(start, count);
+        bottoms = _clipData.AsSpan(start + count, count);
     }
 
     public void BeginFrame(LayerWalls layers, float yaw)
     {
         _used = 0;
         _yaw = yaw;
+        _layers = layers;
 
         int length = layers.LayerCount * _width;
 
@@ -94,11 +98,11 @@ internal sealed class SpriteClipper
         }
     }
 
-    /// <param name="sprites">the sprites of one view</param>
-    /// <param name="layers">the walls given to <see cref="BeginFrame"/></param>
+    /// <summary>sets whose sprites the following calls to <see cref="Clip"/> are</summary>
     /// <param name="view">the mirrored view the sprites are copies for, null for the sprites themselves</param>
-    public void Clip(scoped ReadOnlySpan<RenderableSprite> sprites, LayerWalls layers, MirrorView? view)
+    public void BeginView(MirrorView? view)
     {
+        _viewId = view?.Id ?? 0;
         _ancestorViews.Clear();
 
         if (view is not null)
@@ -111,26 +115,27 @@ internal sealed class SpriteClipper
                 _ = _ancestorViews.Add(parent.Id);
             }
         }
+    }
 
-        int viewId = view?.Id ?? 0;
-        ReadOnlySpan<LayerWall> walls = layers.All;
-        int layerCount = layers.LayerCount;
+    /// <summary>finds what each layer sees of a projected sprite. False when no layer sees any of it.</summary>
+    public bool Clip(RenderableSprite sprite)
+    {
+        ref SpriteFrame frame = ref _frames.For(sprite);
+        frame.NearLayer = int.MaxValue;
+        frame.FarLayer = Hidden;
 
-        foreach (RenderableSprite sprite in sprites)
+        ReadOnlySpan<LayerWall> walls = _layers.All;
+
+        if (sprite is RenderableFloorSprite)
         {
-            ref SpriteFrame frame = ref _frames.For(sprite);
-            frame.NearLayer = int.MaxValue;
-            frame.FarLayer = Hidden;
-
-            if (sprite is RenderableFloorSprite)
-            {
-                ClipFloor(ref frame, walls, layerCount, viewId);
-            }
-            else
-            {
-                ClipUpright(ref frame, walls, layerCount, viewId, sprite is RenderableWallSprite ? WallSpriteSlack : RoundingSlack);
-            }
+            ClipFloor(ref frame, walls, _layers.LayerCount, _viewId);
         }
+        else
+        {
+            ClipUpright(ref frame, walls, _layers.LayerCount, _viewId, sprite is RenderableWallSprite ? WallSpriteSlack : RoundingSlack);
+        }
+
+        return frame.FarLayer != Hidden;
     }
 
     private void ClipUpright(ref SpriteFrame frame, ReadOnlySpan<LayerWall> walls, int layerCount, int viewId, float slack)
@@ -268,10 +273,10 @@ internal sealed class SpriteClipper
 
     private Span<int> Allocate(int count)
     {
-        Span<int> columns = Array.EnsureCapacityUnclearedSpan(ref _columns, _used + count)[_used..];
+        Span<int> data = Array.EnsureCapacityUnclearedSpan(ref _clipData, _used + count)[_used..];
         _used += count;
 
-        return columns;
+        return data;
     }
 
     private int FindLayer(ReadOnlySpan<LayerWall> walls, int layerCount, int x, Vector2 point, int viewId, float slack)

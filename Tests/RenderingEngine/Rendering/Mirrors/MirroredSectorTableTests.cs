@@ -203,7 +203,7 @@ public class MirroredSectorTableTests
     }
 
     [Fact]
-    public void CreateMirroredCopy_MovesBasicSpriteIntoTheView()
+    public void Place_MirroredView_MovesBasicSpriteIntoTheView()
     {
         MirroredSectorTable table = CreateRoomPairTable();
         _ = table.EnterNeighbor(table.Table[0].Walls[MirrorWallIndex]);
@@ -234,7 +234,7 @@ public class MirroredSectorTableTests
             }
         };
 
-        RenderableSprite copy = new SpriteTransform(context).CreateMirroredCopy(sprite, WallTestFactory.CreatePlayer(), view);
+        RenderableSprite copy = new SpriteTransform(context).Place(sprite, new SpriteCamera(WallTestFactory.CreatePlayer(), view));
 
         Assert.NotSame(sprite, copy);
         Assert.Same(sprite.Sprite, copy.Sprite);

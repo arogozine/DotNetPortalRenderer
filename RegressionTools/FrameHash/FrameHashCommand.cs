@@ -28,8 +28,10 @@ internal static class FrameHashCommand
 
         record.SetAction(parseResult =>
         {
+            string baselinePath = Path.GetFullPath(parseResult.GetRequiredValue(baselineOption));
+            _ = Directory.CreateDirectory(Path.GetDirectoryName(baselinePath)!);
             string[] lines = FrameHash.Render(ReadArguments(parseResult), parseResult.GetValue(dumpOption));
-            File.WriteAllLines(parseResult.GetRequiredValue(baselineOption), lines);
+            File.WriteAllLines(baselinePath, lines);
             int errors = CountErrors(lines);
             Console.WriteLine($"Recorded {lines.Length} frame hashes{DescribeErrors(errors)}");
             return errors == 0 ? 0 : 1;

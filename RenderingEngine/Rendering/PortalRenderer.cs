@@ -65,8 +65,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
     // per-frame collections, reused to avoid allocations
     private readonly List<NeighborsToRender> _sectorRenderQueue = [];
     private readonly HashSet<int> _renderedSectors = [];
-    private readonly List<RenderWindowSnapshot> _transparentWalls = [];  // and the sprite layers between them
-    private readonly List<ArraySegment<RenderableSprite>> _mirroredSprites = [];
+    private readonly List<RenderWindowSnapshot> _backToFrontQueue = [];  // sprite layers and transparent walls, front to back
 
     private bool _disposed;
 
@@ -85,6 +84,9 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
 
     public void* Buffer { get; }
 
+    /// <summary>how long the sprites and transparent walls of the last frame took, in <see cref="Stopwatch"/> ticks</summary>
+    internal long SpriteStageTicks { get; private set; }
+
     /// <summary>the walls of the last frame, by portal layer</summary>
     internal LayerWalls LayerWalls { get; } = new();
 
@@ -93,8 +95,8 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         _textures = textures;
         _pixelWidth = width;
         _pixelHeight = height;
-        _spriteHelper = new SpriteHelper(width, height, assets, _context);
         _spriteClipper = new SpriteClipper(width, height, _context.SpriteFrames);
+        _spriteHelper = new SpriteHelper(width, height, assets, _context, _spriteClipper);
         _wallHelper = (new WallHelper(width, height, _context), new WallHelper(width, height, _context));
 
         _threadStateA = new RenderThreadState { UsePrimaryTempBuckets = true };
@@ -114,7 +116,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
             Buffer = Buffer,
             MemoryPool = _memoryPool,
             RowDistances = (float*)_rowDistancePool.GetBucketPtr(0),
-            SpriteCacheMemoryPool = DynamicAlignedMemoryPool.GeneratePool(width, (int)SpriteCachePoolBucket.WallEnd + 1),
+            SpriteCacheMemoryPool = DynamicAlignedMemoryPool.GeneratePool(width, (int)SpriteCachePoolBucket.WindowBottom + 1),
             Context = _context,
             Textures = _textures,
             Assets = assets
@@ -217,7 +219,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         }
         finally
         {
-            _transparentWalls.Clear();
+            _backToFrontQueue.Clear();
             _sectorRenderQueue.Clear();
             _renderedSectors.Clear();
             _context.Clear();
@@ -263,9 +265,8 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
                 spriteSnapShot.Depth = renderDepth;
                 spriteSnapShot.XLeft = 0;
                 spriteSnapShot.XRight = _pixelWidth;
-                spriteSnapShot.RenderDepth = renderDepth;
             }
-            _transparentWalls.Add(spriteSnapShot);
+            _backToFrontQueue.Add(spriteSnapShot);
 
             // 4. Queue the transparent walls. The queue is drawn in reverse, so they go behind the sprite layer.
             foreach (RenderablePortalWall renderableWall in neighborsForDepth)
@@ -283,7 +284,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
                         snapShot.Wall = renderableWall.Wall;
                     }
 
-                    _transparentWalls.Add(snapShot);
+                    _backToFrontQueue.Add(snapShot);
                 }
             }
 
@@ -329,7 +330,9 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         }
         while (_sectorRenderQueue.Count > 0 && ++renderDepth < EngineConstants.MaxRenderDepth);
 
+        long spriteStageStart = Stopwatch.GetTimestamp();
         RenderSpritesAndTransparentWalls(player);
+        SpriteStageTicks = Stopwatch.GetTimestamp() - spriteStageStart;
     }
 
     private void NewRender()
@@ -571,52 +574,27 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
 
     private void RenderSpritesAndTransparentWalls(PlayerFrame player)
     {
-        Span<RenderableSprite> visibleSprites = _spriteHelper.GetSpritesForPlayer(player, Sprites, Sectors, _renderedSectors);
-        CollectMirroredSprites(player);
-
-        ClipSprites(player, visibleSprites);
-        DrawBackToFront(player, visibleSprites);
+        CollectSprites(player);
+        DrawBackToFront();
     }
 
-    // sprites of the sectors that were copied for mirrored views are copied and mirrored the same way
-    private void CollectMirroredSprites(PlayerFrame player)
+    // the sprites of the real view, then those of each mirrored view, which are copies
+    private void CollectSprites(PlayerFrame player)
     {
-        _mirroredSprites.Clear();
+        _spriteHelper.BeginFrame(LayerWalls, player.Yaw);
+        _ = _spriteHelper.AddView(player, Sprites, Sectors, _renderedSectors, null);
 
         for (int v = 0; v < _mirrors.FrameViews.Count; v++)
         {
-            _mirroredSprites.Add(_spriteHelper.GetMirroredSprites(player, Sprites, Sectors, _mirrors.FrameViews[v], _mirrors.FrameSectorIds[v]));
-        }
-    }
-
-    private void ClipSprites(PlayerFrame player, ReadOnlySpan<RenderableSprite> visibleSprites)
-    {
-        bool hasSprites = !visibleSprites.IsEmpty;
-
-        for (int v = 0; v < _mirroredSprites.Count; v++)
-        {
-            hasSprites |= !_mirroredSprites[v].AsSpan().IsEmpty;
-        }
-
-        if (!hasSprites)
-        {
-            return;
-        }
-
-        _spriteClipper.BeginFrame(LayerWalls, player.Yaw);
-        _spriteClipper.Clip(visibleSprites, LayerWalls, null);
-
-        for (int v = 0; v < _mirroredSprites.Count; v++)
-        {
-            _spriteClipper.Clip(_mirroredSprites[v].AsSpan(), LayerWalls, _mirrors.FrameViews[v]);
+            _ = _spriteHelper.AddView(player, Sprites, Sectors, _mirrors.FrameSectorIds[v], _mirrors.FrameViews[v]);
         }
     }
 
     // transparent walls and sprite layers were queued front to back, so they are drawn in reverse
-    private void DrawBackToFront(PlayerFrame player, ReadOnlySpan<RenderableSprite> visibleSprites)
+    private void DrawBackToFront()
     {
         ReadOnlySpan<RenderableSector> sectors = _mirrors.Table;
-        Span<RenderWindowSnapshot> snapshots = CollectionsMarshal.AsSpan(_transparentWalls);
+        Span<RenderWindowSnapshot> snapshots = CollectionsMarshal.AsSpan(_backToFrontQueue);
 
         for (int i = snapshots.Length - 1; i >= 0; i--)
         {
@@ -627,25 +605,13 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
                     break;
 
                 case RenderWindowSpriteSnapshot spriteLayer:
-                    DrawSpriteLayer(player, visibleSprites, spriteLayer);
-
-                    for (int v = 0; v < _mirroredSprites.Count; v++)
+                    foreach (RenderableSprite sprite in _spriteHelper.Layer(spriteLayer.Depth))
                     {
-                        DrawSpriteLayer(player, _mirroredSprites[v].AsSpan(), spriteLayer);
+                        _spritePass.DrawSprite(sectors, sprite, spriteLayer, _spriteClipper);
                     }
 
                     break;
             }
-        }
-    }
-
-    private void DrawSpriteLayer(PlayerFrame player, ReadOnlySpan<RenderableSprite> sprites, RenderWindowSpriteSnapshot spriteLayer)
-    {
-        ReadOnlySpan<RenderableSector> sectors = _mirrors.Table;
-
-        foreach (RenderableSprite sprite in _spriteHelper.FilterOutSpritesOutsideLayer(sprites, spriteLayer.RenderDepth))
-        {
-            _spritePass.DrawSprite(player, sectors, sprite, spriteLayer, _spriteClipper);
         }
     }
 }

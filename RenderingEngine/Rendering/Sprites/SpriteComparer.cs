@@ -3,7 +3,7 @@ using System.Numerics;
 
 namespace RenderingEngine.Rendering.Sprites;
 
-/// <summary>The values a sprite is ordered by, read once per frame so the sort does not touch the frame buffer. AI Assisted.</summary>
+/// <summary>The values a sprite is ordered by, copied out of the frame buffer so the sort does not touch it. AI Assisted.</summary>
 internal readonly record struct SpriteOrderKey
 {
     public RenderableSprite Sprite { get; init; }
@@ -19,6 +19,9 @@ internal readonly record struct SpriteOrderKey
     public Vector2 B { get; init; }
     public int XLeft { get; init; }
     public int XRight { get; init; }
+    /// <summary>the portal layers that draw the sprite</summary>
+    public int NearLayer { get; init; }
+    public int FarLayer { get; init; }
 }
 
 // AI Assisted
@@ -31,7 +34,7 @@ internal sealed class SpriteComparer : IComparer<SpriteOrderKey>
     public int Compare(SpriteOrderKey x, SpriteOrderKey y)
     {
         // far to near by depth of the centre, like Build. At equal depth the sprite
-        // whose height is closest to the eye is drawn last (on top), then by id.
+        // whose bottom is closest to eye height is drawn last (on top), then by id.
         if (x.Depth != y.Depth)
         {
             return x.Depth > y.Depth ? -1 : 1;

@@ -5,7 +5,7 @@ namespace SoftwareRendererModels.RenderState;
 
 // AI Assisted
 /// <summary>
-/// the state of one sprite in one view. Written every frame by the sprite helper and read by the sprite draw path.
+/// the state of one sprite in one view. Filled in by the sprite stages, from view selection to layer clipping, and read by the sorter and the draw path.
 /// Kept in <see cref="RenderingEngine.Rendering.Memory.SpriteFrameBuffer"/>, not on the sprite, so the sprite can be shared.
 /// </summary>
 public struct SpriteFrame
@@ -17,11 +17,12 @@ public struct SpriteFrame
     public Vector2 PointB;
     /// <summary>the view shown has another tile than the sprite's own, so the ends follow its width</summary>
     public bool ViewResized;
-    public float AngleToPlayer;
     /// <summary>the mirroring of the view shown. <see cref="Flipped"/> starts from it and is changed by projection.</summary>
     public bool ViewFlipped;
     public bool IntersectsView;
+    /// <summary>the centre in camera space</summary>
     public Vector2 Rotated;
+    /// <summary>in camera space. An upright sprite has its ends in R1 and R2, which projection orders left to right. A floor sprite has four corners.</summary>
     public Vector2 R1;
     public Vector2 R2;
     public Vector2 R3;
@@ -29,6 +30,7 @@ public struct SpriteFrame
     /// <summary>heights relative to the eye. Equal for a floor sprite.</summary>
     public float Bottom;
     public float Top;
+    /// <summary>the depth range of a floor sprite</summary>
     public float DistanceMax;
     public float DistanceMin;
     public bool Flipped;
@@ -38,18 +40,9 @@ public struct SpriteFrame
     public int YLeftFloor;
     public int YRightCeil;
     public int YRightFloor;
-    /// <summary>where the sprite clipper keeps the columns, and the range of the portal layers that draw the sprite</summary>
+    /// <summary>where the sprite clipper keeps what each layer sees of the sprite</summary>
     public int LayerStart;
+    /// <summary>the nearest and farthest portal layers that draw the sprite</summary>
     public int NearLayer;
     public int FarLayer;
-
-    public void CopyViewFrom(in SpriteFrame source)
-    {
-        Texture = source.Texture;
-        Length = source.Length;
-        PointA = source.PointA;
-        PointB = source.PointB;
-        ViewResized = source.ViewResized;
-        Initialized = true;
-    }
 }
