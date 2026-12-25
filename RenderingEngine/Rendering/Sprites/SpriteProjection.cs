@@ -30,7 +30,7 @@ internal sealed class SpriteProjection
     // clips an upright sprite to the view and projects it
     public void CalculateSpritePlane(RenderableSprite sprite, ref SpriteFrame frame, float yFloor, float yaw)
     {
-        // wall and face sprites differ only in how the mirroring is tracked
+        // only wall sprites change their mirroring here, a face sprite keeps the one of its view
         bool isWall = sprite is RenderableWallSprite;
         GameTextureInfo textureInfo = frame.Texture;
         GameTexture texture = _assets.GetTexture(textureInfo);
@@ -39,7 +39,7 @@ internal sealed class SpriteProjection
         frame.Bottom = yFloor;
         frame.Top = yFloor + textureHeight;
 
-        // the reflected ends of a mirrored wall sprite already mirror its image, the flip for that is only for culling
+        // the reflected ends of a mirrored wall sprite already mirror its image, so it starts without the view's mirroring
         if (isWall)
         {
             frame.Flipped = frame.ViewFlipped;
@@ -96,11 +96,6 @@ internal sealed class SpriteProjection
                 xRight = _width - 1;
 
                 frame.IntersectsView = true;
-
-                if (!isWall)
-                {
-                    frame.Flipped = !frame.Flipped;
-                }
             }
             else if (intersectsL || intersectsR)
             {
@@ -118,11 +113,6 @@ internal sealed class SpriteProjection
                     rx2 = xDistance;
                     ry2 = yDistance;
                     xRight = halfWidth - rx2 / ry2 * scale;
-                }
-
-                if (!isWall)
-                {
-                    frame.Flipped = !frame.Flipped;
                 }
             }
             else
@@ -155,11 +145,6 @@ internal sealed class SpriteProjection
             (ry1, ry2) = (ry2, ry1);
 
             (frame.R1, frame.R2) = (frame.R2, frame.R1);
-
-            if (!isWall)
-            {
-                frame.Flipped = !frame.Flipped;
-            }
         }
 
         frame.IntersectsView |= WallProjection.CalculatePlaneIntersectionsForWall(_width, xLeft, xRight, ref rx1, ref ry1, ref rx2, ref ry2);

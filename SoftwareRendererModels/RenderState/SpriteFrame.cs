@@ -17,7 +17,7 @@ public struct SpriteFrame
     public Vector2 PointB;
     /// <summary>the view shown has another tile than the sprite's own, so the ends follow its width</summary>
     public bool ViewResized;
-    /// <summary>the mirroring of the view shown. <see cref="Flipped"/> starts from it and is changed by projection.</summary>
+    /// <summary>the mirroring of the view shown. <see cref="Flipped"/> starts from it.</summary>
     public bool ViewFlipped;
     public bool IntersectsView;
     /// <summary>the centre in camera space</summary>
@@ -33,6 +33,7 @@ public struct SpriteFrame
     /// <summary>the depth range of a floor sprite</summary>
     public float DistanceMax;
     public float DistanceMin;
+    /// <summary>whether the image is drawn mirrored left to right. Projection decides it anew for wall sprites.</summary>
     public bool Flipped;
     public int XLeft;
     public int XRight;

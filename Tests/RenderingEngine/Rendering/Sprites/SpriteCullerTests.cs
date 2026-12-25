@@ -77,6 +77,22 @@ public class SpriteCullerTests
         Assert.Equal(expected, IsBehind(Floor(minX, maxX)));
     }
 
+    // a mirrored view reverses the order of the ends, so the same camera space ends show the other side
+    [Theory]
+    [InlineData(1f, false, true)]
+    [InlineData(-1f, false, false)]
+    [InlineData(1f, true, false)]
+    [InlineData(-1f, true, true)]
+    public void IsInView_OneSidedWallSprite_FrontFollowsTheMirroring(float side, bool mirrored, bool expected)
+    {
+        MirrorView? view = mirrored
+            ? new(1, null, MirrorView.CreateReflection(new Vector2(10, 0), new Vector2(10, 5), Matrix3x2.Identity))
+            : null;
+        SpriteFrame frame = new() { R1 = new Vector2(side, 4), R2 = new Vector2(-side, 4) };
+
+        Assert.Equal(expected, SpriteCuller.IsInView(Wall(4, 4), in frame, new SpriteCamera(Player, view)));
+    }
+
     [Theory]
     // the mirror at x = 10 shows x as 20 - x
     [InlineData(4f, false)]

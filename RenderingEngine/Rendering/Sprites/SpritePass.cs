@@ -138,7 +138,7 @@ internal sealed unsafe class SpritePass : RenderPass
 
         RenderableSector sector = wall.Sector;
 
-        DrawSpriteShared(sector, renderableWall.Wall.Shade, wallFrame.Flipped, repeatedCountPtr, wallFromX, wallToX, false, textureInfo);
+        DrawSpriteShared(sector, renderableWall.Wall.Shade, false, repeatedCountPtr, wallFromX, wallToX, false, textureInfo);
     }
 
     public void DrawSprite(

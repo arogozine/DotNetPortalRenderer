@@ -11,7 +11,6 @@ public struct WallFrame
     public bool Initialized;
 
     public bool IntersectsView;
-    public bool Flipped;
 
     /// <summary>Rotated PointA</summary>
     public Vector2 R1;

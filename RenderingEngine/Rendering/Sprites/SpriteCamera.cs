@@ -30,6 +30,9 @@ internal readonly struct SpriteCamera
     /// <summary>the mirrored view looked through, null for the player's own</summary>
     public MirrorView? View { get; }
 
+    /// <summary>whether the view shows the map reversed, after an odd number of reflections</summary>
+    public bool Mirrored => View?.Flipped ?? false;
+
     /// <summary>where the sprites are seen from, in map coordinates</summary>
     public Vector2 Eye { get; }
 

@@ -516,9 +516,6 @@ public class SlopeCalculationTests
 
     internal FloorCeilSlope CalculateFloorCeilingSlope(RenderableSector sector, RenderableWall parentWall, int wallFromXOffset, bool flipped)
     {
-
-        flipped = flipped ? !_walls.For(parentWall).Flipped : _walls.For(parentWall).Flipped;
-
         (float floorZ_a, float ceilingZ_a) = CalculateZAtRotatedPoint(sector, flipped ? _walls.For(parentWall).C2 : _walls.For(parentWall).C1, _walls);
         (float floorZ_b, float ceilingZ_b) = CalculateZAtRotatedPoint(sector, flipped ? _walls.For(parentWall).C1 : _walls.For(parentWall).C2, _walls);
 

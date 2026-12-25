@@ -78,7 +78,7 @@ internal sealed class SpriteHelper
             ref SpriteFrame frame = ref _frames.For(placed);
 
             // following the portals costs more than the view cone, so it comes second
-            if (!SpriteCuller.IsInView(placed, in frame) ||
+            if (!SpriteCuller.IsInView(placed, in frame, in camera) ||
                 !_visibility.IsVisible(placed, sectors, viewSectorIds, camera.BillboardAxis))
             {
                 continue;

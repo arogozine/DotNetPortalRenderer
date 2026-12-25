@@ -48,8 +48,8 @@ internal sealed class SpriteTransform
             frame.PointB = placed.PointB;
         }
 
-        // projection changes it, so every frame starts from the view's own
-        frame.Flipped = frame.ViewFlipped ^ (camera.View?.Flipped ?? false);
+        // projection changes it for wall sprites, so every frame starts from the view's own
+        frame.Flipped = frame.ViewFlipped ^ camera.Mirrored;
         frame.IntersectsView = false;
         frame.Rotated = camera.ToCamera(placed.Location);
 

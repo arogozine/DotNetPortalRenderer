@@ -38,7 +38,7 @@ internal sealed class SpriteCuller
     }
 
     /// <summary>false for a sprite in camera space that is beside the view or facing away</summary>
-    public static bool IsInView(RenderableSprite sprite, in SpriteFrame frame)
+    public static bool IsInView(RenderableSprite sprite, in SpriteFrame frame, in SpriteCamera camera)
     {
         (float x1, float y1) = frame.R1;
         (float x2, float y2) = frame.R2;
@@ -56,9 +56,9 @@ internal sealed class SpriteCuller
             return false;
         }
 
-        // backface culling
+        // backface culling. A mirror reverses the order of the ends, so the other side of the test is the back.
         return !(sprite is RenderableWallSprite wallSprite && wallSprite.TwoSided == false &&
-            (frame.Flipped ? (x2 * y1 < y2 * x1) : (x2 * y1 > y2 * x1)));
+            (camera.Mirrored ? (x2 * y1 < y2 * x1) : (x2 * y1 > y2 * x1)));
     }
 
     /// <summary>false for a projected sprite that covers no pixel of the screen</summary>
