@@ -33,8 +33,10 @@ internal sealed class SpriteHelper
         _sorter = new SpriteDepthSorter(_frames);
     }
 
-    public Span<RenderableSprite> GetSpritesForPlayer(PlayerFrame player, Span<RenderableSprite> sprites,
-        RenderableSector[] sectors, IReadOnlySet<int> renderedSectors)
+    public Span<RenderableSprite> GetSpritesForPlayer(PlayerFrame player,
+        Span<RenderableSprite> sprites,
+        ReadOnlySpan<RenderableSector> sectors,
+        IReadOnlySet<int> renderedSectors)
     {
         Span<RenderableSprite> rotatedSprites = _transform.RotateSprites(sprites, player);
 
@@ -50,15 +52,15 @@ internal sealed class SpriteHelper
     /// copies the sprites that reach into the sectors seen through <paramref name="view"/> and moves the copies into the view.
     /// Follows <see cref="GetSpritesForPlayer"/>, which brings the sprites' frames up to date.
     /// </summary>
-    public Tooling.ArraySegment<RenderableSprite> GetMirroredSprites(PlayerFrame player, Span<RenderableSprite> sprites,
+    public ArraySegment<RenderableSprite> GetMirroredSprites(PlayerFrame player, Span<RenderableSprite> sprites,
         RenderableSector[] sectors, MirrorView view, IReadOnlySet<int> viewSectorIds)
     {
         if (viewSectorIds.Count == 0)
         {
-            return Tooling.ArraySegment<RenderableSprite>.Empty;
+            return ArraySegment<RenderableSprite>.Empty;
         }
 
-        Tooling.ArraySegment<RenderableSprite> mirrored = _context.MirroredSpriteArrayPool.Request(sprites.Length);
+        ArraySegment<RenderableSprite> mirrored = _context.MirroredSpriteArrayPool.Request(sprites.Length);
         Span<RenderableSprite> mirroredSpan = mirrored.AsSpan();
         Vector2 billboardAxis = Vector2.TransformNormal(BillboardAxis(player), view.InverseTransform);
 
@@ -92,7 +94,7 @@ internal sealed class SpriteHelper
     private static Vector2 BillboardAxis(PlayerFrame player) => new(player.Sin, -player.Cos);
 
     private Span<RenderableSprite> GetSpritesForPlayerShared(PlayerFrame player, Span<RenderableSprite> rotatedSprites,
-        RenderableSector[] sectors)
+        ReadOnlySpan<RenderableSector> sectors)
     {
         float yaw = player.Yaw;
         float pz = player.Z;

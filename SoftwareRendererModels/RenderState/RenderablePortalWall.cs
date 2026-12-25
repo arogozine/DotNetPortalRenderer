@@ -11,7 +11,7 @@ public sealed class RenderablePortalWall
     public int XLeft { get; set; }
     public int XRight { get; set; }
     public int Offset { get; set; }
-    public Tooling.ArraySegment<RenderableWall> ParentWalls { get; set; } = Tooling.ArraySegment<RenderableWall>.Empty;
+    public ArraySegment<RenderableWall> ParentWalls { get; set; } = ArraySegment<RenderableWall>.Empty;
     public RenderColumnStatus RenderColumnStatus { get; private set; }
 
     public bool IsPortalWithMiddleTexture => Wall.IsPortal && Wall.MiddleTexture != null;
@@ -33,6 +33,6 @@ public sealed class RenderablePortalWall
         XRight = 0;
         Offset = 0;
         RenderColumnStatus = default;
-        ParentWalls = Tooling.ArraySegment<RenderableWall>.Empty;
+        ParentWalls = ArraySegment<RenderableWall>.Empty;
     }
 }

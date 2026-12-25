@@ -128,7 +128,7 @@ public class QuickArrayPoolTests
         const int requestsPerThread = 50;
         const int requestSize = 4;
 
-        var allSegments = new System.Collections.Concurrent.ConcurrentBag<Tooling.ArraySegment<int>>();
+        var allSegments = new System.Collections.Concurrent.ConcurrentBag<ArraySegment<int>>();
 
         Parallel.For(0, threadCount, _ =>
         {

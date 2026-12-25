@@ -66,7 +66,7 @@ internal sealed class RenderWindowPass : RenderPass
         int sectorFromX, int sectorToX,
         List<RenderablePortalWall> renderableWalls)
     {
-        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
+        ref readonly WallFrame wallFrame = ref Context.WallFrames.For(wall);
         int wallXLeft = wallFrame.XLeft;
         Debug.Assert(wall is not null);
 
@@ -197,7 +197,7 @@ internal sealed class RenderWindowPass : RenderPass
         int sectorFromX, int sectorToX,
         RenderableWall wall)
     {
-        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
+        ref readonly WallFrame wallFrame = ref Context.WallFrames.For(wall);
         // clamp to sector window
         int wallFromX = Math.Max(sectorFromX, wallFrame.XLeft);
         int wallToX = Math.Min(sectorToX, wallFrame.XRight);

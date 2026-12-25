@@ -1,4 +1,5 @@
-﻿using SoftwareRendererModels.RenderState;
+﻿using Tooling;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
 
@@ -115,11 +116,7 @@ internal sealed class WallOrdering
 
     private Span<RenderableWall> OrderByClosestBunch(Span<WallBunch> bunches, int wallCount)
     {
-        if (_visible.Length < wallCount)
-        {
-            Array.Resize(ref _visible, wallCount);
-        }
-
+        Span<RenderableWall> visible = Array.EnsureCapacityUnclearedSpan(ref _visible, wallCount);
         int length = 0;
 
         while (!bunches.IsEmpty)
@@ -127,14 +124,14 @@ internal sealed class WallOrdering
             int closest = FindClosestBunch(bunches);
             WallBunch bunch = bunches[closest];
 
-            _chained.AsSpan(bunch.Start, bunch.Count).CopyTo(_visible.AsSpan(length));
+            _chained.AsSpan(bunch.Start, bunch.Count).CopyTo(visible[length..]);
             length += bunch.Count;
 
             bunches[closest] = bunches[^1];
             bunches = bunches[..^1];
         }
 
-        return _visible.AsSpan(0, length);
+        return visible[..length];
     }
 
     /// <summary>

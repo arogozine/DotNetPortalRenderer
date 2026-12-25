@@ -69,7 +69,7 @@ internal sealed unsafe class SpritePass : RenderPass
             }
         }
 
-        unsafe void Clamp(Span<int> wallStart, Span<int> wallEnd)
+        void Clamp(Span<int> wallStart, Span<int> wallEnd)
         {
             int* ceilingStartPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
             int* floorEndPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.FloorEnd);
@@ -128,7 +128,7 @@ internal sealed unsafe class SpritePass : RenderPass
     {
         RenderableWall wall = renderableWall.Wall;
         GameTextureInfo textureInfo = wall.MiddleTexture!;
-        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
+        ref readonly WallFrame wallFrame = ref Context.WallFrames.For(wall);
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
 
@@ -261,7 +261,7 @@ internal sealed unsafe class SpritePass : RenderPass
     private unsafe void DrawWallSprite(ReadOnlySpan<RenderableSector> sectors, RenderableWallSprite sprite, RenderWindowSpriteSnapshot renderableWall,
         ReadOnlySpan<int> columnLayers)
     {
-        ref SpriteFrame frame = ref Context.SpriteFrames.For(sprite);
+        ref readonly SpriteFrame frame = ref Context.SpriteFrames.For(sprite);
         uint* textureXLocationPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureXLocation);
         uint* textureYLocationPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.StartingYTexturePosition);
         uint* textureYIncrementPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureYIncrement);
@@ -356,7 +356,7 @@ internal sealed unsafe class SpritePass : RenderPass
         DrawSpriteShared(sector, sprite.Shade, frame.Flipped, repeatedCountPtr, spriteFromX, spriteToX, false, texture);
     }
 
-    private unsafe void DrawSpriteShared(
+    private void DrawSpriteShared(
         RenderableSector sector,
         short? shade,
         bool flipped,
@@ -449,7 +449,7 @@ internal sealed unsafe class SpritePass : RenderPass
         }
     }
 
-    private unsafe void DrawFloorSprite(
+    private void DrawFloorSprite(
         PlayerFrame player,
         ReadOnlySpan<RenderableSector> sectors,
         RenderableFloorSprite sprite,

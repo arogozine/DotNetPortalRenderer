@@ -1,4 +1,4 @@
-﻿using Tooling;
+using Tooling;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
@@ -1260,7 +1260,8 @@ internal unsafe sealed class WallPass
         }
     }
 
-    internal static (float SectorHeight, float CeilingOffset, float FloorOffset) CalculatePortalOffsets(ReadOnlySpan<RenderableSector> sectors, RenderableWall wall)
+    internal static (float SectorHeight, float CeilingOffset, float FloorOffset) CalculatePortalOffsets(
+        scoped ReadOnlySpan<RenderableSector> sectors, RenderableWall wall)
     {
         Debug.Assert(wall.Neighbor != null);
 

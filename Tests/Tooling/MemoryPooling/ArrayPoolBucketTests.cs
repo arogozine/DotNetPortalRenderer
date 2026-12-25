@@ -9,13 +9,13 @@ public class ArrayPoolBucketTests
     {
         var bucket = new ArrayPoolBucket<int> { Array = new int[10] };
 
-        bool first = bucket.TryAllocate(3, out Tooling.ArraySegment<int> segment1);
+        bool first = bucket.TryAllocate(3, out ArraySegment<int> segment1);
         Assert.True(first);
         Assert.Equal(0, segment1.Offset);
         Assert.Equal(3, segment1.Count);
         Assert.Equal(3, bucket.Offset);
 
-        bool second = bucket.TryAllocate(4, out Tooling.ArraySegment<int> segment2);
+        bool second = bucket.TryAllocate(4, out ArraySegment<int> segment2);
         Assert.True(second);
         Assert.Equal(3, segment2.Offset);
         Assert.Equal(4, segment2.Count);
@@ -28,7 +28,7 @@ public class ArrayPoolBucketTests
         var array = new int[10];
         var bucket = new ArrayPoolBucket<int> { Array = array };
 
-        bucket.TryAllocate(5, out Tooling.ArraySegment<int> segment);
+        bucket.TryAllocate(5, out ArraySegment<int> segment);
 
         Assert.Same(array, segment.Array);
     }
@@ -38,7 +38,7 @@ public class ArrayPoolBucketTests
     {
         var bucket = new ArrayPoolBucket<int> { Array = new int[8] };
 
-        bool result = bucket.TryAllocate(8, out Tooling.ArraySegment<int> segment);
+        bool result = bucket.TryAllocate(8, out ArraySegment<int> segment);
 
         Assert.True(result);
         Assert.Equal(8, segment.Count);
@@ -51,7 +51,7 @@ public class ArrayPoolBucketTests
         var bucket = new ArrayPoolBucket<int> { Array = new int[8] };
         bucket.TryAllocate(5, out _);
 
-        bool result = bucket.TryAllocate(4, out Tooling.ArraySegment<int> segment);
+        bool result = bucket.TryAllocate(4, out ArraySegment<int> segment);
 
         Assert.False(result);
         Assert.Null(segment.Array);
@@ -64,7 +64,7 @@ public class ArrayPoolBucketTests
         var bucket = new ArrayPoolBucket<int> { Array = new int[4] };
         bucket.TryAllocate(4, out _);
 
-        bool result = bucket.TryAllocate(1, out Tooling.ArraySegment<int> segment);
+        bool result = bucket.TryAllocate(1, out ArraySegment<int> segment);
 
         Assert.False(result);
         Assert.Null(segment.Array);
@@ -75,10 +75,10 @@ public class ArrayPoolBucketTests
     {
         var bucket = new ArrayPoolBucket<int> { Array = new int[4] };
 
-        bool result = bucket.TryAllocate(0, out Tooling.ArraySegment<int> segment);
+        bool result = bucket.TryAllocate(0, out ArraySegment<int> segment);
 
         Assert.True(result);
-        Assert.Empty(segment);
+        Assert.Equal(0, segment.Count);
         Assert.Equal(0, bucket.Offset);
     }
 
@@ -86,7 +86,7 @@ public class ArrayPoolBucketTests
     public void Clear_ZeroesWrittenDataWithinUsedRangeAndResetsOffsetToZero()
     {
         var bucket = new ArrayPoolBucket<int> { Array = new int[4] };
-        bucket.TryAllocate(3, out Tooling.ArraySegment<int> segment);
+        bucket.TryAllocate(3, out ArraySegment<int> segment);
 
         segment[0] = 1;
         segment[1] = 2;
@@ -120,7 +120,7 @@ public class ArrayPoolBucketTests
         bucket.TryAllocate(3, out _);
         bucket.Clear();
 
-        bool result = bucket.TryAllocate(2, out Tooling.ArraySegment<int> segment);
+        bool result = bucket.TryAllocate(2, out ArraySegment<int> segment);
 
         Assert.True(result);
         Assert.Equal(0, segment.Offset);

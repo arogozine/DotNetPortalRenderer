@@ -1,3 +1,4 @@
+using Tooling;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
@@ -128,12 +129,7 @@ internal sealed class SpriteTransform
 
     public Span<RenderableSprite> RotateSprites(scoped ReadOnlySpan<RenderableSprite> sprites, PlayerFrame player)
     {
-        if (_rotatedSprites.Length < sprites.Length)
-        {
-            Array.Resize(ref _rotatedSprites, sprites.Length);
-        }
-
-        Span<RenderableSprite> rotatedSprites = _rotatedSprites.AsSpan(0, sprites.Length);
+        Span<RenderableSprite> rotatedSprites = Array.EnsureCapacityUnclearedSpan(ref _rotatedSprites, sprites.Length);
 
         float pSin = player.Sin;
         float pCos = player.Cos;

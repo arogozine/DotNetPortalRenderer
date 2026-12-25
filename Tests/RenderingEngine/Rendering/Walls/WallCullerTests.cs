@@ -82,7 +82,7 @@ public class WallCullerTests
         var window = new RenderablePortalWall();
         window.Initialize(sector.Walls[0], 0, 300, 0, default);
         var entry = new NeighborsToRender();
-        entry.Initialize(Tooling.ArraySegment<RenderableWall>.Empty, window, sector);
+        entry.Initialize(ArraySegment<RenderableWall>.Empty, window, sector);
 
         Assert.Equal([0], Visible(sector, entry));
     }

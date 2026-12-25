@@ -22,14 +22,15 @@ internal sealed class SpriteCuller
         _frames = frames;
     }
 
-    public List<RenderableSprite> FilterOutSpritesOutsideLayer(scoped ReadOnlySpan<RenderableSprite> rotatedSprites, int layer)
+    public List<RenderableSprite> FilterOutSpritesOutsideLayer(
+        scoped ReadOnlySpan<RenderableSprite> rotatedSprites, int layer)
     {
         _sprites.Clear();
 
         for (int i = 0; i < rotatedSprites.Length; i++)
         {
             RenderableSprite sprite = rotatedSprites[i];
-            ref SpriteFrame frame = ref _frames.For(sprite);
+            ref readonly SpriteFrame frame = ref _frames.For(sprite);
 
             if (frame.NearLayer <= layer && layer <= frame.FarLayer)
             {
@@ -62,7 +63,7 @@ internal sealed class SpriteCuller
     /// <summary>false for a sprite that is behind the player, beside the view or facing away</summary>
     public bool IsInView(RenderableSprite sprite)
     {
-        ref SpriteFrame frame = ref _frames.For(sprite);
+        ref readonly SpriteFrame frame = ref _frames.For(sprite);
 
         (float x1, float y1) = frame.R1;
         (float x2, float y2) = frame.R2;
@@ -140,7 +141,7 @@ internal sealed class SpriteCuller
         for (int i = 0; i < rotatedSprites.Length; i++)
         {
             RenderableSprite sprite = rotatedSprites[i];
-            ref SpriteFrame frame = ref _frames.For(sprite);
+            ref readonly SpriteFrame frame = ref _frames.For(sprite);
 
             if (!IntersectsView(in frame))
             {

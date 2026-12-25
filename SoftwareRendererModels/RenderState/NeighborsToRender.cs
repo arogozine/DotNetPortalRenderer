@@ -14,7 +14,7 @@ public sealed class NeighborsToRender
     public RenderableSector Sector { get; private set; } = null!;
 
     public RenderablePortalWall? RenderableWall { get; private set; }
-    public Tooling.ArraySegment<RenderableWall> ParentWalls { get; private set; } = Tooling.ArraySegment<RenderableWall>.Empty;
+    public ArraySegment<RenderableWall> ParentWalls { get; private set; } = ArraySegment<RenderableWall>.Empty;
 
     [MemberNotNull(nameof(Sector))]
     public void Initialize(RenderableSector sector)
@@ -24,7 +24,7 @@ public sealed class NeighborsToRender
     }
 
     [MemberNotNull(nameof(RenderableWall))]
-    public void Initialize(Tooling.ArraySegment<RenderableWall> parentWalls, RenderablePortalWall renderableWall, RenderableSector sector)
+    public void Initialize(ArraySegment<RenderableWall> parentWalls, RenderablePortalWall renderableWall, RenderableSector sector)
     {
         ParentWalls = parentWalls;
 
@@ -36,6 +36,6 @@ public sealed class NeighborsToRender
     {
         Sector = null!;
         RenderableWall = null;
-        ParentWalls = Tooling.ArraySegment<RenderableWall>.Empty;
+        ParentWalls = ArraySegment<RenderableWall>.Empty;
     }
 }

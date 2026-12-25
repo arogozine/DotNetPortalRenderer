@@ -1,3 +1,4 @@
+using Tooling;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
@@ -49,7 +50,7 @@ internal sealed class SpriteClipper
     /// <summary>upright sprites: the layer of each column, from the left edge. <see cref="Hidden"/> where it is not seen.</summary>
     public ReadOnlySpan<int> ColumnLayers(RenderableSprite sprite)
     {
-        ref SpriteFrame frame = ref _frames.For(sprite);
+        ref readonly SpriteFrame frame = ref _frames.For(sprite);
         return _columns.AsSpan(frame.LayerStart, frame.XRight - frame.XLeft + 1);
     }
 
@@ -59,7 +60,7 @@ internal sealed class SpriteClipper
     /// </summary>
     public void FloorRows(RenderableFloorSprite sprite, int layer, out ReadOnlySpan<int> tops, out ReadOnlySpan<int> bottoms)
     {
-        ref SpriteFrame frame = ref _frames.For(sprite);
+        ref readonly SpriteFrame frame = ref _frames.For(sprite);
         int count = frame.XRight - frame.XLeft + 1;
         int start = frame.LayerStart + (layer * count * 2);
 
@@ -74,12 +75,7 @@ internal sealed class SpriteClipper
 
         int length = layers.LayerCount * _width;
 
-        if (_wallOfColumn.Length < length)
-        {
-            _wallOfColumn = new int[length * 2];
-        }
-
-        _wallOfColumn.AsSpan(0, length).Fill(-1);
+        Array.EnsureCapacityUnclearedSpan(ref _wallOfColumn, length).Fill(-1);
 
         int layerStart = 0;
 
@@ -101,7 +97,7 @@ internal sealed class SpriteClipper
     /// <param name="sprites">the sprites of one view</param>
     /// <param name="layers">the walls given to <see cref="BeginFrame"/></param>
     /// <param name="view">the mirrored view the sprites are copies for, null for the sprites themselves</param>
-    public void Clip(ReadOnlySpan<RenderableSprite> sprites, LayerWalls layers, MirrorView? view)
+    public void Clip(scoped ReadOnlySpan<RenderableSprite> sprites, LayerWalls layers, MirrorView? view)
     {
         _ancestorViews.Clear();
 
@@ -272,12 +268,7 @@ internal sealed class SpriteClipper
 
     private Span<int> Allocate(int count)
     {
-        if (_columns.Length < _used + count)
-        {
-            Array.Resize(ref _columns, (_used + count) * 2);
-        }
-
-        Span<int> columns = _columns.AsSpan(_used, count);
+        Span<int> columns = Array.EnsureCapacityUnclearedSpan(ref _columns, _used + count)[_used..];
         _used += count;
 
         return columns;

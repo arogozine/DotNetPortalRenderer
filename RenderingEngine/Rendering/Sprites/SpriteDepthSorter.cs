@@ -26,17 +26,12 @@ internal sealed class SpriteDepthSorter
 
     public void Sort(Span<RenderableSprite> sprites)
     {
-        if (_keys.Length < sprites.Length)
-        {
-            Array.Resize(ref _keys, sprites.Length);
-        }
-
-        Span<SpriteOrderKey> keys = _keys.AsSpan(0, sprites.Length);
+        Span<SpriteOrderKey> keys = Array.EnsureCapacityUnclearedSpan(ref _keys, sprites.Length);
 
         for (int i = 0; i < sprites.Length; i++)
         {
             RenderableSprite sprite = sprites[i];
-            ref SpriteFrame frame = ref _frames.For(sprite);
+            ref readonly SpriteFrame frame = ref _frames.For(sprite);
 
             keys[i] = CreateKey(sprite, in frame);
         }
@@ -73,12 +68,7 @@ internal sealed class SpriteDepthSorter
             return;
         }
 
-        if (_order.Length < keys.Length)
-        {
-            Array.Resize(ref _order, keys.Length);
-        }
-
-        Span<int> order = _order.AsSpan(0, keys.Length);
+        Span<int> order = Array.EnsureCapacityUnclearedSpan(ref _order, keys.Length);
         _graph.Emit(order);
 
         for (int i = 0; i < order.Length; i++)
