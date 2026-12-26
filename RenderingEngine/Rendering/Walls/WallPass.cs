@@ -1,3 +1,4 @@
+using SoftwareRendererModels.Geometry;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
@@ -93,7 +94,7 @@ internal unsafe sealed class WallPass
 
                 for (int i = 0; i < Vector<float>.Count; i++)
                 {
-                    startingYTexturePosition[x + i] = SharedHelpers.EnsureOffsetIsPositive(textureHeightShifted, textureYPosYIntV[i]);
+                    startingYTexturePosition[x + i] = TextureMath.EnsureOffsetIsPositive(textureHeightShifted, textureYPosYIntV[i]);
                 }
 
                 Vector.StoreAligned(Vector.ConvertToInt32Native(textureYIncrV), textureYIncrement + x);
@@ -142,7 +143,7 @@ internal unsafe sealed class WallPass
                 topOffset += wallSlopedStartY - wallStartY;
 
                 int textureYPosY = float.ConvertToIntegerNative<int>(textureStart + topOffset * textureYIncr);
-                textureYPosY = SharedHelpers.EnsureOffsetIsPositive(textureHeightShifted, textureYPosY);
+                textureYPosY = TextureMath.EnsureOffsetIsPositive(textureHeightShifted, textureYPosY);
 
                 startingYTexturePosition[x] = textureYPosY;
                 textureYIncrement[x] = float.ConvertToIntegerNative<int>(textureYIncr);
@@ -313,7 +314,7 @@ internal unsafe sealed class WallPass
 
                 for (int i = 0; i < Vector<float>.Count; i++)
                 {
-                    startingYTexturePosition[x + i] = SharedHelpers.EnsureOffsetIsPositive(textureHeightShifted, textureYPosYIntV[i]);
+                    startingYTexturePosition[x + i] = TextureMath.EnsureOffsetIsPositive(textureHeightShifted, textureYPosYIntV[i]);
                 }
 
                 Vector.StoreAligned(Vector.ConvertToInt32Native(textureYIncrV), textureYIncrement + x);
@@ -359,7 +360,7 @@ internal unsafe sealed class WallPass
                 topOffset *= textureYIncr;
 
                 int textureYPosY = float.ConvertToIntegerNative<int>(textureStart + topOffset);
-                textureYPosY = SharedHelpers.EnsureOffsetIsPositive(textureHeightShifted, textureYPosY);
+                textureYPosY = TextureMath.EnsureOffsetIsPositive(textureHeightShifted, textureYPosY);
 
                 Debug.Assert(textureYPosY < textureHeightShifted);
 
@@ -459,7 +460,7 @@ internal unsafe sealed class WallPass
 
         int textureHeight = textureInfo.Height;
         int textureWidth = textureInfo.Width;
-        float xOffset = SharedHelpers.EnsureOffsetIsPositive(textureInfo.Width, textureInfo.XOffset);
+        float xOffset = TextureMath.EnsureOffsetIsPositive(textureInfo.Width, textureInfo.XOffset);
 
         if (textureInfo.XScale is { } xScale)
         {
@@ -643,7 +644,7 @@ internal unsafe sealed class WallPass
 
         int textureHeight = textureInfo.Height;
         int textureWidth = textureInfo.Width;
-        float xOffset = SharedHelpers.EnsureOffsetIsPositive(textureInfo.Width, textureInfo.XOffset);
+        float xOffset = TextureMath.EnsureOffsetIsPositive(textureInfo.Width, textureInfo.XOffset);
 
         if (textureInfo.XScale is { } xScale)
         {
@@ -1239,13 +1240,13 @@ internal unsafe sealed class WallPass
             (float p_floorZ_a, float p_ceilingZ_a) = SlopeMath.CalculateZAtPoint(neighborSector, wallFrame.R1, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);
             (float p_floorZ_b, float p_ceilingZ_b) = SlopeMath.CalculateZAtPoint(neighborSector, wallFrame.R2, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);
 
-            (sectorHeight, ceilOffset, floorOffset) = SlopeMath.CalculatePortalOffsets(floorZ_a, ceilingZ_a, p_floorZ_a, p_ceilingZ_a);
+            (sectorHeight, ceilOffset, floorOffset) = PortalMath.CalculatePortalOffsets(floorZ_a, ceilingZ_a, p_floorZ_a, p_ceilingZ_a);
 
             renderLower = floorOffset != 0;
             renderUpper = ceilOffset != 0;
             basicWall = !(floorOffset == sectorHeight || sectorHeight == -ceilOffset);
 
-            (sectorHeight, ceilOffset, floorOffset) = SlopeMath.CalculatePortalOffsets(floorZ_b, ceilingZ_b, p_floorZ_b, p_ceilingZ_b);
+            (sectorHeight, ceilOffset, floorOffset) = PortalMath.CalculatePortalOffsets(floorZ_b, ceilingZ_b, p_floorZ_b, p_ceilingZ_b);
 
             renderLower |= floorOffset != 0;
             renderUpper |= ceilOffset != 0;
@@ -1273,7 +1274,7 @@ internal unsafe sealed class WallPass
         RenderableSector sector = wall.Sector;
         RenderableSector neighborSector = sectors[wall.Neighbor.Value];
 
-        return SlopeMath.CalculatePortalOffsets(sector.Floor, sector.Ceiling, neighborSector.Floor, neighborSector.Ceiling);
+        return PortalMath.CalculatePortalOffsets(sector.Floor, sector.Ceiling, neighborSector.Floor, neighborSector.Ceiling);
     }
 
     #endregion

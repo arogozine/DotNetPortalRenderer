@@ -1,10 +1,10 @@
 using static Tests.RenderingEngine.Rendering.TestMaps;
+using SoftwareRendererModels;
 using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.GameState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine;
-using RenderingEngine.Loading.Common;
+using Loading.Common;
 using RenderingEngine.Simulation;
 using Tests.RenderingEngine.Rendering;
 
@@ -16,7 +16,7 @@ namespace Tests.RenderingEngine.Simulation;
 /// </summary>
 public class PlayerMovementTests
 {
-    private const float PlayerHeight = EngineConstants.PlayerHeight;
+    private const float PlayerHeight = MapConstants.PlayerHeight;
 
     private static RenderableMap CreateRooms(int eastFloor = 0, float? eastSlope = null, bool traversable = true, params RenderableSprite[] sprites)
     {

@@ -2,7 +2,6 @@ using static Tests.RenderingEngine.Rendering.TestMaps;
 using RenderingEngine;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
-using SoftwareRendererModels.GameState;
 using System.Numerics;
 using RenderingEngine.Geometry;
 using RenderingEngine.Simulation;

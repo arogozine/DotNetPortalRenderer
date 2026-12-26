@@ -3,6 +3,7 @@ using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Geometry;
 using RenderingEngine.Rendering.Walls;
+using Tooling;
 
 namespace RenderingEngine.Rendering.Sprites;
 

@@ -1,7 +1,6 @@
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
-using RenderingEngine.Loading;
 
 namespace Tests.RenderingEngine.Rendering;
 
@@ -36,7 +35,7 @@ internal static class TestSprites
     };
 
     /// <summary>a sprite made by a loader</summary>
-    public static RenderableSprite Parse(SpriteDefinition definition, int index = 0) => GameRenderStateLoader.ParseSprite(definition, index);
+    public static RenderableSprite Parse(SpriteDefinition definition, int index = 0) => RenderableSprite.Create(definition, index);
 
     /// <summary>a face sprite, whose ends are <paramref name="halfWidth"/> from its location</summary>
     public static RenderableBasicSprite Basic(Vector2 location, int id = 1, int index = 0, int sector = 0, float halfWidth = 0f,

@@ -1,7 +1,8 @@
+using SoftwareRendererModels;
+using SoftwareRendererModels.Geometry;
 using RenderingEngine;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
-using RenderingEngine.Simulation;
 using System.Numerics;
 
 namespace RegressionTools;
@@ -33,7 +34,7 @@ internal static class Viewpoints
                 continue;
             }
 
-            float z = session.Map.Sectors[sector].Floor + EngineConstants.PlayerHeight;
+            float z = session.Map.Sectors[sector].Floor + MapConstants.PlayerHeight;
 
             yield return (eye.X, eye.Y, z, sector, $"sprite{i}");
         }

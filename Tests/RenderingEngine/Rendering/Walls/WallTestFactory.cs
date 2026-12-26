@@ -1,7 +1,7 @@
-﻿using SoftwareRendererModels.FixedState;
+﻿using SoftwareRendererModels.Geometry;
+using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
-using RenderingEngine.Geometry;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Walls;
 

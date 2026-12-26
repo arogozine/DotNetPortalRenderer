@@ -1,3 +1,5 @@
+using RenderingEngine.Rendering.Textures;
+
 namespace RenderingEngine;
 
 // AI Assisted
@@ -7,6 +9,10 @@ namespace RenderingEngine;
 public sealed class RenderHost : IDisposable
 {
     private readonly GameSession _session;
+
+    // the renderer is replaced on every resize, the decoded textures are kept
+    private readonly TextureStore _textures = new();
+
     private GameRenderingThread? _thread;
 
     public RenderHost(GameSession session)
@@ -24,7 +30,7 @@ public sealed class RenderHost : IDisposable
             throw new InvalidOperationException("The previous render thread is still running.");
         }
 
-        _thread = new GameRenderingThread(_session.ResourceType, _session.Map, _session.Textures);
+        _thread = new GameRenderingThread(_session.ResourceType, _session.Map, _textures);
         _thread.StartTheGameLoop(width, height, _session.CaptureSnapshot());
     }
 

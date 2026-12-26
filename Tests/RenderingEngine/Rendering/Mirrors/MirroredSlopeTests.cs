@@ -1,4 +1,5 @@
 ﻿using static Tests.RenderingEngine.Rendering.Mirrors.MirrorTestFactory;
+using SoftwareRendererModels.Geometry;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;

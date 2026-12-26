@@ -223,7 +223,7 @@ internal unsafe interface ICoreRenderer<T>
             Vector<float> yMapPos = cameraPositionV * incrementVector;
             Vector<float> xMapPos = yMapPos * xMapPosMultiplierV;
 
-            (xMapPos, yMapPos) = Geometry2D.RotateVertexBack(xMapPos, yMapPos, pSinV, pCosV, pxV, pyV);
+            (xMapPos, yMapPos) = VectorGeometry.RotateVertexBack(xMapPos, yMapPos, pSinV, pCosV, pxV, pyV);
 
             xMapPos -= originXV;
             yMapPos -= originYV;

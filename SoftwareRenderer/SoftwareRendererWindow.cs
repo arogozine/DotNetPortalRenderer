@@ -1,10 +1,10 @@
-﻿using SoftwareRendererModels;
-using OpenTK.Graphics.OpenGL4;
+﻿using OpenTK.Graphics.OpenGL4;
 using OpenTK.Windowing.Common;
 using OpenTK.Windowing.Desktop;
 using OpenTK.Windowing.GraphicsLibraryFramework;
 using RenderingEngine;
 using Tooling;
+using Loading;
 
 namespace SoftwareRenderer;
 
@@ -24,7 +24,7 @@ public partial class SoftwareRendererWindow : GameWindow
     public SoftwareRendererWindow(Arguments arguments, GameWindowSettings gameWindowSettings, NativeWindowSettings nativeWindowSettings)
         : base(gameWindowSettings, nativeWindowSettings)
     {
-        _session = new GameSession(arguments);
+        _session = new GameSession(GameLoader.Load(arguments));
         _renderHost = new RenderHost(_session);
     }
 

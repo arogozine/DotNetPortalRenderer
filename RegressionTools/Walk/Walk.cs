@@ -1,7 +1,7 @@
 using RenderingEngine;
-using SoftwareRendererModels;
 using System.Globalization;
 using System.Security.Cryptography;
+using Loading;
 
 namespace RegressionTools;
 
@@ -27,7 +27,7 @@ internal static unsafe class Walk
         }
 
         var time = new ManualTime();
-        var session = new GameSession(arguments, time);
+        var session = new GameSession(GameLoader.Load(arguments), time);
         using var host = new RenderHost(session);
 
         // the spawn, and places spread over the map

@@ -133,7 +133,7 @@ internal sealed unsafe class BuildRules : GameRules
             spanBottomPtr[x] = clampedToY;
 
             texelXPtr[x] = textureXPos;
-            texelYPtr[x] = (uint)SharedHelpers.EnsureOffsetIsPositive(textureHeightShifted, float.ConvertToIntegerNative<int>(textureYPos));
+            texelYPtr[x] = (uint)TextureMath.EnsureOffsetIsPositive(textureHeightShifted, float.ConvertToIntegerNative<int>(textureYPos));
 
             texelYStepPtr[x] = float.ConvertToIntegerNative<uint>(textureYIncr);
             repeatedCountPtr[x - wallFromX] = (ushort)length;

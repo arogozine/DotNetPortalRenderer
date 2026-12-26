@@ -1,9 +1,10 @@
-using SoftwareRendererModels;
 using SoftwareRendererModels.FixedState;
 using RenderingEngine;
 using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering;
 using System.Diagnostics;
+using Loading;
+using RenderingEngine.Rendering.Textures;
 
 namespace RegressionTools;
 
@@ -67,8 +68,8 @@ internal static unsafe class PerfRun
 
     private static MapRun Load(Arguments arguments, int rounds)
     {
-        var session = new GameSession(arguments);
-        PortalRenderer renderer = PortalRenderer.Create(session.ResourceType, session.Map, session.Textures, Width, Height);
+        var session = new GameSession(GameLoader.Load(arguments));
+        PortalRenderer renderer = PortalRenderer.Create(session.ResourceType, session.Map, new TextureStore(), Width, Height);
 
         PlayerFrame[] views = Viewpoints.Of(session)
             .SelectMany(static place => Enumerable.Range(0, AngleSteps).Select(step =>

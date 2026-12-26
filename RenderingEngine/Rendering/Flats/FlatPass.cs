@@ -518,7 +518,7 @@ internal sealed unsafe class FlatPass : RenderPass
                     out xMapPos, out yMapPos);
             }
 
-            (xMapPos, yMapPos) = Geometry2D.RotateVertexBack(xMapPos, yMapPos, pSinV, pCosV, pxV, pyV);
+            (xMapPos, yMapPos) = VectorGeometry.RotateVertexBack(xMapPos, yMapPos, pSinV, pCosV, pxV, pyV);
 
             if (mirrored)
             {

@@ -1,8 +1,5 @@
-using SoftwareRendererModels;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
-using SoftwareRendererModels.GameState;
-using RenderingEngine.Loading;
 using RenderingEngine.Rendering.Textures;
 using RenderingEngine.Simulation;
 
@@ -22,20 +19,22 @@ public sealed class GameSession
     public PlayerState Player { get; }
     public GameResourceType ResourceType { get; }
 
-    // the renderer is replaced on every resize, the decoded textures are kept
-    internal TextureStore Textures { get; } = new();
-
     /// <param name="time">the clock that drives the animations. Null for the system's.</param>
-    public GameSession(Arguments arguments, TimeProvider? time = null)
+    public GameSession(LoadedGame game, TimeProvider? time = null)
     {
         _time = time ?? TimeProvider.System;
         _animationStartTimestamp = _time.GetTimestamp();
 
-        FixedGameState loaded = GameLoader.LoadFixedGameState(arguments);
+        PlayerStartDefinition start = game.Map.Player;
 
-        ResourceType = loaded.ResourceType;
-        Map = GameRenderStateLoader.GenerateRenderableMap(loaded);
-        Player = GameRenderStateLoader.GeneratePlayerLocation(loaded);
+        ResourceType = game.ResourceType;
+        Map = RenderableMap.Create(game.Map);
+        Player = new PlayerState
+        {
+            Angle = start.ViewAngle,
+            Sector = start.Sector,
+            Where = start.Where
+        };
     }
 
     public void Update(in PlayerInput input, float scale)

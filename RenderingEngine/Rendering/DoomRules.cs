@@ -80,7 +80,7 @@ internal sealed unsafe class DoomRules : GameRules
         }
         int textureHeightShifted = (int)texture.Height << 16;
 
-        int xOffset = SharedHelpers.EnsureOffsetIsPositive(textureInfo.Width, textureInfo.XOffset);
+        int xOffset = TextureMath.EnsureOffsetIsPositive(textureInfo.Width, textureInfo.XOffset);
         int yOffset = textureInfo.YOffset > sectorHeight ? textureInfo.YOffset - 65536 : textureInfo.YOffset;
 
         int* texelXPtr = Texels.TexelXPtr;
@@ -151,7 +151,7 @@ internal sealed unsafe class DoomRules : GameRules
             spanBottomPtr[x] = textureEndYClamped;
 
             texelXPtr[x] = textureXPos;
-            texelYPtr[x] = (uint)SharedHelpers.EnsureOffsetIsPositive(textureHeightShifted, float.ConvertToIntegerNative<int>(textureYPos));
+            texelYPtr[x] = (uint)TextureMath.EnsureOffsetIsPositive(textureHeightShifted, float.ConvertToIntegerNative<int>(textureYPos));
             texelYStepPtr[x] = float.ConvertToIntegerNative<uint>(textureYIncr);
             repeatedCountPtr[x - wallFromX] = (ushort)length;
         }

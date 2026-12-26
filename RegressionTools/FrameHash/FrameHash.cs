@@ -1,8 +1,9 @@
-﻿using SoftwareRendererModels;
-using RenderingEngine;
+﻿using RenderingEngine;
 using SoftwareRendererModels.RenderState;
 using System.Security.Cryptography;
 using RenderingEngine.Rendering;
+using Loading;
+using RenderingEngine.Rendering.Textures;
 
 namespace RegressionTools;
 
@@ -21,8 +22,8 @@ internal static unsafe class FrameHash
             _ = Directory.CreateDirectory(dumpDirectory);
         }
 
-        var session = new GameSession(arguments);
-        using PortalRenderer renderer = PortalRenderer.Create(session.ResourceType, session.Map, session.Textures, Width, Height);
+        var session = new GameSession(GameLoader.Load(arguments));
+        using PortalRenderer renderer = PortalRenderer.Create(session.ResourceType, session.Map, new TextureStore(), Width, Height);
 
         var lines = new List<string>();
         foreach ((float x, float y, float z, int sector, string label) in Viewpoints.Of(session))

@@ -1,6 +1,6 @@
+using SoftwareRendererModels.Geometry;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
-using RenderingEngine.Geometry;
 using RenderingEngine.Rendering.Mirrors;
 
 namespace RenderingEngine.Rendering.Sprites;

@@ -11,12 +11,6 @@
   </PropertyGroup>
   
   <ItemGroup>
-    <PackageReference Include="SkiaSharp" Version="3.119.0" />
-  </ItemGroup>
-  
-  <ItemGroup>
-    <ProjectReference Include="..\BuildAssetLoader\BuildAssetLoader.csproj" />
-    <ProjectReference Include="..\DoomAssetLoader\DoomAssetLoader.csproj" />
     <ProjectReference Include="..\SoftwareRendererModels\SoftwareRendererModels.csproj" />
     <ProjectReference Include="..\Tooling\Tooling.csproj" />
   </ItemGroup>

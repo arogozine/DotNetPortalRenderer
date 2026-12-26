@@ -1,6 +1,6 @@
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
-using RenderingEngine.Loading.Common;
+using Loading.Common;
 using RenderingEngine.Rendering;
 using RenderingEngine.Rendering.Textures;
 

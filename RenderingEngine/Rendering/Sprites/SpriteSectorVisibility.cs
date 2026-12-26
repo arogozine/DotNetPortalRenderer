@@ -1,6 +1,7 @@
+using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Geometry;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
-using RenderingEngine.Geometry;
 using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Rendering.Sprites;

@@ -1,5 +1,7 @@
-﻿using SoftwareRendererModels.RenderState;
-using SoftwareRendererModels.GameState;
+﻿using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels;
+using SoftwareRendererModels.Geometry;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Geometry;
 
@@ -34,7 +36,7 @@ internal static class PlayerMovement
             RenderableSector sector = sectors[floorSprite.SectorId];
             float sectorFloor = sector.Floor;
 
-            z = sectorFloor + floorSprite.Height + EngineConstants.PlayerHeight;
+            z = sectorFloor + floorSprite.Height + MapConstants.PlayerHeight;
             player.Where = (x, y, z);
 
             return;
@@ -50,7 +52,7 @@ internal static class PlayerMovement
             RenderableSector newSector = sectors[sectorId.Value];
 
             (z, _) = SlopeMath.CalculateZAtPoint(newSector, new Vector2(x, y));
-            z += EngineConstants.PlayerHeight;
+            z += MapConstants.PlayerHeight;
         }
 
         player.Where = (x, y, z);
@@ -88,7 +90,7 @@ internal static class PlayerMovement
 
         if (z < sectorFloor || sector.Settings.Sloped)
         {
-            return EngineConstants.PlayerHeight + sectorFloor;
+            return MapConstants.PlayerHeight + sectorFloor;
         }
 
         return z;

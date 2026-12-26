@@ -2,7 +2,6 @@ using BenchmarkDotNet.Attributes;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
-using RenderingEngine.Loading;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Mirrors;
 using RenderingEngine.Rendering.Sprites;
@@ -40,7 +39,7 @@ public class SpriteFrameUpdate
         _layers.AddLayer([LayerWall.FromLine(320, 639, new Vector2(-1000, 150), new Vector2(1000, 150), solid: true, viewId: 0)], []);
 
         var texture = new DoomTexture("SPRITE", 32, 32, new BGRA[32 * 32]);
-        _sprites = GameRenderStateLoader.ParseSprites(CreateDefinitions(random, texture, Animated));
+        _sprites = RenderableMap.CreateSprites(CreateDefinitions(random, texture, Animated));
 
         _sectors = [new RenderableSector
         {

@@ -4,6 +4,7 @@ using System.Numerics;
 using System.Diagnostics.CodeAnalysis;
 using RenderingEngine.Geometry;
 using RenderingEngine.Rendering.Memory;
+using Tooling;
 
 namespace RenderingEngine.Rendering.Sprites;
 

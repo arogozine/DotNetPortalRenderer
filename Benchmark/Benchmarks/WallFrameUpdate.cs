@@ -2,7 +2,6 @@ using BenchmarkDotNet.Attributes;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
-using RenderingEngine.Loading;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Walls;
 
@@ -33,7 +32,7 @@ public class WallFrameUpdate
             definitions.Add(CreateSectorDefinition(s));
         }
 
-        _sectors = GameRenderStateLoader.ParseMapSectors(definitions);
+        _sectors = RenderableMap.CreateSectors(definitions);
 
         _player = new PlayerFrame { Sin = 0f, Cos = 1f, X = 0f, Y = 0f, Z = 0f };
     }

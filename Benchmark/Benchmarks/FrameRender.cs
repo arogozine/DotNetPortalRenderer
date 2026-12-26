@@ -2,8 +2,9 @@ using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Jobs;
 using RenderingEngine;
 using RenderingEngine.Rendering;
-using SoftwareRendererModels;
 using SoftwareRendererModels.RenderState;
+using Loading;
+using RenderingEngine.Rendering.Textures;
 
 namespace Benchmark.Benchmarks;
 
@@ -31,8 +32,8 @@ public unsafe class FrameRender
         string variable = isDoom ? "DPR_IWAD" : "DPR_GRP";
         string path = Environment.GetEnvironmentVariable(variable) ?? throw new InvalidOperationException($"Set {variable}");
 
-        var session = new GameSession(new Arguments { IWad = isDoom ? path : null, PWad = null, DukePath = isDoom ? null : path, Map = Map });
-        _renderer = PortalRenderer.Create(session.ResourceType, session.Map, session.Textures, Width, Height);
+        var session = new GameSession(GameLoader.Load(new Arguments { IWad = isDoom ? path : null, PWad = null, DukePath = isDoom ? null : path, Map = Map }));
+        _renderer = PortalRenderer.Create(session.ResourceType, session.Map, new TextureStore(), Width, Height);
         _views = CreateViews(session);
 
         RenderViews();

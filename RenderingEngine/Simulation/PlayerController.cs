@@ -1,5 +1,4 @@
 using SoftwareRendererModels.RenderState;
-using SoftwareRendererModels.GameState;
 using RenderingEngine.Geometry;
 
 namespace RenderingEngine.Simulation;

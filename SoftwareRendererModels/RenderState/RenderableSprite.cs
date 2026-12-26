@@ -27,7 +27,7 @@ public abstract class RenderableSprite
 
     public int Id => Sprite.Id;
     /// <summary>the sector the sprite is in, found when the map is loaded</summary>
-    public int SectorId { get; set; }
+    public int SectorId { get; private set; }
 
     /// <summary>how far the sprite has moved from where the map placed it</summary>
     public Vector2 Offset { get; private set; }
@@ -48,6 +48,14 @@ public abstract class RenderableSprite
         Offset = location - Sprite.Location;
         SectorId = sectorId;
     }
+
+    /// <summary>the sprite for a definition, at position <paramref name="index"/> in the map</summary>
+    public static RenderableSprite Create(SpriteDefinition sprite, int index) => sprite switch
+    {
+        WallSprite wallSprite => new RenderableWallSprite { Sprite = wallSprite, Index = index },
+        FloorSprite floorSprite => new RenderableFloorSprite { Sprite = floorSprite, Index = index },
+        _ => new RenderableBasicSprite { Sprite = sprite, Index = index }
+    };
 
     public void CopyPlacementFrom(RenderableSprite source)
     {

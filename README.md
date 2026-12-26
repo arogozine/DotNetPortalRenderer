@@ -12,7 +12,7 @@ The renderer runs in software (no GPU rendering), using SIMD/vectorized operatio
 
 ### Project Structure
 
-The solution contains 9 projects:
+The solution contains 10 projects:
 
 1. **RenderingEngine** - Core portal rendering library
    - Implements the `PortalRenderer` class (main rendering loop)
@@ -24,23 +24,28 @@ The solution contains 9 projects:
 2. **SoftwareRenderer** - Cross platform application
    - Uses OpenTK for the window and OpenGL upload, SkiaSharp, and System.CommandLine for arguments
 
-3. **SoftwareRendererModels** - Shared data models
+3. **SoftwareRendererModels** - Map and asset types, and the geometry queries on them
 
-4. **DoomAssetLoader** - Doom WAD/PWAD file parsing
+4. **Loading** - Turns game files into the types the engine uses
+   - `GameLoader.Load` returns a `LoadedGame`, which the application passes to `GameSession`
+   - Neither `Loading` nor `RenderingEngine` references the other
+
+5. **DoomAssetLoader** - Doom WAD/PWAD file parsing
    - Supports both classic binary format and UDMF (text-based) maps
 
-5. **BuildAssetLoader** - Duke Nukem 3D GRP file parsing
+6. **BuildAssetLoader** - Duke Nukem 3D GRP file parsing
    - Loads GRP files and extracts maps, textures, sprites
 
-6. **Tooling** - General-purpose utilities shared across projects
+7. **Tooling** - General-purpose utilities shared across projects
 
-7. **Tests** - Unit tests (XUnit)
+8. **Tests** - Unit tests (XUnit)
 
-8. **Benchmark** - Performance benchmarks (BenchmarkDotNet)
+9. **Benchmark** - Performance benchmarks (BenchmarkDotNet)
    - Benchmarks for rendering operations, vector operations, and math functions
 
-9. **RegressionTools** - Manual, asset-dependent regression tools
+10. **RegressionTools** - Manual, asset-dependent regression tools
    - `frame-hash record|compare` renders fixed views and checks the frame hashes against a baseline
+   - `walk record|compare` plays scripted input through `GameSession` and `RenderHost` and checks every frame
    - Window smoke-test scripts in `Scripts/` (Windows only)
 
 ### Rendering Pipeline
