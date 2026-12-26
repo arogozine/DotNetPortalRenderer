@@ -19,8 +19,8 @@ internal sealed unsafe class RenderThreadState : IDisposable
     {
         // as with the row distances, there is room to read a vector past the last column
         _scratchPool = AlignedMemoryPool.GeneratePool(width + Vector<int>.Count, 3);
-        Scratch = new ColumnScratch((int*)_scratchPool.GetBucketPtr(0), (int*)_scratchPool.GetBucketPtr(1),
-            (ushort*)_scratchPool.GetBucketPtr(2));
+        Scratch = new ColumnScratch(_scratchPool.GetBucketPtr<int>(0), _scratchPool.GetBucketPtr<int>(1),
+            _scratchPool.GetBucketPtr<ushort>(2));
         WallHelper = wallHelper;
     }
 

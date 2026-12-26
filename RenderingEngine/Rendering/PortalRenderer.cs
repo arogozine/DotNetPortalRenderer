@@ -27,8 +27,10 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
     private readonly TextureStore _textures;
 
     // native memory, freed by Dispose
-    private readonly AlignedMemoryPool _memoryPool;
+    private readonly ColumnBuffers _columns;
+    private readonly AlignedMemoryPool _screenPool;
     private readonly AlignedMemoryPool _rowDistancePool;
+    private readonly AlignedMemoryPool _columnAnglePool;
     private readonly DynamicAlignedMemoryPool _spriteCachePool;
 
     // per-view state shared by the passes
@@ -108,19 +110,23 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         _threadStateB = new RenderThreadState(width, new WallHelper(width, height, _wallFrames));
         _worker = new RenderWorker(RenderQueuedSectorsOnWorker);
 
-        _memoryPool = AlignedMemoryPool.GeneratePool(width, (int)MemoryPoolBucket.Buffer + height + 1);
-        Buffer = _memoryPool.GetBucketPtr(MemoryPoolBucket.Buffer);
+        _columns = new ColumnBuffers(width);
+        // a row more than is shown, so that there is room past the end of the last one
+        _screenPool = AlignedMemoryPool.GeneratePool(width * (height + 1), 1);
+        Buffer = _screenPool.GetBucketPtr(0);
+        _columnAnglePool = AlignedMemoryPool.GeneratePool(width, 1);
         // the floor renderers load a vector of rows at a time, so there is room to read past the last one
         _rowDistancePool = AlignedMemoryPool.GeneratePool(height + Vector<float>.Count, 1);
-        _walls = new WallPass(width, _memoryPool, _wallFrames);
+        _walls = new WallPass(width, _columns, _wallFrames);
 
         FrameResources resources = new()
         {
             PixelWidth = width,
             PixelHeight = height,
             Buffer = Buffer,
-            MemoryPool = _memoryPool,
-            RowDistances = (float*)_rowDistancePool.GetBucketPtr(0),
+            Columns = _columns,
+            ColumnAngles = _columnAnglePool.GetBucketPtr<float>(0),
+            RowDistances = _rowDistancePool.GetBucketPtr<float>(0),
             SpriteCacheMemoryPool = DynamicAlignedMemoryPool.GeneratePool(width, (int)SpriteCachePoolBucket.WindowBottom + 1),
             WallFrames = _wallFrames,
             SpriteFrames = _spriteFrames,
@@ -143,7 +149,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
     /// </summary>
     private void GenerateAngleCache()
     {
-        float* angleCache = _memoryPool.GetBucketPtr<float>(MemoryPoolBucket.AngleCache);
+        float* columnAngles = _columnAnglePool.GetBucketPtr<float>(0);
 
         int width = this._pixelWidth;
 
@@ -152,7 +158,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
 
         for (int x = 0; x < width; x++, cameraRay += cameraWidthIncr)
         {
-            angleCache[x] = MathF.Atan(cameraRay);
+            columnAngles[x] = MathF.Atan(cameraRay);
         }
     }
 
@@ -161,7 +167,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
     /// </summary>
     private void GenerateCache()
     {
-        float* rowDistances = (float*)_rowDistancePool.GetBucketPtr(0);
+        float* rowDistances = _rowDistancePool.GetBucketPtr<float>(0);
 
         int height = this._pixelHeight;
         int halfHeightInt = this._pixelHeight / 2;
@@ -209,8 +215,10 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         _worker.Dispose();
         _threadStateA.Dispose();
         _threadStateB.Dispose();
-        _memoryPool.Dispose();
+        _columns.Dispose();
+        _screenPool.Dispose();
         _rowDistancePool.Dispose();
+        _columnAnglePool.Dispose();
         _spriteCachePool.Dispose();
     }
 
@@ -248,7 +256,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         _spritePass.BeginFrame(player);
         _flats.BeginFrame(player);
 
-        ResetColumns();
+        _columns.Reset(_pixelHeight);
     }
 
     private void DrawSectors(PlayerFrame player)
@@ -326,23 +334,6 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         long spriteStageStart = Stopwatch.GetTimestamp();
         RenderSpritesAndTransparentWalls(player);
         SpriteStageTicks = Stopwatch.GetTimestamp() - spriteStageStart;
-    }
-
-    private void ResetColumns()
-    {
-        Span<RenderColumnStatus> status = _memoryPool.GetBucket<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
-        Span<int> floorEnd = _memoryPool.GetBucket<int>(MemoryPoolBucket.FloorEnd);
-        Span<int> wallEndSloped = _memoryPool.GetBucket<int>(MemoryPoolBucket.WallEndClamped);
-
-        status.Fill(RenderColumnStatus.NewRender);
-        floorEnd.Fill(_pixelHeight);
-        wallEndSloped.Fill(_pixelHeight);
-
-        _memoryPool.ClearBuckets(
-            MemoryPoolBucket.PortalFrom, MemoryPoolBucket.PortalFromClamped,
-            MemoryPoolBucket.PortalTo, MemoryPoolBucket.PortalToClamped,
-            MemoryPoolBucket.CeilingStart,
-            MemoryPoolBucket.TextureYIncrement, MemoryPoolBucket.StartingYTexturePosition);
     }
 
     /// <summary>

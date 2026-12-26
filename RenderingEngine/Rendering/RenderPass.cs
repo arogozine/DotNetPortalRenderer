@@ -13,7 +13,9 @@ internal sealed unsafe class FrameResources
     public required int PixelWidth { get; init; }
     public required int PixelHeight { get; init; }
     public required void* Buffer { get; init; }
-    public required AlignedMemoryPool MemoryPool { get; init; }
+    public required ColumnBuffers Columns { get; init; }
+    /// <summary>the angle of each screen column from the view direction</summary>
+    public required float* ColumnAngles { get; init; }
     /// <summary>distance factor of each screen row, and of the bottom edge. Its length follows the height, unlike the buckets.</summary>
     public required float* RowDistances { get; init; }
     public required DynamicAlignedMemoryPool SpriteCacheMemoryPool { get; init; }
@@ -31,7 +33,6 @@ internal abstract unsafe class RenderPass
     protected readonly int PixelWidth;
     protected readonly int PixelHeight;
     protected readonly void* Buffer;
-    protected readonly AlignedMemoryPool MemoryPool;
     protected readonly float* RowDistances;
     protected readonly DynamicAlignedMemoryPool SpriteCacheMemoryPool;
     protected readonly WallFrameBuffer WallFrames;
@@ -43,7 +44,6 @@ internal abstract unsafe class RenderPass
         PixelWidth = resources.PixelWidth;
         PixelHeight = resources.PixelHeight;
         Buffer = resources.Buffer;
-        MemoryPool = resources.MemoryPool;
         RowDistances = resources.RowDistances;
         SpriteCacheMemoryPool = resources.SpriteCacheMemoryPool;
         WallFrames = resources.WallFrames;

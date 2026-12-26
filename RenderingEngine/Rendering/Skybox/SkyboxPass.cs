@@ -9,11 +9,15 @@ namespace RenderingEngine.Rendering.Skybox;
 // skies of ceilings, floors and walls
 internal sealed unsafe class SkyboxPass : RenderPass
 {
+    private readonly ColumnWindow _window;
+    private readonly WallRows _rows;
     private readonly GameRules _rules;
 
     public SkyboxPass(FrameResources resources, GameRules rules) : base(resources)
     {
         _rules = rules;
+        _window = resources.Columns.Window;
+        _rows = resources.Columns.Rows;
     }
 
     public void RenderSkyboxVector(
@@ -29,9 +33,9 @@ internal sealed unsafe class SkyboxPass : RenderPass
 
         uint* screenPtr = (uint*)Buffer;
         
-        int* wallStartPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallStartClamped);
-        int* ceilingStartPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
-        int* floorEndPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.FloorEnd);
+        int* wallStartPtr = _rows.TopPtr;
+        int* ceilingStartPtr = _window.CeilingStartPtr;
+        int* floorEndPtr = _window.FloorEndPtr;
 
         fixed (uint* texturePtr = &ceilingTextureRef)
         {
@@ -57,9 +61,9 @@ internal sealed unsafe class SkyboxPass : RenderPass
 
         uint* screenPtr = (uint*)Buffer;
         
-        int* wallEndPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallEndClamped);
-        int* ceilingStartPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
-        int* floorEndPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.FloorEnd);
+        int* wallEndPtr = _rows.BottomPtr;
+        int* ceilingStartPtr = _window.CeilingStartPtr;
+        int* floorEndPtr = _window.FloorEndPtr;
 
         fixed (uint* texturePtr = &floorTextureRef)
         {
@@ -82,8 +86,8 @@ internal sealed unsafe class SkyboxPass : RenderPass
         RenderablePortalWall renderableWall,
         ColumnScratch scratch)
     {
-        int* wallStartPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallStartClamped);
-        int* wallEndPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallEndClamped);
+        int* wallStartPtr = _rows.TopPtr;
+        int* wallEndPtr = _rows.BottomPtr;
 
         RenderableWall wall = renderableWall.Wall;
         Debug.Assert(wall.MiddleTexture != null);
@@ -91,7 +95,7 @@ internal sealed unsafe class SkyboxPass : RenderPass
 
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
-        Span<RenderColumnStatus> status = MemoryPool.GetBucket<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
+        Span<RenderColumnStatus> status = _window.Status;
         status[wallFromX..(wallToX + 1)].Fill(RenderColumnStatus.FinishedRendering);
 
         return true;
@@ -111,8 +115,8 @@ internal sealed unsafe class SkyboxPass : RenderPass
 
         uint* screenPtr = (uint*)Buffer;
 
-        int* ceilingStartPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
-        int* floorEndPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.FloorEnd);
+        int* ceilingStartPtr = _window.CeilingStartPtr;
+        int* floorEndPtr = _window.FloorEndPtr;
 
         fixed (uint* texturePtr = &wallTextureRef)
         {

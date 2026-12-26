@@ -3,6 +3,7 @@ using System.Collections;
 using System.Reflection;
 using Tooling;
 using RenderingEngine.Rendering;
+using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Textures;
 
 namespace Tests.RenderingEngine.Rendering;
@@ -46,16 +47,22 @@ public unsafe class PortalRendererLifetimeTests
     }
 
     [Fact]
-    public void Dispose_ReleasesBothMemoryPools()
+    public void Dispose_ReleasesEveryMemoryPool()
     {
         DoomRenderer renderer = CreateRenderer(new TextureStore());
-        var memoryPool = Field<AlignedMemoryPool>(renderer, "_memoryPool");
+        AlignedMemoryPool[] pools =
+        [
+            Field<AlignedMemoryPool>(Field<ColumnBuffers>(renderer, "_columns"), "_pool"),
+            Field<AlignedMemoryPool>(renderer, "_screenPool"),
+            Field<AlignedMemoryPool>(renderer, "_rowDistancePool"),
+            Field<AlignedMemoryPool>(renderer, "_columnAnglePool")
+        ];
         var spriteCachePool = Field<DynamicAlignedMemoryPool>(renderer, "_spriteCachePool");
         _ = renderer.DrawFrame(Player);
 
         renderer.Dispose();
 
-        Assert.Equal(IntPtr.Zero, memoryPool._ptr);
+        Assert.All(pools, static pool => Assert.Equal(IntPtr.Zero, pool._ptr));
         Assert.All(spriteCachePool.Buckets, static ptr => Assert.Equal(IntPtr.Zero, ptr));
     }
 

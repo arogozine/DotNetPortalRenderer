@@ -12,11 +12,15 @@ namespace RenderingEngine.Rendering.Flats;
 // floors and ceilings
 internal sealed unsafe class FlatPass : RenderPass
 {
+    private readonly ColumnWindow _window;
+    private readonly WallRows _rows;
     private readonly GameRules _rules;
 
     public FlatPass(FrameResources resources, GameRules rules) : base(resources)
     {
         _rules = rules;
+        _window = resources.Columns.Window;
+        _rows = resources.Columns.Rows;
     }
 
     #region Shared Precalculated Vectors
@@ -59,10 +63,10 @@ internal sealed unsafe class FlatPass : RenderPass
         int sectorFromX, int sectorToX,
         ColumnScratch scratch)
     {
-        RenderColumnStatus* statusPtr = MemoryPool.GetBucketPtr<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
-        int* ceilingStart = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
-        int* wallStartSloped = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallStartClamped);
-        int* floorEnd = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.FloorEnd);
+        RenderColumnStatus* statusPtr = _window.StatusPtr;
+        int* ceilingStart = _window.CeilingStartPtr;
+        int* wallStartSloped = _rows.TopPtr;
+        int* floorEnd = _window.FloorEndPtr;
         int* wallStartClampedPtr = scratch.RowsPtr;
         wallStartClampedPtr += sectorFromX;
 
@@ -161,10 +165,10 @@ internal sealed unsafe class FlatPass : RenderPass
         int sectorFromX, int sectorToX,
         ColumnScratch scratch)
     {
-        RenderColumnStatus* statusPtr = MemoryPool.GetBucketPtr<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
-        int* wallEnd = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallEndClamped);
-        int* floorEnd = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.FloorEnd);
-        int* ceilingStart = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
+        RenderColumnStatus* statusPtr = _window.StatusPtr;
+        int* wallEnd = _rows.BottomPtr;
+        int* floorEnd = _window.FloorEndPtr;
+        int* ceilingStart = _window.CeilingStartPtr;
         int* wallEndClampedPtr = scratch.RowsPtr;
         wallEndClampedPtr += sectorFromX;
 

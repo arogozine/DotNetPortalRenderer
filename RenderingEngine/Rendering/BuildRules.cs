@@ -34,7 +34,7 @@ internal sealed unsafe class BuildRules : GameRules
         return (xOffset, yOffset, xyOpts);
     }
 
-    public override ushort* CalculateTransparentWall(
+    public override TexturedSpans CalculateTransparentWall(
         ReadOnlySpan<RenderableSector> sectors,
         TransparentWall renderableWall,
         ushort* runsPtr)
@@ -82,12 +82,12 @@ internal sealed unsafe class BuildRules : GameRules
         yScale = (sector.Ceiling - sector.Floor) * yScale;
         xScale = xScale / wallFrame.Length * texture.Width;
 
-        int* textureXLocationPtr = this.MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.TextureXLocation);
-        uint* textureYLocationPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.StartingYTexturePosition);
-        uint* textureYIncrementPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureYIncrement);
+        int* texelXPtr = Texels.TexelXPtr;
+        uint* texelYPtr = (uint*)Texels.TexelYPtr;
+        uint* texelYStepPtr = (uint*)Texels.TexelYStepPtr;
 
-        int* portalFromClampedPtr = this.MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalFromClamped);
-        int* portalToClampedPtr = this.MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalToClamped);
+        int* spanTopPtr = Texels.SpanTopPtr;
+        int* spanBottomPtr = Texels.SpanBottomPtr;
         ushort* repeatedCountPtr = runsPtr + wallFromX;
 
         int length = wallToX - wallFromX + 1;  // inclusive column count
@@ -129,17 +129,17 @@ internal sealed unsafe class BuildRules : GameRules
             textureYIncr *= (1 << 16);
             textureYPos *= (1 << 16);
 
-            portalFromClampedPtr[x] = clampedFromY;
-            portalToClampedPtr[x] = clampedToY;
+            spanTopPtr[x] = clampedFromY;
+            spanBottomPtr[x] = clampedToY;
 
-            textureXLocationPtr[x] = textureXPos;
-            textureYLocationPtr[x] = (uint)SharedHelpers.EnsureOffsetIsPositive(textureHeightShifted, float.ConvertToIntegerNative<int>(textureYPos));
+            texelXPtr[x] = textureXPos;
+            texelYPtr[x] = (uint)SharedHelpers.EnsureOffsetIsPositive(textureHeightShifted, float.ConvertToIntegerNative<int>(textureYPos));
 
-            textureYIncrementPtr[x] = float.ConvertToIntegerNative<uint>(textureYIncr);
+            texelYStepPtr[x] = float.ConvertToIntegerNative<uint>(textureYIncr);
             repeatedCountPtr[x - wallFromX] = (ushort)length;
         }
 
-        return repeatedCountPtr;
+        return Texels.Spans(spanTopPtr, spanBottomPtr, repeatedCountPtr, wallFromX, wallToX);
     }
 
     public override void RenderSkyboxShared(PlayerFrame player,
@@ -156,8 +156,6 @@ internal sealed unsafe class BuildRules : GameRules
     {
         float yTextureIncr = ((float)textureHeight) / PixelHeight;
 
-        float* angleCachePtr = MemoryPool.GetBucketPtr<float>(MemoryPoolBucket.AngleCache);
-
         Span<ushort> repeatedCount = CalculateRepeatedCount();
         _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCount);
 
@@ -168,11 +166,11 @@ internal sealed unsafe class BuildRules : GameRules
 
             if (isPowerOfTwo)
             {
-                CoreRendererForPowTextures<DrawSimplePixel>.RenderSkybox(player, 1, repeatedCountPtr, angleCachePtr, screenPtr, texturePtr, sectorFromX, sectorToX, fromYPtr, toYPtr, ceilingStartPtr, floorEndPtr, width, textureWidth, yTextureIncr);
+                CoreRendererForPowTextures<DrawSimplePixel>.RenderSkybox(player, 1, repeatedCountPtr, ColumnAnglesPtr, screenPtr, texturePtr, sectorFromX, sectorToX, fromYPtr, toYPtr, ceilingStartPtr, floorEndPtr, width, textureWidth, yTextureIncr);
             }
             else
             {
-                CoreRendererForOddTextures<DrawSimplePixel>.RenderSkybox(player, 1, repeatedCountPtr, angleCachePtr, screenPtr, texturePtr, sectorFromX, sectorToX, fromYPtr, toYPtr, ceilingStartPtr, floorEndPtr, width, textureWidth, yTextureIncr);
+                CoreRendererForOddTextures<DrawSimplePixel>.RenderSkybox(player, 1, repeatedCountPtr, ColumnAnglesPtr, screenPtr, texturePtr, sectorFromX, sectorToX, fromYPtr, toYPtr, ceilingStartPtr, floorEndPtr, width, textureWidth, yTextureIncr);
             }
         }
 
@@ -180,7 +178,7 @@ internal sealed unsafe class BuildRules : GameRules
 
         Span<ushort> CalculateRepeatedCount()
         {
-            RenderColumnStatus* status = MemoryPool.GetBucketPtr<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
+            RenderColumnStatus* status = Window.StatusPtr;
 
             int length = sectorToX - sectorFromX + 1;  // inclusive column count
 

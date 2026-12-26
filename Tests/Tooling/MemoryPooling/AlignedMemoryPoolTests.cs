@@ -3,7 +3,6 @@ using System.Runtime.Intrinsics;
 using Tooling;
 using System.Runtime.InteropServices;
 using System.Runtime.CompilerServices;
-using RenderingEngine.Rendering.Memory;
 
 namespace Tests;
 
@@ -50,7 +49,7 @@ public unsafe class AlignedMemoryPoolTests
 
         for (int i = 0; i < 7; i++)
         {
-            Span<int> bucket = pool.GetBucket<int>((MemoryPoolBucket)i);
+            Span<int> bucket = pool.GetBucket<int>(i);
 
             _ = Vector256.LoadAligned((int*)Unsafe.AsPointer(ref bucket[0]));
         }
@@ -65,7 +64,7 @@ public unsafe class AlignedMemoryPoolTests
 
         for (int i = 0; i < numBuckets; i++)
         {
-            Span<int> bucket = pool.GetBucket<int>((MemoryPoolBucket)i);
+            Span<int> bucket = pool.GetBucket<int>(i);
 
             _ = Vector.LoadAligned((int*)Unsafe.AsPointer(ref bucket[0]));
         }
@@ -107,10 +106,10 @@ public unsafe class AlignedMemoryPoolTests
     {
         var pool = AlignedMemoryPool.GeneratePool(16, 3);
 
-        var span = pool.GetBucket<int>(MemoryPoolBucket.AngleCache);
+        var span = pool.GetBucket<int>(0);
         ref int spanRef = ref MemoryMarshal.GetReference(span);
 
-        ref int refFromMethod = ref pool.GetBucketRef<int>(MemoryPoolBucket.AngleCache);
+        ref int refFromMethod = ref pool.GetBucketRef<int>(0);
 
         void* pSpan = Unsafe.AsPointer(ref spanRef);
         void* pRef = Unsafe.AsPointer(ref refFromMethod);
@@ -123,8 +122,8 @@ public unsafe class AlignedMemoryPoolTests
     {
         var pool = AlignedMemoryPool.GeneratePool(8, 2);
 
-        var span = pool.GetBucket<int>(MemoryPoolBucket.AngleCache);
-        ref int startRef = ref pool.GetBucketRef<int>(MemoryPoolBucket.AngleCache);
+        var span = pool.GetBucket<int>(0);
+        ref int startRef = ref pool.GetBucketRef<int>(0);
 
         span[0] = 12345;
         Assert.Equal(12345, startRef);
@@ -142,6 +141,19 @@ public unsafe class AlignedMemoryPoolTests
 
         Assert.Equal(numBuckets, pool.NumberOfBuckets);
         Assert.Equal(bucketSize, pool.BucketSize);
+    }
+
+    [Fact]
+    public void GetBucketPtrOfT_MatchesUntypedPointer()
+    {
+        var pool = AlignedMemoryPool.GeneratePool(16, 4);
+
+        for (int i = 0; i < pool.NumberOfBuckets; i++)
+        {
+            float* ptr = pool.GetBucketPtr<float>(i);
+
+            Assert.Equal((long)pool.GetBucketPtr(i), (long)ptr);
+        }
     }
 
     [Fact]

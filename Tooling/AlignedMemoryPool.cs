@@ -70,6 +70,12 @@ public unsafe class AlignedMemoryPool : IDisposable
         return ptr;
     }
 
+    public T* GetBucketPtr<T>(int bucket)
+        where T : unmanaged
+    {
+        return (T*)GetBucketPtr(bucket);
+    }
+
     public void ClearBuckets(params ReadOnlySpan<int> buckets)
     {
         for (int i = 0; i < buckets.Length; i++)

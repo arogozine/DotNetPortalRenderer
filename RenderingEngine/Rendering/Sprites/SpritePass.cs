@@ -15,11 +15,17 @@ internal sealed unsafe class SpritePass : RenderPass
     private Vector<float> _pyV;
     private Vector<float> _pSinV;
     private Vector<float> _pCosV;
+    private readonly ColumnWindow _window;
+    private readonly WallRows _rows;
+    private readonly TexelColumns _texels;
     private readonly GameRules _rules;
 
     public SpritePass(FrameResources resources, GameRules rules) : base(resources)
     {
         _rules = rules;
+        _window = resources.Columns.Window;
+        _rows = resources.Columns.Rows;
+        _texels = resources.Columns.Texels;
     }
 
     public void BeginFrame(PlayerFrame player)
@@ -52,8 +58,8 @@ internal sealed unsafe class SpritePass : RenderPass
         Span<int> windowTop = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[offset..];
         Span<int> windowBottom = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[offset..];
 
-        MemoryPool.GetBucket<int>(MemoryPoolBucket.WallStartClamped).CopyTo(windowTop);
-        MemoryPool.GetBucket<int>(MemoryPoolBucket.WallEndClamped).CopyTo(windowBottom);
+        _rows.Top.CopyTo(windowTop);
+        _rows.Bottom.CopyTo(windowBottom);
 
         Clamp(windowTop, windowBottom);
 
@@ -71,8 +77,8 @@ internal sealed unsafe class SpritePass : RenderPass
 
         void Clamp(Span<int> windowTop, Span<int> windowBottom)
         {
-            int* ceilingStartPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
-            int* floorEndPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.FloorEnd);
+            int* ceilingStartPtr = _window.CeilingStartPtr;
+            int* floorEndPtr = _window.FloorEndPtr;
 
             int start = 0;
             int length = PixelWidth;
@@ -130,16 +136,14 @@ internal sealed unsafe class SpritePass : RenderPass
         RenderableWall wall = renderableWall.Wall;
         GameTextureInfo textureInfo = wall.MiddleTexture!;
         ref readonly WallFrame wallFrame = ref WallFrames.For(wall);
-        int wallFromX = renderableWall.XLeft;
-        int wallToX = renderableWall.XRight;
 
-        ushort* repeatedCountPtr = _rules.CalculateTransparentWall(sectors, renderableWall, scratch.RunsPtr);
+        TexturedSpans spans = _rules.CalculateTransparentWall(sectors, renderableWall, scratch.RunsPtr);
 
-        _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCountPtr, wallToX - wallFromX + 1);
+        _ = RepeatedValues.PopulateRepeatedValuesInPlace(spans.RunsPtr, spans.ToX - spans.FromX + 1);
 
         RenderableSector sector = wall.Sector;
 
-        DrawSpriteShared(sector, renderableWall.Wall.Shade, false, repeatedCountPtr, wallFromX, wallToX, false, textureInfo, _rules.TransparentWallsTile);
+        DrawSpriteShared(sector, renderableWall.Wall.Shade, false, in spans, false, textureInfo, _rules.TransparentWallsTile);
     }
 
     public void DrawSprite(
@@ -167,11 +171,11 @@ internal sealed unsafe class SpritePass : RenderPass
         ReadOnlySpan<int> columnLayers, ColumnScratch scratch)
     {
         ref SpriteFrame frame = ref SpriteFrames.For(sprite);
-        uint* textureXLocationPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureXLocation);
-        uint* textureYLocationPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.StartingYTexturePosition);
-        uint* textureYIncrementPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureYIncrement);
-        uint* portalFromClampedPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalFromClamped);
-        uint* portalToClampedPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalToClamped);
+        uint* texelXPtr = (uint*)_texels.TexelXPtr;
+        uint* texelYPtr = (uint*)_texels.TexelYPtr;
+        uint* texelYStepPtr = (uint*)_texels.TexelYStepPtr;
+        uint* spanTopPtr = (uint*)_texels.SpanTopPtr;
+        uint* spanBottomPtr = (uint*)_texels.SpanBottomPtr;
         ushort* repeatedCountPtr = scratch.RunsPtr;
 
         int bufferOffset = PixelWidth * depth;
@@ -243,29 +247,31 @@ internal sealed unsafe class SpritePass : RenderPass
 
             int textureYPos = (clampedFromY - spriteStartRow) * textureYIncr;
 
-            portalFromClampedPtr[x] = (uint)clampedFromY;
-            portalToClampedPtr[x] = (uint)clampedToY;
+            spanTopPtr[x] = (uint)clampedFromY;
+            spanBottomPtr[x] = (uint)clampedToY;
 
-            textureXLocationPtr[x] = (uint)textureXLocation;
-            textureYLocationPtr[x] = float.ConvertToIntegerNative<uint>(textureYPos);
-            textureYIncrementPtr[x] = float.ConvertToIntegerNative<uint>(textureYIncr);
+            texelXPtr[x] = (uint)textureXLocation;
+            texelYPtr[x] = float.ConvertToIntegerNative<uint>(textureYPos);
+            texelYStepPtr[x] = float.ConvertToIntegerNative<uint>(textureYIncr);
             repeatedCountPtr[x - spriteFromX] = (ushort)length;
         }
 
         _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCountPtr, length + 1);
 
-        DrawSpriteShared(sector, sprite.Shade, frame.Flipped, repeatedCountPtr, spriteFromX, spriteToX, true, texture);
+        TexturedSpans spans = _texels.Spans(_texels.SpanTopPtr, _texels.SpanBottomPtr, repeatedCountPtr, spriteFromX, spriteToX);
+
+        DrawSpriteShared(sector, sprite.Shade, frame.Flipped, in spans, true, texture);
     }
 
     private unsafe void DrawWallSprite(ReadOnlySpan<RenderableSector> sectors, RenderableWallSprite sprite, int depth,
         ReadOnlySpan<int> columnLayers, ColumnScratch scratch)
     {
         ref readonly SpriteFrame frame = ref SpriteFrames.For(sprite);
-        uint* textureXLocationPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureXLocation);
-        uint* textureYLocationPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.StartingYTexturePosition);
-        uint* textureYIncrementPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureYIncrement);
-        uint* portalFromClampedPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalFromClamped);
-        uint* portalToClampedPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalToClamped);
+        uint* texelXPtr = (uint*)_texels.TexelXPtr;
+        uint* texelYPtr = (uint*)_texels.TexelYPtr;
+        uint* texelYStepPtr = (uint*)_texels.TexelYStepPtr;
+        uint* spanTopPtr = (uint*)_texels.SpanTopPtr;
+        uint* spanBottomPtr = (uint*)_texels.SpanBottomPtr;
         ushort* repeatedCountPtr = scratch.RunsPtr;
 
         int bufferOffset = PixelWidth * depth;
@@ -339,119 +345,59 @@ internal sealed unsafe class SpritePass : RenderPass
 
             int textureYPos = (clampedFromY - spriteStartRow) * textureYIncr;
 
-            portalFromClampedPtr[x] = (uint)clampedFromY;
-            portalToClampedPtr[x] = (uint)clampedToY;
+            spanTopPtr[x] = (uint)clampedFromY;
+            spanBottomPtr[x] = (uint)clampedToY;
 
-            textureXLocationPtr[x] = (uint)textureXPos;
-            textureYLocationPtr[x] = float.ConvertToIntegerNative<uint>(textureYPos);
-            textureYIncrementPtr[x] = float.ConvertToIntegerNative<uint>(textureYIncr);
+            texelXPtr[x] = (uint)textureXPos;
+            texelYPtr[x] = float.ConvertToIntegerNative<uint>(textureYPos);
+            texelYStepPtr[x] = float.ConvertToIntegerNative<uint>(textureYIncr);
             repeatedCountPtr[x - spriteFromX] = (ushort)length;
         }
 
         _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCountPtr, length + 1);
 
-        DrawSpriteShared(sector, sprite.Shade, frame.Flipped, repeatedCountPtr, spriteFromX, spriteToX, false, texture);
+        TexturedSpans spans = _texels.Spans(_texels.SpanTopPtr, _texels.SpanBottomPtr, repeatedCountPtr, spriteFromX, spriteToX);
+
+        DrawSpriteShared(sector, sprite.Shade, frame.Flipped, in spans, false, texture);
     }
 
     private void DrawSpriteShared(
         RenderableSector sector,
         short? shade,
         bool flipped,
-        ushort* repeatedCountPtr,
-        int spriteFromX, int spriteToX,
+        in TexturedSpans spans,
         bool renderHorizontally,
         GameTextureInfo texture,
         bool tiled = false
         )
     {
-        uint* textureXLocationPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureXLocation);
-        uint* textureYLocationPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.StartingYTexturePosition);
-        uint* textureYIncrementPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureYIncrement);
-        uint* portalFromClampedPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalFromClamped);
-        uint* portalToClampedPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalToClamped);
-        
-        int textureHeight = texture.Height;
-
         uint* screenPtr = (uint*)Buffer;
-        uint width = (uint)PixelWidth;
+        bool opaque = Math.Clamp(texture.Alpha, 0f, 1f) == 1f;
 
-        bool isPowerOfTwo = SharedHelpers.IsPowerOfTwo(textureHeight);
-        float alpha = Math.Clamp(texture.Alpha, 0f, 1f);
+        ref uint textureRef = ref Textures.GetBinaryRef<uint>(texture.Texture, texture.Palette, shade ?? sector.FloorShade,
+            SpanDrawer.ColumnTransform(texture.RenderingOptions, flipped));
 
-        fixed (uint* texturePtr = &GetTextureRef())
+        fixed (uint* texturePtr = &textureRef)
         {
             if (renderHorizontally)
             {
-                if (alpha == 1f)
+                if (opaque)
                 {
-                    ICoreRenderer<DrawTransparentPixel>.RenderSpriteHorizontally(spriteFromX, spriteToX, width, repeatedCountPtr, texturePtr, screenPtr, portalFromClampedPtr, portalToClampedPtr, textureXLocationPtr, textureYLocationPtr, textureYIncrementPtr);
+                    SpanDrawer.DrawRows<DrawTransparentPixel>(in spans, texturePtr, screenPtr, PixelWidth);
                 }
                 else
                 {
-                    ICoreRenderer<DrawAlphaPixel>.RenderSpriteHorizontally(spriteFromX, spriteToX, width, repeatedCountPtr, texturePtr, screenPtr, portalFromClampedPtr, portalToClampedPtr, textureXLocationPtr, textureYLocationPtr, textureYIncrementPtr);
+                    SpanDrawer.DrawRows<DrawAlphaPixel>(in spans, texturePtr, screenPtr, PixelWidth);
                 }
+            }
+            else if (opaque)
+            {
+                SpanDrawer.DrawColumns<DrawTransparentPixel>(in spans, texturePtr, screenPtr, PixelWidth, texture.Height, tiled);
             }
             else
             {
-                if (alpha == 1f)
-                {
-                    if (isPowerOfTwo)
-                    {
-                        CoreRendererForPowTextures<DrawTransparentPixel>.RenderWall(spriteFromX, spriteToX, width, textureHeight, repeatedCountPtr, texturePtr, screenPtr, portalFromClampedPtr, portalToClampedPtr, textureXLocationPtr, textureYLocationPtr, textureYIncrementPtr);
-                    }
-                    else if (tiled)
-                    {
-                        CoreRendererForOddTextures<DrawTransparentPixel>.RenderWall(spriteFromX, spriteToX, width, textureHeight, repeatedCountPtr, texturePtr, screenPtr, portalFromClampedPtr, portalToClampedPtr, textureXLocationPtr, textureYLocationPtr, textureYIncrementPtr);
-                    }
-                    else
-                    {
-                        CoreRendererForUntiledTextures<DrawTransparentPixel>.RenderWall(spriteFromX, spriteToX, width, textureHeight, repeatedCountPtr, texturePtr, screenPtr, portalFromClampedPtr, portalToClampedPtr, textureXLocationPtr, textureYLocationPtr, textureYIncrementPtr);
-                    }
-                }
-                else
-                {
-                    if (isPowerOfTwo)
-                    {
-                        CoreRendererForPowTextures<DrawAlphaPixel>.RenderWall(spriteFromX, spriteToX, width, textureHeight, repeatedCountPtr, texturePtr, screenPtr, portalFromClampedPtr, portalToClampedPtr, textureXLocationPtr, textureYLocationPtr, textureYIncrementPtr);
-                    }
-                    else if (tiled)
-                    {
-                        CoreRendererForOddTextures<DrawAlphaPixel>.RenderWall(spriteFromX, spriteToX, width, textureHeight, repeatedCountPtr, texturePtr, screenPtr, portalFromClampedPtr, portalToClampedPtr, textureXLocationPtr, textureYLocationPtr, textureYIncrementPtr);
-                    }
-                    else
-                    {
-                        CoreRendererForUntiledTextures<DrawAlphaPixel>.RenderWall(spriteFromX, spriteToX, width, textureHeight, repeatedCountPtr, texturePtr, screenPtr, portalFromClampedPtr, portalToClampedPtr, textureXLocationPtr, textureYLocationPtr, textureYIncrementPtr);
-                    }
-                }
+                SpanDrawer.DrawColumns<DrawAlphaPixel>(in spans, texturePtr, screenPtr, PixelWidth, texture.Height, tiled);
             }
-        }
-
-        return;
-
-        ref uint GetTextureRef()
-        {
-            bool flipY = texture.RenderingOptions.IsFlippedY;
-            bool flipX = texture.RenderingOptions.IsFlippedX;
-
-            var transform = TextureTransform.Rotated;
-
-            if (flipY)
-            {
-                transform |= TextureTransform.FlippedY;
-            }
-
-            if (flipX)
-            {
-                transform |= TextureTransform.FlippedX;
-            }
-
-            if (flipped)
-            {
-                transform ^= TextureTransform.FlippedX;
-            }
-
-            return ref Textures.GetBinaryRef<uint>(texture.Texture, texture.Palette, shade ?? sector.FloorShade,
-                transform);
         }
     }
 
@@ -508,8 +454,8 @@ internal sealed unsafe class SpritePass : RenderPass
         Vector<float> yScaleV = Vector.Create(1f / yScale);
 
         int length = to - from + 1;
-        int* portalFromClampedPtr = this.MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalFromClamped);
-        int* portalToClampedPtr = this.MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalToClamped);
+        int* spanTopPtr = _texels.SpanTopPtr;
+        int* spanBottomPtr = _texels.SpanBottomPtr;
         ushort* repeatedCountPtr = scratch.RunsPtr;
 
         for (int x = from; x <= to; x++)
@@ -535,8 +481,8 @@ internal sealed unsafe class SpritePass : RenderPass
                 continue;
             }
 
-            portalFromClampedPtr[x] = clampedFromY;
-            portalToClampedPtr[x] = clampedToY;
+            spanTopPtr[x] = clampedFromY;
+            spanBottomPtr[x] = clampedToY;
             repeatedCountPtr[x - from] = (ushort)length;
 
             Debug.Assert(length > x - from);
@@ -550,7 +496,7 @@ internal sealed unsafe class SpritePass : RenderPass
             if (translucent)
             {
                 ICoreRenderer<DrawAlphaPixel>.RenderFloorOrCeilingSprite(RowDistances, repeatedCountPtr, screenPtr, texturePtr, from, to,
-                    portalFromClampedPtr, portalToClampedPtr,
+                    spanTopPtr, spanBottomPtr,
                     width,
                     yFloor, texture.Width, texture.Height, spriteSinV, spriteCosV, originXV, originYV, xScaleV, yScaleV,
                     _pSinV, _pCosV, _pxV, _pyV);
@@ -558,7 +504,7 @@ internal sealed unsafe class SpritePass : RenderPass
             else
             {
                 ICoreRenderer<DrawTransparentPixel>.RenderFloorOrCeilingSprite(RowDistances, repeatedCountPtr, screenPtr, texturePtr, from, to,
-                    portalFromClampedPtr, portalToClampedPtr,
+                    spanTopPtr, spanBottomPtr,
                     width,
                     yFloor, texture.Width, texture.Height, spriteSinV, spriteCosV, originXV, originYV, xScaleV, yScaleV,
                     _pSinV, _pCosV, _pxV, _pyV);

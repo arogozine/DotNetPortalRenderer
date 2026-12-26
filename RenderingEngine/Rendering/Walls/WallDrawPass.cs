@@ -10,6 +10,9 @@ namespace RenderingEngine.Rendering.Walls;
 // draws solid and portal walls
 internal sealed unsafe class WallDrawPass : RenderPass
 {
+    private readonly ColumnWindow _window;
+    private readonly WallRows _rows;
+    private readonly TexelColumns _texels;
     private readonly WallPass _walls;
     private readonly SkyboxPass _skybox;
 
@@ -17,6 +20,9 @@ internal sealed unsafe class WallDrawPass : RenderPass
     {
         _walls = walls;
         _skybox = skybox;
+        _window = resources.Columns.Window;
+        _rows = resources.Columns.Rows;
+        _texels = resources.Columns.Texels;
     }
 
     private void DrawWallShared(
@@ -24,62 +30,21 @@ internal sealed unsafe class WallDrawPass : RenderPass
         GameTextureInfo textureInfo,
         scoped Span<ushort> repeatedCount,
         short? shade,
-        uint* fromYClamped,
-        uint* toYClamped)
+        int* topPtr,
+        int* bottomPtr)
     {
-        bool flipY = textureInfo.RenderingOptions.IsFlippedY;
-        bool flipX = textureInfo.RenderingOptions.IsFlippedX;
-
-        int width = PixelWidth;
-        int wallFromX = renderableWall.XLeft;
-        int wallToX = renderableWall.XRight;
-
-        uint* screenPtr = (uint*)Buffer;
-
-        var transform = TextureTransform.Rotated;
-
-        if (flipY)
-        {
-            transform |= TextureTransform.FlippedY;
-        }
-
-        if (flipX)
-        {
-            transform |= TextureTransform.FlippedX;
-        }
-
-        uint* textureYPosPtr = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.StartingYTexturePosition);
-        uint* textureXLocation = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureXLocation);
-        uint* textureYIncrementPtr = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureYIncrement);
-
-        ref uint wallTextureRef = ref Textures.GetBinaryRef<uint>(textureInfo.Texture, textureInfo.Palette, shade ?? default, transform);
-        int textureWidth = textureInfo.Height;
+        ref uint wallTextureRef = ref Textures.GetBinaryRef<uint>(textureInfo.Texture, textureInfo.Palette, shade ?? default,
+            SpanDrawer.ColumnTransform(textureInfo.RenderingOptions));
 
         _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCount);
-
-        bool isPowerOfTwo = SharedHelpers.IsPowerOfTwo(textureInfo.Height);
 
         fixed (uint* wallTexturePtr = &wallTextureRef)
         fixed (ushort* repeatedCountPtr = &repeatedCount[0])
         {
-            if (isPowerOfTwo)
-            {
-                CoreRendererForPowTextures<DrawSimplePixel>.RenderWall(wallFromX, wallToX, (uint)width, textureWidth, repeatedCountPtr,
-                    wallTexturePtr, screenPtr,
-                    fromYClamped, toYClamped, textureXLocation, textureYPosPtr, textureYIncrementPtr);
-            }
-            else if (textureInfo.YUntiled)
-            {
-                CoreRendererForUntiledTextures<DrawSimplePixel>.RenderWall(wallFromX, wallToX, (uint)width, textureWidth, repeatedCountPtr,
-                    wallTexturePtr, screenPtr,
-                    fromYClamped, toYClamped, textureXLocation, textureYPosPtr, textureYIncrementPtr);
-            }
-            else
-            {
-                CoreRendererForOddTextures<DrawSimplePixel>.RenderWall(wallFromX, wallToX, (uint)width, textureWidth, repeatedCountPtr,
-                    wallTexturePtr, screenPtr,
-                    fromYClamped, toYClamped, textureXLocation, textureYPosPtr, textureYIncrementPtr);
-            }
+            TexturedSpans spans = _texels.Spans(topPtr, bottomPtr, repeatedCountPtr, renderableWall.XLeft, renderableWall.XRight);
+
+            SpanDrawer.DrawColumns<DrawSimplePixel>(in spans, wallTexturePtr, (uint*)Buffer, PixelWidth,
+                textureInfo.Height, !textureInfo.YUntiled);
         }
     }
 
@@ -102,7 +67,7 @@ internal sealed unsafe class WallDrawPass : RenderPass
         // Precalculate render window and texture positions
         _walls.PrecalculateBasicWallDistance(renderableWall);
 
-        ref RenderColumnStatus statusRef = ref MemoryPool.GetBucketRef<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
+        ref RenderColumnStatus statusRef = ref *_window.StatusPtr;
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
         Span<ushort> repeatedCount = new(scratch.RunsPtr + wallFromX, wallToX - wallFromX + 1);
@@ -123,10 +88,10 @@ internal sealed unsafe class WallDrawPass : RenderPass
             statusRef = ref Unsafe.Add(ref statusRef, 1);
         }
 
-        uint* wallStartClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.WallStartClamped);
-        uint* wallEndClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.WallEndClamped);
+        int* topPtr = _rows.TopPtr;
+        int* bottomPtr = _rows.BottomPtr;
 
-        DrawWallShared(renderableWall, wall.MiddleTexture!, repeatedCount, wall.Shade, wallStartClamped, wallEndClamped);
+        DrawWallShared(renderableWall, wall.MiddleTexture!, repeatedCount, wall.Shade, topPtr, bottomPtr);
 
         return true;
     }
@@ -179,7 +144,7 @@ internal sealed unsafe class WallDrawPass : RenderPass
             }
             else
             {
-                _walls.CalculateUpperTextureYIncrement(renderableWall, upperTexture);
+                _walls.CalculateUpperTextureYIncrement(renderableWall, upperTexture, _rows.TopPtr);
 
                 if (renderLower)
                 {
@@ -208,18 +173,18 @@ internal sealed unsafe class WallDrawPass : RenderPass
         RenderableWall wall = renderableWall.Wall;
         GameTextureInfo textureInfo = wall.MiddleTexture!;
 
-        _walls.CalculateUpperTextureYIncrement(renderableWall, textureInfo, MemoryPoolBucket.PortalFromClamped);
+        _walls.CalculateUpperTextureYIncrement(renderableWall, textureInfo, _rows.PortalTopPtr);
         _walls.CalculateTextureDistanceAndXPosition(renderableWall, textureInfo);
 
-        uint* fromClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalFromClamped);
-        uint* toClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalToClamped);
+        int* topPtr = _rows.PortalTopPtr;
+        int* bottomPtr = _rows.PortalBottomPtr;
 
-        Span<ushort> repeatedCount = _walls.DetermineMaxHorizontalRenderingDistance(renderableWall, fromClamped, toClamped, scratch.RunsPtr);
+        Span<ushort> repeatedCount = _walls.DetermineMaxHorizontalRenderingDistance(renderableWall, topPtr, bottomPtr, scratch.RunsPtr);
 
-        DrawWallShared(renderableWall, textureInfo, repeatedCount, wall.Shade, fromClamped, toClamped);
+        DrawWallShared(renderableWall, textureInfo, repeatedCount, wall.Shade, topPtr, bottomPtr);
 
         int wallFromX = renderableWall.XLeft;
-        MemoryPool.GetBucket<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus)[wallFromX..(renderableWall.XRight + 1)]
+        _window.Status[wallFromX..(renderableWall.XRight + 1)]
             .Fill(RenderColumnStatus.FinishedRendering);
     }
 
@@ -228,8 +193,8 @@ internal sealed unsafe class WallDrawPass : RenderPass
         RenderablePortalWall renderableWall,
         ColumnScratch scratch)
     {
-        int* wallStartClampedPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallStartClamped);
-        int* wallEndClampedPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalFromClamped);
+        int* wallStartClampedPtr = _rows.TopPtr;
+        int* wallEndClampedPtr = _rows.PortalTopPtr;
         RenderableWall wall = renderableWall.Wall;
 
         Debug.Assert(wall.UpperTexture is not null);
@@ -241,8 +206,8 @@ internal sealed unsafe class WallDrawPass : RenderPass
             RenderablePortalWall renderableWall,
             ColumnScratch scratch)
     {
-        int* wallStartClampedPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalToClamped);
-        int* wallEndClampedPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallEndClamped);
+        int* wallStartClampedPtr = _rows.PortalBottomPtr;
+        int* wallEndClampedPtr = _rows.BottomPtr;
         RenderableWall wall = renderableWall.Wall;
 
         Debug.Assert(wall.LowerTexture is not null);
@@ -258,12 +223,12 @@ internal sealed unsafe class WallDrawPass : RenderPass
 
         Debug.Assert(upperTexture != null);
 
-        uint* wallStartClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.WallStartClamped);
-        uint* wallEndClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalFromClamped);
+        int* topPtr = _rows.TopPtr;
+        int* bottomPtr = _rows.PortalTopPtr;
 
-        Span<ushort> repeatedCount = _walls.DetermineMaxHorizontalRenderingDistance(renderableWall, wallStartClamped, wallEndClamped, scratch.RunsPtr);
+        Span<ushort> repeatedCount = _walls.DetermineMaxHorizontalRenderingDistance(renderableWall, topPtr, bottomPtr, scratch.RunsPtr);
 
-        DrawWallShared(renderableWall, upperTexture, repeatedCount, wall.Shade, wallStartClamped, wallEndClamped);
+        DrawWallShared(renderableWall, upperTexture, repeatedCount, wall.Shade, topPtr, bottomPtr);
     }
 
     private void DrawLowerPortalWall(
@@ -275,11 +240,11 @@ internal sealed unsafe class WallDrawPass : RenderPass
 
         Debug.Assert(lowerTexture != null);
 
-        uint* wallStartClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalToClamped);
-        uint* wallEndClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.WallEndClamped);
+        int* topPtr = _rows.PortalBottomPtr;
+        int* bottomPtr = _rows.BottomPtr;
 
-        Span<ushort> repeatedCount = _walls.DetermineMaxHorizontalRenderingDistance(renderableWall, wallStartClamped, wallEndClamped, scratch.RunsPtr);
+        Span<ushort> repeatedCount = _walls.DetermineMaxHorizontalRenderingDistance(renderableWall, topPtr, bottomPtr, scratch.RunsPtr);
 
-        DrawWallShared(renderableWall, lowerTexture, repeatedCount, wall.LowerShade, wallStartClamped, wallEndClamped);
+        DrawWallShared(renderableWall, lowerTexture, repeatedCount, wall.LowerShade, topPtr, bottomPtr);
     }
 }

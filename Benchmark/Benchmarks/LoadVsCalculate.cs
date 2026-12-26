@@ -31,8 +31,8 @@ public unsafe class LoadVsCalculate
         
         _memoryPool = AlignedMemoryPool.GeneratePool(_pixelWidth, 2);
 
-        _xMapPosMultiplierCache = (float*)_memoryPool.GetBucketPtr(0);
-        _cameraHeightToMapYPos = (float*)_memoryPool.GetBucketPtr(1);
+        _xMapPosMultiplierCache = _memoryPool.GetBucketPtr<float>(0);
+        _cameraHeightToMapYPos = _memoryPool.GetBucketPtr<float>(1);
 
         int width = _pixelWidth;
         int height = _pixelHeight;

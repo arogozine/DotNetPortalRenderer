@@ -75,6 +75,19 @@ public unsafe class DynamicAlignedMemoryPoolTests
     }
 
     [Fact]
+    public void GetBucketPtrOfT_MatchesUntypedPointer()
+    {
+        var pool = DynamicAlignedMemoryPool.GeneratePool(16, 4);
+
+        for (int i = 0; i < pool.NumberOfBuckets; i++)
+        {
+            float* ptr = pool.GetBucketPtr<float>(i);
+
+            Assert.Equal((long)pool.GetBucketPtr(i), (long)ptr);
+        }
+    }
+
+    [Fact]
     public void GetBucketPtr_MatchesGetBucketRefAddress()
     {
         var pool = DynamicAlignedMemoryPool.GeneratePool(16, 4);

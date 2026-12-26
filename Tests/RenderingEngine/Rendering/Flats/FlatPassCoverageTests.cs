@@ -32,11 +32,12 @@ public unsafe class FlatPassCoverageTests
     [InlineData(false, 2, false)]
     public void RenderFlat_CoversExactlyFromToRows(bool floor, int stagger, bool oneColumnAtATime)
     {
-        AlignedMemoryPool memoryPool = AlignedMemoryPool.GeneratePool(Width, (int)MemoryPoolBucket.Buffer + Height + 1);
+        var columns = new ColumnBuffers(Width);
+        AlignedMemoryPool screenPool = AlignedMemoryPool.GeneratePool(Width * (Height + 1), 1);
         DynamicAlignedMemoryPool spriteCachePool = DynamicAlignedMemoryPool.GeneratePool(Width, (int)SpriteCachePoolBucket.WindowBottom + 1);
 
         AlignedMemoryPool rowDistancePool = AlignedMemoryPool.GeneratePool(Height + Vector<float>.Count, 1);
-        float* rowDistances = (float*)rowDistancePool.GetBucketPtr(0);
+        float* rowDistances = rowDistancePool.GetBucketPtr<float>(0);
 
         try
         {
@@ -44,8 +45,9 @@ public unsafe class FlatPassCoverageTests
             {
                 PixelWidth = Width,
                 PixelHeight = Height,
-                Buffer = memoryPool.GetBucketPtr(MemoryPoolBucket.Buffer),
-                MemoryPool = memoryPool,
+                Buffer = screenPool.GetBucketPtr(0),
+                Columns = columns,
+                ColumnAngles = null,  // only skies read them
                 RowDistances = rowDistances,
                 SpriteCacheMemoryPool = spriteCachePool,
                 WallFrames = new WallFrameBuffer(),
@@ -59,12 +61,12 @@ public unsafe class FlatPassCoverageTests
                 rowDistances[y] = Height / (float)(lower == 0 ? 1 : lower);
             }
 
-            int* ceilingStart = memoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
-            int* wallStart = memoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallStartClamped);
-            int* wallEnd = memoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallEndClamped);
-            int* floorEnd = memoryPool.GetBucketPtr<int>(MemoryPoolBucket.FloorEnd);
+            int* ceilingStart = columns.Window.CeilingStartPtr;
+            int* wallStart = columns.Rows.TopPtr;
+            int* wallEnd = columns.Rows.BottomPtr;
+            int* floorEnd = columns.Window.FloorEndPtr;
 
-            memoryPool.GetBucket<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus).Fill(RenderColumnStatus.Calculated | RenderColumnStatus.NewRender);
+            columns.Window.Status.Fill(RenderColumnStatus.Calculated | RenderColumnStatus.NewRender);
 
             var from = new int[Width];
             var to = new int[Width];
@@ -125,7 +127,8 @@ public unsafe class FlatPassCoverageTests
         finally
         {
             spriteCachePool.Dispose();
-            memoryPool.Dispose();
+            columns.Dispose();
+            screenPool.Dispose();
             rowDistancePool.Dispose();
         }
     }

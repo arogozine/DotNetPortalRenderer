@@ -11,8 +11,15 @@ namespace RenderingEngine.Rendering;
 /// </summary>
 internal abstract unsafe class GameRules : RenderPass
 {
+    protected readonly ColumnWindow Window;
+    protected readonly TexelColumns Texels;
+    protected readonly float* ColumnAnglesPtr;
+
     protected GameRules(FrameResources resources) : base(resources)
     {
+        Window = resources.Columns.Window;
+        Texels = resources.Columns.Texels;
+        ColumnAnglesPtr = resources.ColumnAngles;
     }
 
     // whether a transparent wall texture repeats vertically
@@ -33,7 +40,7 @@ internal abstract unsafe class GameRules : RenderPass
         int textureHeight,
         ushort* runsPtr);
 
-    public abstract ushort* CalculateTransparentWall(
+    public abstract TexturedSpans CalculateTransparentWall(
         ReadOnlySpan<RenderableSector> sectors,
         TransparentWall renderableWall,
         ushort* runsPtr);

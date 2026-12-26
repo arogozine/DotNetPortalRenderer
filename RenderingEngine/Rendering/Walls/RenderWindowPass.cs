@@ -11,8 +11,13 @@ namespace RenderingEngine.Rendering.Walls;
 /// </summary>
 internal sealed class RenderWindowPass : RenderPass
 {
+    private readonly ColumnWindow _window;
+    private readonly WallRows _rows;
+
     public RenderWindowPass(FrameResources resources) : base(resources)
     {
+        _window = resources.Columns.Window;
+        _rows = resources.Columns.Rows;
     }
 
     public (RenderColumnStatus Status, int SectorFromX, int SectorToX) CalculateSectorWindow(
@@ -73,7 +78,7 @@ internal sealed class RenderWindowPass : RenderPass
         int wallXLeft = wallFrame.XLeft;
         Debug.Assert(wall is not null);
 
-        Span<RenderColumnStatus> renderStatus = MemoryPool.GetBucket<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
+        Span<RenderColumnStatus> renderStatus = _window.Status;
 
         (bool canRender, int wallFromX, int wallToX) = FindUnclaimedColumns(renderStatus, sectorFromX, sectorToX, wall);
         
@@ -83,17 +88,16 @@ internal sealed class RenderWindowPass : RenderPass
             return default;
         }
         
-        Span<int> wallStartClamped = MemoryPool.GetBucket<int>(MemoryPoolBucket.WallStartClamped);
-        Span<int> wallEndClamped = MemoryPool.GetBucket<int>(MemoryPoolBucket.WallEndClamped);
+        Span<int> wallStartClamped = _rows.Top;
+        Span<int> wallEndClamped = _rows.Bottom;
 
-        Span<int> portalFrom = MemoryPool.GetBucket<int>(MemoryPoolBucket.PortalFrom);
-        Span<int> portalTo = MemoryPool.GetBucket<int>(MemoryPoolBucket.PortalTo);
-        Span<int> portalFromClamped = MemoryPool.GetBucket<int>(MemoryPoolBucket.PortalFromClamped);
-        Span<int> portalToClamped = MemoryPool.GetBucket<int>(MemoryPoolBucket.PortalToClamped);
+        Span<int> openingBottom = _rows.OpeningBottom;
+        Span<int> portalFromClamped = _rows.PortalTop;
+        Span<int> portalToClamped = _rows.PortalBottom;
 
 
-        Span<int> ceilingStart = MemoryPool.GetBucket<int>(MemoryPoolBucket.CeilingStart);
-        Span<int> floorEnd = MemoryPool.GetBucket<int>(MemoryPoolBucket.FloorEnd);
+        Span<int> ceilingStart = _window.CeilingStart;
+        Span<int> floorEnd = _window.FloorEnd;
         
         int offset = wallFromX > wallFrame.XLeft ? wallFromX - wallFrame.XLeft : 0;
 
@@ -156,8 +160,8 @@ internal sealed class RenderWindowPass : RenderPass
                 float portalToY = edges.EndY - floorPixelOffset;
                 float portalFromY = edges.StartY - ceilPixelOffset;
 
-                portalFrom[x] = portalFromClamped[x] = float.ConvertToIntegerNative<int>(portalFromY);
-                portalTo[x] = portalToClamped[x] = float.ConvertToIntegerNative<int>(portalToY);
+                portalFromClamped[x] = float.ConvertToIntegerNative<int>(portalFromY);
+                openingBottom[x] = portalToClamped[x] = float.ConvertToIntegerNative<int>(portalToY);
 
                 if (sloped)
                 {
