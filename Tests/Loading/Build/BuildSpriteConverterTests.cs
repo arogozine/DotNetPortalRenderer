@@ -1,5 +1,6 @@
 using BuildAssetLoader.Map;
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Runtime.InteropServices;
 using Loading.Build;
 
@@ -23,11 +24,11 @@ public class BuildSpriteConverterTests
         byte[] bytes = new byte[Marshal.SizeOf<SpriteType>()];
         BitConverter.TryWriteBytes(bytes.AsSpan(CStatOffset), (ushort)stat);
 
-        SpriteDefinition sprite = BuildSpriteConverter
+        SpriteState sprite = BuildSpriteConverter
             .ExtractSprites(MemoryMarshal.Cast<byte, SpriteType>(bytes.AsSpan()), new SectorType[1], [], new AssetStore())[0]
             .Build();
 
-        Assert.Equal(alpha, sprite.Texture.Alpha);
+        Assert.Equal(alpha, sprite.Sprite.Texture.Alpha);
     }
 
     [Theory]
@@ -47,11 +48,11 @@ public class BuildSpriteConverterTests
             var assets = new AssetStore();
             assets.Add("TILE_0", new DoomTexture("TILE_0", 64, 64, new BGRA[64 * 64]));
 
-            SpriteDefinition sprite = BuildSpriteConverter
+            SpriteState sprite = BuildSpriteConverter
                 .ExtractSprites(MemoryMarshal.Cast<byte, SpriteType>(bytes.AsSpan()), new SectorType[1], [], assets)[0]
                 .Build();
 
-            return sprite.Texture.YScale!.Value;
+            return sprite.Sprite.Texture.YScale!.Value;
         }
     }
 }

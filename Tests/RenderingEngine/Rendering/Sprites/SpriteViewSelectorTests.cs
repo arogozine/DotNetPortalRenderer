@@ -1,4 +1,5 @@
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Sprites;
 
@@ -7,7 +8,7 @@ namespace Tests.RenderingEngine.Rendering.Sprites;
 // AI Assisted
 public class SpriteViewSelectorTests
 {
-    private readonly SpriteViewSelector _selector = new(new SpriteFrameBuffer());
+    private readonly SpriteViewSelector _selector = new();
 
     private sealed class TestTexture : GameTexture
     {
@@ -16,12 +17,11 @@ public class SpriteViewSelectorTests
         }
     }
 
-    private static SpriteDefinition Definition(int width, float? xScale, params int[][] frameWidths) => new()
+    private static MapSprite Definition(int width, float? xScale, params int[][] frameWidths) => new()
     {
         Id = 1,
-        Location = default,
+        Origin = default,
         Angle = 0f,
-        Height = 0f,
         Texture = new GameTextureInfo
         {
             Texture = new TestTexture(width),
@@ -50,7 +50,7 @@ public class SpriteViewSelectorTests
     [Fact]
     public void WidestView_AnimatedSprite_IsTheWidestTileOfAllFramesAndAngles()
     {
-        SpriteDefinition sprite = Definition(16, null, [16, 24], [40, 8]);
+        MapSprite sprite = Definition(16, null, [16, 24], [40, 8]);
 
         Assert.Equal(40f, _selector.WidestView(sprite));
         // the second call is answered from the cache

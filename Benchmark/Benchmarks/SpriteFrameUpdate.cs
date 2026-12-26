@@ -1,7 +1,7 @@
 using RenderingEngine.Snapshot;
 using BenchmarkDotNet.Attributes;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Rendering;
 using RenderingEngine.Rendering.Memory;
@@ -21,8 +21,6 @@ public class SpriteFrameUpdate
 
     private SpriteCollector _collector = null!;
     private readonly LayerWalls _layers = new();
-    private RenderableSprite[] _sprites = null!;
-    private RenderableSector[] _sectors = null!;
     private FrameContext _frame;
     private MirrorView _view = null!;
     private HashSet<int> _viewSectorIds = null!;
@@ -40,26 +38,15 @@ public class SpriteFrameUpdate
         _layers.AddLayer([LayerWall.FromLine(320, 639, new Vector2(-1000, 150), new Vector2(1000, 150), solid: true, viewId: 0)], []);
 
         var texture = new DoomTexture("SPRITE", 32, 32, new BGRA[32 * 32]);
-        _sprites = RenderableMap.CreateSprites(CreateDefinitions(random, texture, Animated));
+        SpriteState[] sprites = CreateSprites(random, texture, Animated);
 
-        _sectors = [new RenderableSector
-        {
-            Definition = new SectorDefinition
-            {
-                Id = 0,
-                Settings = MapSectorSettings.None,
-                Floor = 0,
-                Ceiling = 128,
-                FloorTexture = null!,
-                CeilingTexture = null!,
-                FloorShade = 0,
-                CeilingShade = 0,
-            },
-            Walls = [],
-        }];
+        var state = new SectorState(
+            Floor: 0f, Ceiling: 128f, FloorTexture: null!, CeilingTexture: null!, FloorShade: 0, CeilingShade: 0, WallShade: 0,
+            FloorSlope: null, CeilingSlope: null, FloorRotation: null, CeilingRotation: null, Settings: MapSectorSettings.None);
+        var sectors = new SectorTable([new MapSector(0, stateId: 0, [])], [state], [null]);
 
         Eye eye = new() { Sin = 0f, Cos = 1f, X = 0f, Y = 0f, Z = 0f };
-        _frame = new FrameContext(in eye, 1, 0f, _sectors, _sprites, _sprites.Length);
+        _frame = new FrameContext(in eye, 1, 0f, in sectors, sprites, sprites.Length);
         _view = new MirrorView(1, null, MirrorView.CreateReflection(new Vector2(-200, 0), new Vector2(-200, 5), Matrix3x2.Identity));
         _viewSectorIds = [0];
     }
@@ -79,9 +66,9 @@ public class SpriteFrameUpdate
         return _collector.AddView(in _frame, _viewSectorIds, _view).Length;
     }
 
-    private static SpriteDefinition[] CreateDefinitions(Random random, DoomTexture texture, bool animated)
+    private static SpriteState[] CreateSprites(Random random, DoomTexture texture, bool animated)
     {
-        var definitions = new SpriteDefinition[SpriteCount];
+        var sprites = new SpriteState[SpriteCount];
 
         // eight views of one animation frame, all with the same tile
         GameSpriteAnimation? animation = animated
@@ -107,14 +94,16 @@ public class SpriteFrameUpdate
                 RenderingOptions = TextureRenderingOptions.None
             };
 
-            definitions[i] = (i % 3) switch
+            MapSprite sprite = (i % 3) switch
             {
-                0 => new SpriteDefinition { Id = i, SectorId = 0, Location = location, Angle = 0f, Height = 0f, Texture = info, Facing = 0f, AnimationAngle = animation },
-                1 => new WallSprite { Id = i, SectorId = 0, Location = location, Angle = 0f, Height = 0f, Texture = info, Facing = 0f, PointA = location - new Vector2(16, 0), PointB = location + new Vector2(16, 0), TwoSided = true },
-                _ => new FloorSprite { Id = i, SectorId = 0, Location = location, Angle = 0f, Height = 0f, Texture = info, Facing = 0f, PointA = location + new Vector2(-16, -16), PointB = location + new Vector2(16, -16), PointC = location + new Vector2(16, 16), PointD = location + new Vector2(-16, 16), OneSided = false, VisibleFromBelow = true },
+                0 => new MapSprite { Id = i, Origin = location, Angle = 0f, Texture = info, Facing = 0f, AnimationAngle = animation },
+                1 => new MapWallSprite { Id = i, Origin = location, Angle = 0f, Texture = info, Facing = 0f, PointA = location - new Vector2(16, 0), PointB = location + new Vector2(16, 0), TwoSided = true },
+                _ => new MapFloorSprite { Id = i, Origin = location, Angle = 0f, Texture = info, Facing = 0f, PointA = location + new Vector2(-16, -16), PointB = location + new Vector2(16, -16), PointC = location + new Vector2(16, 16), PointD = location + new Vector2(-16, 16), OneSided = false, VisibleFromBelow = true },
             };
+
+            sprites[i] = new SpriteState(sprite, location, SectorId: 0, Height: 0f, Visible: true);
         }
 
-        return definitions;
+        return sprites;
     }
 }

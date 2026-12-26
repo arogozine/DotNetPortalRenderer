@@ -1,6 +1,6 @@
 ﻿using BuildAssetLoader.Map;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Geometry;
 using Loading.Build;
@@ -21,7 +21,7 @@ public class SlopeCalculationTests
     [Fact]
     public void CalculateZAtPoint_MatchesUpperOrLowerSectorHeightsAtSharedWallsAndInterpolatesAcrossSlopedWall()
     {
-        (RenderableSector slopedSector, RenderableSector upperSector) = Setup();
+        ((MapSector slopedSector, SectorState slopedState), (MapSector upperSector, SectorState upperState)) = Setup();
 
         var wallZero = slopedSector.Walls[0];
         _walls.For(wallZero).C1 = _walls.For(wallZero).R1 = wallZero.PointA;
@@ -33,17 +33,17 @@ public class SlopeCalculationTests
         _walls.For(wallZero2).C2 = _walls.For(wallZero2).R2 = wallZero2.PointB;
         _walls.For(wallZero2).AvgDepth = (_walls.For(wallZero2).C1.Y + _walls.For(wallZero2).C2.Y) * 0.5f;
 
-        var lowerCeilHeight = slopedSector.Ceiling;
-        var lowerFloorHeight = slopedSector.Floor;
+        var lowerCeilHeight = slopedState.Ceiling;
+        var lowerFloorHeight = slopedState.Floor;
 
-        var upperCeilHeight = upperSector.Ceiling;
-        var upperFloorHeight = upperSector.Floor;
+        var upperCeilHeight = upperState.Ceiling;
+        var upperFloorHeight = upperState.Floor;
 
-        Assert.True(slopedSector.Floor < upperSector.Floor);
+        Assert.True(slopedState.Floor < upperState.Floor);
 
         // at highest wall, slope calculation for slope sector matches the value for upper sector
         {
-            RenderableWall touchingWall = slopedSector.Walls.Single(x => x.Neighbor == upperSector.Id);
+            MapWall touchingWall = slopedSector.Walls.Single(x => x.Neighbor == upperSector.Id);
             Vector2 pointA = touchingWall.PointA;
             Vector2 pointB = touchingWall.PointB;
 
@@ -55,8 +55,8 @@ public class SlopeCalculationTests
             _walls.For(touchingWall).XLeft = 10;
             _walls.For(touchingWall).XRight = 110;
 
-            (float FloorZA, float CeilingZA) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, pointA, _walls);
-            (float FloorZB, float CeilingZB) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, pointB, _walls);
+            (float FloorZA, float CeilingZA) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, in slopedState, pointA, _walls);
+            (float FloorZB, float CeilingZB) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, in slopedState, pointB, _walls);
 
             Assert.Equal(CeilingZB, CeilingZA);
             Assert.Equal(upperCeilHeight, CeilingZA);
@@ -64,14 +64,14 @@ public class SlopeCalculationTests
             Assert.Equal(upperFloorHeight, float.Ceiling(FloorZB));
 
 
-            SlopeMath.FloorCeilSlope test = CalculateFloorCeilingSlope(slopedSector, touchingWall, 0, false);
+            SlopeMath.FloorCeilSlope test = CalculateFloorCeilingSlope(slopedSector, in slopedState, touchingWall, 0, false);
             Assert.Equal(0, test.CeilZIncrement);
             Assert.Equal(0, test.FloorZIncrement);
             Assert.Equal(upperFloorHeight, float.Ceiling(test.FloorZ));
             Assert.Equal(lowerCeilHeight, float.Ceiling(test.CeilZ));
 
 
-            (float floorZ_a, float ceilingZ_a, float floorZ_b, float ceilingZ_b) = ViewSlopeMath.CalculateSlopedFloorCeiling(slopedSector, touchingWall, _walls);
+            (float floorZ_a, float ceilingZ_a, float floorZ_b, float ceilingZ_b) = ViewSlopeMath.CalculateSlopedFloorCeiling(slopedSector, in slopedState, touchingWall, _walls);
             Assert.Equal(floorZ_a, floorZ_b);
             Assert.Equal(ceilingZ_a, ceilingZ_b);
 
@@ -83,7 +83,7 @@ public class SlopeCalculationTests
 
         // at lowest wall, slope calculation for slope sector matches starting slope 
         {
-            RenderableWall touchingWall = slopedSector.Walls.Single(x => x.Neighbor == 11);
+            MapWall touchingWall = slopedSector.Walls.Single(x => x.Neighbor == 11);
             Vector2 pointA = touchingWall.PointA;
             Vector2 pointB = touchingWall.PointB;
 
@@ -95,21 +95,21 @@ public class SlopeCalculationTests
             _walls.For(touchingWall).XLeft = 10;
             _walls.For(touchingWall).XRight = 110;
 
-            (float FloorZA, float CeilingZA) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, pointA, _walls);
-            (float FloorZB, float CeilingZB) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, pointB, _walls);
+            (float FloorZA, float CeilingZA) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, in slopedState, pointA, _walls);
+            (float FloorZB, float CeilingZB) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, in slopedState, pointB, _walls);
 
             Assert.Equal(CeilingZB, CeilingZA);
             Assert.Equal(lowerCeilHeight, CeilingZA);
             Assert.Equal(float.Ceiling(FloorZA), float.Ceiling(FloorZB));
             Assert.Equal(lowerFloorHeight, float.Ceiling(FloorZB));
 
-            SlopeMath.FloorCeilSlope test = CalculateFloorCeilingSlope(slopedSector, touchingWall, 0, false);
+            SlopeMath.FloorCeilSlope test = CalculateFloorCeilingSlope(slopedSector, in slopedState, touchingWall, 0, false);
             Assert.Equal(0, test.CeilZIncrement);
             Assert.Equal(0, test.FloorZIncrement);
             Assert.Equal(lowerFloorHeight, float.Ceiling(test.FloorZ));
             Assert.Equal(lowerCeilHeight, float.Ceiling(test.CeilZ));
 
-            (float floorZ_a, float ceilingZ_a, float floorZ_b, float ceilingZ_b) = ViewSlopeMath.CalculateSlopedFloorCeiling(slopedSector, touchingWall, _walls);
+            (float floorZ_a, float ceilingZ_a, float floorZ_b, float ceilingZ_b) = ViewSlopeMath.CalculateSlopedFloorCeiling(slopedSector, in slopedState, touchingWall, _walls);
             Assert.Equal(lowerFloorHeight, float.Ceiling(floorZ_a));
             Assert.Equal(lowerFloorHeight, float.Ceiling(floorZ_b));
             Assert.Equal(lowerCeilHeight, float.Ceiling(ceilingZ_a));
@@ -117,7 +117,7 @@ public class SlopeCalculationTests
         }
 
         {
-            RenderableWall slopedWall = slopedSector.Walls.Single(x => x.Id == 52);
+            MapWall slopedWall = slopedSector.Walls.Single(x => x.Id == 52);
 
             Vector2 pointA = slopedWall.PointA;
             Vector2 pointB = slopedWall.PointB;
@@ -128,8 +128,8 @@ public class SlopeCalculationTests
             _walls.For(slopedWall).XLeft = 10;
             _walls.For(slopedWall).XRight = 110;
 
-            (float FloorZA, float CeilingZA) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, pointA, _walls);
-            (float FloorZB, float CeilingZB) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, pointB, _walls);
+            (float FloorZA, float CeilingZA) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, in slopedState, pointA, _walls);
+            (float FloorZB, float CeilingZB) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, in slopedState, pointB, _walls);
 
             Assert.Equal(CeilingZB, CeilingZA);
             Assert.Equal(lowerCeilHeight, CeilingZA);
@@ -137,7 +137,7 @@ public class SlopeCalculationTests
             Assert.Equal(upperFloorHeight, float.Ceiling(FloorZB));
             Assert.Equal(lowerFloorHeight, float.Ceiling(FloorZA));
 
-            var test = CalculateFloorCeilingSlope(slopedSector, slopedWall, 0, false);
+            var test = CalculateFloorCeilingSlope(slopedSector, in slopedState, slopedWall, 0, false);
             Assert.Equal(0, test.CeilZIncrement);
             Assert.NotEqual(0, test.FloorZIncrement);
             Assert.Equal(lowerFloorHeight, float.Ceiling(test.FloorZ));
@@ -146,7 +146,7 @@ public class SlopeCalculationTests
             float floorZUpper = test.FloorZ + test.FloorZIncrement * (_walls.For(slopedWall).XRight - _walls.For(slopedWall).XLeft);
             Assert.Equal(upperFloorHeight, float.Ceiling(floorZUpper));
 
-            (float floorZ_a, float ceilingZ_a, float floorZ_b, float ceilingZ_b) = ViewSlopeMath.CalculateSlopedFloorCeiling(slopedSector, slopedWall, _walls);
+            (float floorZ_a, float ceilingZ_a, float floorZ_b, float ceilingZ_b) = ViewSlopeMath.CalculateSlopedFloorCeiling(slopedSector, in slopedState, slopedWall, _walls);
             Assert.NotEqual(floorZ_a, floorZ_b);
             Assert.Equal(lowerCeilHeight, float.Ceiling(ceilingZ_a));
             Assert.Equal(lowerCeilHeight, float.Ceiling(ceilingZ_b));
@@ -156,10 +156,10 @@ public class SlopeCalculationTests
     [Fact]
     public void CalculateZAtPoint_AgreesForPointsSharingTheSameWallEndpoint()
     {
-        RenderableSector slopedSector = SetupSloped();
+        (MapSector slopedSector, SectorState slopedState) = SetupSloped();
 
-        float ceilZ = slopedSector.Ceiling;
-        float floorZ = slopedSector.Floor;
+        float ceilZ = slopedState.Ceiling;
+        float floorZ = slopedState.Floor;
 
         // 6208
         Vector2 pt1 = slopedSector.Walls[0].PointA;
@@ -168,16 +168,16 @@ public class SlopeCalculationTests
         Vector2 pt3 = slopedSector.Walls[2].PointA;
         Vector2 pt4 = slopedSector.Walls[3].PointA;
 
-        (float floorz1, float ceilingz1) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, pt1, _walls);
-        (float floorz2, float ceilingz2) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, pt2, _walls);
+        (float floorz1, float ceilingz1) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, in slopedState, pt1, _walls);
+        (float floorz2, float ceilingz2) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, in slopedState, pt2, _walls);
 
         Assert.Equal(floorz1, floorz2);
         Assert.Equal(ceilingz1, ceilingz2);
         Assert.Equal(floorz1, ceilZ);
         Assert.Equal(ceilingz1, floorZ);
 
-        (float floorz3, float ceilingz3) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, pt3, _walls);
-        (float floorz4, float ceilingz4) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, pt4, _walls);
+        (float floorz3, float ceilingz3) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, in slopedState, pt3, _walls);
+        (float floorz4, float ceilingz4) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, in slopedState, pt4, _walls);
 
         Assert.Equal(floorz3, floorz4);
         Assert.Equal(ceilingz3, ceilingz4);
@@ -186,17 +186,17 @@ public class SlopeCalculationTests
     [Fact]
     public void CalculateZAtPoint_ZeroLengthReferenceWall_ReturnsUnslopedHeights()
     {
-        RenderableSector slopedSector = SetupSloped();
-        RenderableWall firstWall = slopedSector.Walls[0];
+        (MapSector slopedSector, SectorState slopedState) = SetupSloped();
+        MapWall firstWall = slopedSector.Walls[0];
         _walls.For(firstWall).R1 = _walls.For(firstWall).R2 = firstWall.PointA;
 
-        (float floorZ, float ceilingZ) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, firstWall.PointA + Vector2.One, _walls);
+        (float floorZ, float ceilingZ) = ViewSlopeMath.CalculateZAtRotatedPoint(slopedSector, in slopedState, firstWall.PointA + Vector2.One, _walls);
 
-        Assert.Equal(slopedSector.Floor, floorZ);
-        Assert.Equal(slopedSector.Ceiling, ceilingZ);
+        Assert.Equal(slopedState.Floor, floorZ);
+        Assert.Equal(slopedState.Ceiling, ceilingZ);
     }
 
-    internal static RenderableSector SetupSloped()
+    internal static (MapSector Sector, SectorState State) SetupSloped()
     {
         SectorType sector308 = new SectorType(
             ceilingHeiNum: 2560,
@@ -311,10 +311,10 @@ public class SlopeCalculationTests
         slopedSector.Walls.Add(ParseWallType(2027, 2027, in wall2027, in wall2028, in wall2028));
         slopedSector.Walls.Add(ParseWallType(2028, 2028, in wall2028, in wall2025, in wall2025));
 
-        return TestSectors.Parse(slopedSector.Build());
+        return TestSectors.Build(slopedSector);
     }
 
-    internal static (RenderableSector slopedSector, RenderableSector upperSector) Setup()
+    internal static ((MapSector Sector, SectorState State) Sloped, (MapSector Sector, SectorState State) Upper) Setup()
     {
         SectorType sector10 = new SectorType(
             ceilingHeiNum: 0,
@@ -497,7 +497,7 @@ public class SlopeCalculationTests
         slopedSector.Walls.Add(ParseWallType(55, 55, in wall55, in wall56, in wall56));
         slopedSector.Walls.Add(ParseWallType(56, 51, in wall56, in wall51, in wall51));
 
-        return (TestSectors.Parse(slopedSector.Build()), TestSectors.Parse(upperSector.Build()));
+        return (TestSectors.Build(slopedSector), TestSectors.Build(upperSector));
     }
 
     internal static LineBuilder ParseWallType(int index, int j, in WallType wall, in WallType nextWall, in WallType point2Wall)
@@ -505,8 +505,8 @@ public class SlopeCalculationTests
         return new LineBuilder
         {
             Id = index,
-            PointA = new LineVector(j, BuildMapConverter.GetPoint(in wall)),
-            PointB = new LineVector(wall.Point2, BuildMapConverter.GetPoint(in point2Wall)),
+            PointA = BuildMapConverter.GetPoint(in wall),
+            PointB = BuildMapConverter.GetPoint(in point2Wall),
             SectorTo = wall.NextSector,
             UpperTexture = BuildMapConverter.GetTextureInfo(in wall, in wall, false, new AssetStore()),
             MiddleTexture = BuildMapConverter.GetTextureInfo(in wall, in wall, true, new AssetStore()),
@@ -516,10 +516,10 @@ public class SlopeCalculationTests
         };
     }
 
-    internal FloorCeilSlope CalculateFloorCeilingSlope(RenderableSector sector, RenderableWall parentWall, int wallFromXOffset, bool flipped)
+    internal FloorCeilSlope CalculateFloorCeilingSlope(MapSector sector, in SectorState state, MapWall parentWall, int wallFromXOffset, bool flipped)
     {
-        (float floorZ_a, float ceilingZ_a) = CalculateZAtRotatedPoint(sector, flipped ? _walls.For(parentWall).C2 : _walls.For(parentWall).C1, _walls);
-        (float floorZ_b, float ceilingZ_b) = CalculateZAtRotatedPoint(sector, flipped ? _walls.For(parentWall).C1 : _walls.For(parentWall).C2, _walls);
+        (float floorZ_a, float ceilingZ_a) = CalculateZAtRotatedPoint(sector, in state, flipped ? _walls.For(parentWall).C2 : _walls.For(parentWall).C1, _walls);
+        (float floorZ_b, float ceilingZ_b) = CalculateZAtRotatedPoint(sector, in state, flipped ? _walls.For(parentWall).C1 : _walls.For(parentWall).C2, _walls);
 
         float wallLengthX = _walls.For(parentWall).XRight - _walls.For(parentWall).XLeft;
 

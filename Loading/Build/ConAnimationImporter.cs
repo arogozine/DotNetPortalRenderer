@@ -1,5 +1,5 @@
 ﻿using BuildAssetLoader.Con;
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
 using Loading.Common;
 
 namespace Loading.Build;

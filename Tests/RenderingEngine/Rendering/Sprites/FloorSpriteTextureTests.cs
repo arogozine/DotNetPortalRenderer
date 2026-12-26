@@ -1,7 +1,7 @@
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine;
 using Loading.Common;
@@ -27,7 +27,7 @@ public unsafe class FloorSpriteTextureTests
     private static BGRA Marker(int column, int row) =>
         Quadrants[(column < TileWidth / 2 ? 0 : 1) + (row < TileHeight / 2 ? 0 : 2)];
 
-    private static RenderableSprite Sprite(float angle, bool flipX)
+    private static SpriteState Sprite(float angle, bool flipX)
     {
         var texels = new BGRA[TileWidth * TileHeight];
 
@@ -42,7 +42,7 @@ public unsafe class FloorSpriteTextureTests
         texture.YScale = TexelSize;
         texture.RenderingOptions = flipX ? TextureRenderingOptions.FlipX : TextureRenderingOptions.None;
 
-        SpriteDefinition definition = new FloorSpriteBuilder
+        return new FloorSpriteBuilder
         {
             Id = 1,
             SectorId = 0,
@@ -51,8 +51,6 @@ public unsafe class FloorSpriteTextureTests
             Height = 0f,
             Texture = texture
         }.Build();
-
-        return TestSprites.Parse(definition, 0);
     }
 
     [Theory]

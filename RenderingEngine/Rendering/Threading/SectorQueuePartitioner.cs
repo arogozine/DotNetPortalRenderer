@@ -1,4 +1,4 @@
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 
 namespace RenderingEngine.Rendering.Threading;
 
@@ -8,8 +8,8 @@ namespace RenderingEngine.Rendering.Threading;
 /// </summary>
 internal sealed class SectorQueuePartitioner
 {
-    private readonly HashSet<RenderableSector> _seen = [];
-    private readonly HashSet<RenderableSector> _repeated = [];
+    private readonly HashSet<MapSector> _seen = [];
+    private readonly HashSet<MapSector> _repeated = [];
 
     /// <summary>
     /// A sector object queued more than once in a depth (reached through several portals) shares its wall state between
@@ -19,14 +19,14 @@ internal sealed class SectorQueuePartitioner
     public void Partition(
         ReadOnlySpan<NeighborsToRender> queue, List<NeighborsToRender> threadAQueue, List<NeighborsToRender> threadBQueue)
     {
-        HashSet<RenderableSector> seen = _seen;
-        HashSet<RenderableSector> repeated = _repeated;
+        HashSet<MapSector> seen = _seen;
+        HashSet<MapSector> repeated = _repeated;
         seen.Clear();
         repeated.Clear();
 
         for (int i = 0; i < queue.Length; i++)
         {
-            RenderableSector sector = queue[i].Sector;
+            MapSector sector = queue[i].Sector;
 
             if (!seen.Add(sector))
             {
@@ -52,7 +52,7 @@ internal sealed class SectorQueuePartitioner
 
     private static int CountRepeatedEntries(
         scoped ReadOnlySpan<NeighborsToRender> queue,
-        HashSet<RenderableSector> repeated)
+        HashSet<MapSector> repeated)
     {
         int count = 0;
 

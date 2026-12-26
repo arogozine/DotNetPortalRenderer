@@ -2,7 +2,8 @@
 using DoomAssetLoader.Decorate;
 using DoomAssetLoader.Map;
 using DoomAssetLoader.Udmf;
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.ComponentModel;
 using System.Numerics;
 using System.Reflection;
@@ -307,18 +308,18 @@ internal static class DoomSpriteConverter
     /// <summary>
     /// Doom does not say which sector a thing is in, but the engine needs to know. Sprites outside every sector get -1.
     /// </summary>
-    internal static SpriteDefinition[] BuildSprites(List<SpriteBuilder> sprites, ReadOnlySpan<SectorDefinition> sectors)
+    internal static SpriteState[] BuildSprites(List<SpriteBuilder> sprites, ReadOnlySpan<MapSector> sectors)
     {
-        var definitions = new SpriteDefinition[sprites.Count];
+        var states = new SpriteState[sprites.Count];
 
-        for (int i = 0; i < definitions.Length; i++)
+        for (int i = 0; i < states.Length; i++)
         {
             SpriteBuilder sprite = sprites[i];
             sprite.SectorId = SectorLocator.FindInnermost(sectors, sprite.Location) ?? -1;
-            definitions[i] = sprite.Build();
+            states[i] = sprite.Build();
         }
 
-        return definitions;
+        return states;
     }
 
     private static float DetermineAngleInRadians(int angle)

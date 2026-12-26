@@ -1,6 +1,6 @@
 using SoftwareRendererModels.Geometry;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Geometry;
 using RenderingEngine.Rendering.Memory;
@@ -28,9 +28,9 @@ internal unsafe sealed class WallColumnMath
         _frames = resources.WallFrames;
     }
 
-    internal void CalculateUpperTextureYIncrement(RenderablePortalWall portalWall, GameTextureInfo textureInfo, int* topPtr)
+    internal void CalculateUpperTextureYIncrement(RenderablePortalWall portalWall, GameTextureInfo textureInfo, in SectorState sector, int* topPtr)
     {
-        RenderableWall wall = portalWall.Wall;
+        MapWall wall = portalWall.Wall;
         ref WallFrame wallFrame = ref _frames.For(wall);
 
         float textureStart = textureInfo.YOffset << 16;
@@ -40,7 +40,7 @@ internal unsafe sealed class WallColumnMath
         int* ceil = _window.CeilingStartPtr;
         int* wallStartSloped = topPtr;
 
-        (int textureHeight, float scaledTextureHeight) = CalculateScale(wall.Sector, textureInfo);
+        (int textureHeight, float scaledTextureHeight) = CalculateScale(in sector, textureInfo);
         int textureHeightShifted = textureHeight << 16;
 
         int offset = portalWall.Offset;
@@ -154,15 +154,15 @@ internal unsafe sealed class WallColumnMath
         }
     }
 
-    internal void CalculateLowerTextureYIncrement(RenderablePortalWall portalWall, GameTextureInfo textureInfo, ReadOnlySpan<RenderableSector> sectors)
+    internal void CalculateLowerTextureYIncrement(RenderablePortalWall portalWall, GameTextureInfo textureInfo, in SectorTable sectors)
     {
         if (textureInfo.RenderingOptions.HasFlag(TextureRenderingOptions.FromLower))
         {
-            CalculateLowerTextureYIncrementForSwappedWalls(portalWall, textureInfo, sectors);
+            CalculateLowerTextureYIncrementForSwappedWalls(portalWall, textureInfo, in sectors);
             return;
         }
 
-        RenderableWall wall = portalWall.Wall;
+        MapWall wall = portalWall.Wall;
         ref WallFrame wallFrame = ref _frames.For(wall);
 
         int textureStart = textureInfo.YOffset << 16;
@@ -173,7 +173,7 @@ internal unsafe sealed class WallColumnMath
         int* ceil = _window.CeilingStartPtr;
         int* textureYIncrement = _texels.TexelYStepPtr;
 
-        (int textureHeight, float scaledTextureHeight) = CalculateScale(wall.Sector, textureInfo);
+        (int textureHeight, float scaledTextureHeight) = CalculateScale(in sectors.StateOf(wall.Sector), textureInfo);
         int textureHeightShifted = textureHeight << 16;
 
         int offset = portalWall.Offset;
@@ -192,9 +192,9 @@ internal unsafe sealed class WallColumnMath
             wallStartY, ceilDistIncr, wallEndY, floorDistIncr);
     }
 
-    private void CalculateLowerTextureYIncrementForSwappedWalls(RenderablePortalWall portalWall, GameTextureInfo textureInfo, ReadOnlySpan<RenderableSector> sectors)
+    private void CalculateLowerTextureYIncrementForSwappedWalls(RenderablePortalWall portalWall, GameTextureInfo textureInfo, in SectorTable sectors)
     {
-        RenderableWall wall = portalWall.Wall;
+        MapWall wall = portalWall.Wall;
         ref WallFrame wallFrame = ref _frames.For(wall);
 
         int textureStart = textureInfo.YOffset << 16;
@@ -205,17 +205,17 @@ internal unsafe sealed class WallColumnMath
         int* ceil = _window.CeilingStartPtr;
         int* textureYIncrement = _texels.TexelYStepPtr;
 
-        RenderableSector neighborSector = sectors[wall.Neighbor!.Value];
-        (float floorZ_a, float _) = SlopeMath.CalculateZAtPoint(neighborSector, portalWall.Wall.PointA);
-        (float floorZ_b, float _) = SlopeMath.CalculateZAtPoint(neighborSector, portalWall.Wall.PointB);
+        MapSector neighborSector = sectors[wall.Neighbor!.Value];
+        ref readonly SectorState neighborState = ref sectors.StateOf(neighborSector);
+        (float floorZ_a, float _) = SlopeMath.CalculateZAtPoint(neighborSector, in neighborState, wall.PointA);
+        (float floorZ_b, float _) = SlopeMath.CalculateZAtPoint(neighborSector, in neighborState, wall.PointB);
 
-
-        int neighborFloor = (int)MathF.Max(floorZ_a, floorZ_b);
+        float neighborFloor = MathF.Truncate(MathF.Max(floorZ_a, floorZ_b));
 
         Debug.Assert(wall.Neighbor.HasValue);
-        RenderableSector sector = wall.Sector;
-        int lowerSectorHeight = neighborFloor - sector.Floor;
-        int sectorHeight = sector.Ceiling - sector.Floor;
+        ref readonly SectorState sector = ref sectors.StateOf(wall.Sector);
+        float lowerSectorHeight = neighborFloor - sector.Floor;
+        float sectorHeight = sector.Ceiling - sector.Floor;
         int wallFromXOffset = portalWall.Offset;
         int wallFromX = portalWall.XLeft;
         int wallToX = portalWall.XRight;
@@ -223,7 +223,7 @@ internal unsafe sealed class WallColumnMath
         (int textureHeight, float scaledTextureHeight) = CalculateScale();
         int textureHeightShifted = textureHeight << 16;
 
-        float scale = lowerSectorHeight / (float)sectorHeight;
+        float scale = lowerSectorHeight / sectorHeight;
         RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in wallFrame, wallFromXOffset, scale);
         float wallStartY = yPlaneInfo.WallStartY;
         float ceilDistIncr = yPlaneInfo.CeilDistIncr;
@@ -250,7 +250,7 @@ internal unsafe sealed class WallColumnMath
             }
             else
             {
-                scaledTextureHeight = lowerSectorHeight << 16;
+                scaledTextureHeight = lowerSectorHeight * 65536f;
             }
 
             return (textureHeight, scaledTextureHeight);
@@ -377,7 +377,7 @@ internal unsafe sealed class WallColumnMath
     {
         float* distance = _distancePtr;
 
-        RenderableWall wall = renderableWall.Wall;
+        MapWall wall = renderableWall.Wall;
         ref WallFrame wallFrame = ref _frames.For(wall);
 
         int wallFromX = renderableWall.XLeft;
@@ -451,7 +451,7 @@ internal unsafe sealed class WallColumnMath
 
         int width = _pixelWidth;
 
-        RenderableWall wall = renderableWall.Wall;
+        MapWall wall = renderableWall.Wall;
         ref WallFrame wallFrame = ref _frames.For(wall);
 
         int wallFromX = renderableWall.XLeft;
@@ -635,7 +635,7 @@ internal unsafe sealed class WallColumnMath
 
         int width = _pixelWidth;
 
-        RenderableWall wall = renderableWall.Wall;
+        MapWall wall = renderableWall.Wall;
         ref WallFrame wallFrame = ref _frames.For(wall);
 
         int wallFromX = renderableWall.XLeft;
@@ -1186,17 +1186,17 @@ internal unsafe sealed class WallColumnMath
 
     #region Pre Calculate
 
-    internal void PrecalculateBasicWallDistance(RenderablePortalWall renderableWall)
+    internal void PrecalculateBasicWallDistance(RenderablePortalWall renderableWall, in SectorState sector)
     {
         Debug.Assert(renderableWall.Wall.MiddleTexture != null);
 
-        CalculateUpperTextureYIncrement(renderableWall, renderableWall.Wall.MiddleTexture, _rows.TopPtr);
+        CalculateUpperTextureYIncrement(renderableWall, renderableWall.Wall.MiddleTexture, in sector, _rows.TopPtr);
         CalculateWallClamp(renderableWall);
         CalculateTextureDistanceAndXPosition(renderableWall, renderableWall.Wall.MiddleTexture!);
     }
 
     internal static (int Height, float ScaledTextureHeight) CalculateScale(
-        RenderableSector sector,
+        in SectorState sector,
         GameTextureInfo wallTexture)
     {
         int textureHeight = wallTexture.Height;
@@ -1210,7 +1210,7 @@ internal unsafe sealed class WallColumnMath
         }
         else
         {
-            scaledTextureHeight = (sector.Ceiling - sector.Floor) << 16;
+            scaledTextureHeight = (sector.Ceiling - sector.Floor) * 65536f;
         }
 
         return (textureHeight, scaledTextureHeight);
@@ -1221,13 +1221,13 @@ internal unsafe sealed class WallColumnMath
     #region Calculation Helpers
 
     /// <summary>which steps of a portal wall to draw, and whether there is an opening between them</summary>
-    internal (bool RenderLower, bool RenderUpper, bool HasOpening) CalculateCanRenderPortalWall(ReadOnlySpan<RenderableSector> sectors, RenderableWall wall)
+    internal (bool RenderLower, bool RenderUpper, bool HasOpening) CalculateCanRenderPortalWall(in SectorTable sectors, MapWall wall)
     {
         ref WallFrame wallFrame = ref _frames.For(wall);
         Debug.Assert(wall.Neighbor != null);
 
-        RenderableSector sector = wall.Sector;
-        RenderableSector neighborSector = sectors[wall.Neighbor.Value];
+        ref readonly SectorState sector = ref sectors.StateOf(wall.Sector);
+        ref readonly SectorState neighborSector = ref sectors.StateBehind(wall);
         bool wallSloped = sector.Settings.Sloped || neighborSector.Settings.Sloped;
 
         bool renderLower, renderUpper, hasOpening;
@@ -1235,11 +1235,11 @@ internal unsafe sealed class WallColumnMath
 
         if (wallSloped)
         {
-            (float floorZ_a, float ceilingZ_a) = ViewSlopeMath.CalculateZAtRotatedPoint(sector, wallFrame.R1, _frames);
-            (float floorZ_b, float ceilingZ_b) = ViewSlopeMath.CalculateZAtRotatedPoint(sector, wallFrame.R2, _frames);
+            (float floorZ_a, float ceilingZ_a) = ViewSlopeMath.CalculateZAtRotatedPoint(wall.Sector, in sector, wallFrame.R1, _frames);
+            (float floorZ_b, float ceilingZ_b) = ViewSlopeMath.CalculateZAtRotatedPoint(wall.Sector, in sector, wallFrame.R2, _frames);
 
-            (float p_floorZ_a, float p_ceilingZ_a) = SlopeMath.CalculateZAtPoint(neighborSector, wallFrame.R1, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);
-            (float p_floorZ_b, float p_ceilingZ_b) = SlopeMath.CalculateZAtPoint(neighborSector, wallFrame.R2, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);
+            (float p_floorZ_a, float p_ceilingZ_a) = SlopeMath.CalculateZAtPoint(in neighborSector, wallFrame.R1, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);
+            (float p_floorZ_b, float p_ceilingZ_b) = SlopeMath.CalculateZAtPoint(in neighborSector, wallFrame.R2, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);
 
             (sectorHeight, ceilOffset, floorOffset) = PortalMath.CalculatePortalOffsets(floorZ_a, ceilingZ_a, p_floorZ_a, p_ceilingZ_a);
 
@@ -1257,7 +1257,7 @@ internal unsafe sealed class WallColumnMath
         }
         else
         {
-            (sectorHeight, ceilOffset, floorOffset) = CalculatePortalOffsets(sectors, wall);
+            (sectorHeight, ceilOffset, floorOffset) = CalculatePortalOffsets(in sectors, wall);
 
             renderLower = floorOffset != 0;
             renderUpper = ceilOffset != 0;
@@ -1268,12 +1268,12 @@ internal unsafe sealed class WallColumnMath
     }
 
     internal static (float SectorHeight, float CeilingOffset, float FloorOffset) CalculatePortalOffsets(
-        scoped ReadOnlySpan<RenderableSector> sectors, RenderableWall wall)
+        in SectorTable sectors, MapWall wall)
     {
         Debug.Assert(wall.Neighbor != null);
 
-        RenderableSector sector = wall.Sector;
-        RenderableSector neighborSector = sectors[wall.Neighbor.Value];
+        ref readonly SectorState sector = ref sectors.StateOf(wall.Sector);
+        ref readonly SectorState neighborSector = ref sectors.StateBehind(wall);
 
         return PortalMath.CalculatePortalOffsets(sector.Floor, sector.Ceiling, neighborSector.Floor, neighborSector.Ceiling);
     }

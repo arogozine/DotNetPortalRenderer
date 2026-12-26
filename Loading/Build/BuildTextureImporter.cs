@@ -1,5 +1,5 @@
 ﻿using BuildAssetLoader.Texture;
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
 
 namespace Loading.Build;
 

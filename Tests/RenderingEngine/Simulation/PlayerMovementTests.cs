@@ -1,7 +1,6 @@
 using static Tests.RenderingEngine.Rendering.TestMaps;
 using SoftwareRendererModels;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine;
 using Loading.Common;
@@ -18,7 +17,7 @@ public class PlayerMovementTests
 {
     private const float PlayerHeight = MapConstants.PlayerHeight;
 
-    private static RenderableMap CreateRooms(int eastFloor = 0, float? eastSlope = null, bool traversable = true, params RenderableSprite[] sprites)
+    private static MapData CreateRooms(int eastFloor = 0, float? eastSlope = null, bool traversable = true, params SpriteState[] sprites)
     {
         SectorBuilder west = Polygon(0, new(256, 256), new(256, 0), new(0, 0), new(0, 256));
         SectorBuilder east = Polygon(1, new(256, 0), new(256, 256), new(512, 256), new(512, 0));
@@ -31,10 +30,10 @@ public class PlayerMovementTests
         east.FloorSlope = eastSlope;
         east.Settings = eastSlope is null ? MapSectorSettings.None : MapSectorSettings.SlopeFloor;
 
-        return new RenderableMap(Map(west, east), sprites);
+        return Map(west, east).WithSprites(sprites);
     }
 
-    private static PlayerState Move(RenderableMap map, float x, float dx, float z = PlayerHeight, int sector = 0)
+    private static PlayerState Move(MapData map, float x, float dx, float z = PlayerHeight, int sector = 0)
     {
         var player = new PlayerState { Where = (x, 128f, z), Sector = sector };
 
@@ -68,7 +67,7 @@ public class PlayerMovementTests
     [Fact]
     public void MovePlayer_OnASlope_FollowsTheFloor()
     {
-        RenderableMap map = CreateRooms(eastFloor: 24, eastSlope: 0.5f);
+        MapData map = CreateRooms(eastFloor: 24, eastSlope: 0.5f);
 
         PlayerState entered = Move(map, x: 250f, dx: 26f);
         PlayerState moved = Move(map, x: 276f, dx: 40f, z: entered.Where.Z, sector: 1);
@@ -91,11 +90,22 @@ public class PlayerMovementTests
     [InlineData(40f, 40f)]                                // and nothing for one below
     public void MovePlayer_OntoAFloorSprite_StandsOnItWhenAboveIt(float z, float expected)
     {
-        RenderableFloorSprite platform = TestSprites.Floor(
+        TestSprite platform = TestSprites.Floor(
             new Vector2(300, 100), new Vector2(300, 160), new Vector2(360, 100), new Vector2(360, 160), sector: 1, height: 32f);
 
         PlayerState player = Move(CreateRooms(eastFloor: 24, sprites: platform), x: 290f, dx: 20f, z: z, sector: 1);
 
         Assert.Equal(expected, player.Where.Z);
+    }
+
+    [Fact]
+    public void MovePlayer_OntoAFloorSpriteThatIsNotVisible_StaysOnTheFloor()
+    {
+        SpriteState platform = TestSprites.Floor(
+            new Vector2(300, 100), new Vector2(300, 160), new Vector2(360, 100), new Vector2(360, 160), sector: 1, height: 32f);
+
+        PlayerState player = Move(CreateRooms(sprites: platform with { Visible = false }), x: 290f, dx: 20f, sector: 1);
+
+        Assert.Equal(PlayerHeight, player.Where.Z);
     }
 }

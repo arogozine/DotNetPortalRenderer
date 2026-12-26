@@ -1,4 +1,4 @@
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
 using System.Collections.Concurrent;
 
 namespace RenderingEngine.Rendering.Textures;

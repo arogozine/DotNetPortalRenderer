@@ -1,10 +1,11 @@
 using Tooling;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using System.Runtime.Intrinsics;
 using RenderingEngine.Geometry;
 using RenderingEngine.Rendering.Memory;
+using RenderingEngine.Rendering.Mirrors;
 using RenderingEngine.Rendering.Textures;
 
 namespace RenderingEngine.Rendering.Flats;
@@ -43,7 +44,7 @@ internal sealed unsafe class FlatPass
     [SkipLocalsInit]
     public void RenderCeilingVector(
         in FrameContext frame,
-        RenderableSector sector,
+        MapSector sector,
         int sectorFromX, int sectorToX,
         ColumnScratch scratch)
     {
@@ -54,14 +55,15 @@ internal sealed unsafe class FlatPass
         int* wallStartClampedPtr = scratch.RowsPtr;
         wallStartClampedPtr += sectorFromX;
 
-        bool rotated = sector.Settings.HasFlag(MapSectorSettings.RotateCeiling);
+        ref readonly SectorState state = ref frame.Sectors.StateOf(sector);
+        bool rotated = state.Settings.HasFlag(MapSectorSettings.RotateCeiling);
 
         int width = _pixelWidth;
 
         float pz = frame.Eye.Z;
-        float yCeil = sector.Ceiling - pz;
+        float yCeil = state.Ceiling - pz;
 
-        GameTextureInfo ceilingTexture = sector.CeilingTexture;
+        GameTextureInfo ceilingTexture = state.CeilingTexture;
 
         int textureWidth = ceilingTexture.Width;
         int textureHeightMask = ceilingTexture.Height - 1;
@@ -76,11 +78,11 @@ internal sealed unsafe class FlatPass
 
         if (rotated)
         {
-            (float rSin, float rCos) = MathF.SinCos(sector.RotationCeiling!.Value);
+            (float rSin, float rCos) = MathF.SinCos(state.CeilingRotation!.Value);
             rSinV = Vector.Create(rSin);
             rCosV = Vector.Create(rCos);
 
-            (float aX, float aY) = sector.Definition.FlatAlignPoint ?? sector.Walls[0].PointA;  // mirrored copies align to the real sector's point
+            (float aX, float aY) = sector.FlatAlignPoint ?? sector.Walls[0].PointA;  // mirrored copies align to the real sector's point
 
             alignXV = Vector.Create(aX);
             alignYV = Vector.Create(aY);
@@ -109,7 +111,7 @@ internal sealed unsafe class FlatPass
             (textureHeightMask, textureWidthMask) = (textureWidthMask, textureHeightMask);
         }
 
-        ref uint ceilingTextureRef = ref _textures.GetBinaryRef<uint>(ceilingTexture.Texture, sector.CeilingTexture.Palette, sector.CeilingShade, transform);
+        ref uint ceilingTextureRef = ref _textures.GetBinaryRef<uint>(ceilingTexture.Texture, state.CeilingTexture.Palette, state.CeilingShade, transform);
         uint* screenPtr = (uint*)_buffer;
 
         Span<ushort> repeatedCount = new(scratch.RunsPtr + sectorFromX, sectorToX - sectorFromX + 1);
@@ -137,15 +139,15 @@ internal sealed unsafe class FlatPass
         {
             RenderFloorOrCeilingColumn(in frame.EyeV, repeatedCount, screenPtr, texturePtr, sectorFromX, sectorToX, wallStartClampedPtr, ceilingStart + sectorFromX, width,
                 yCeil, yOffset, xOffset, textureWidth,
-                textureHeightMask, textureWidthMask, rotated, rSinV, rCosV, alignXV, alignYV, xyOpts, sector, sector.Settings.HasFlag(MapSectorSettings.SlopeCeiling) ? false : null,
-                SlopeTextureStretch(rotated, sector.Settings.HasFlag(MapSectorSettings.SlopeCeiling), sector.CeilingSlope));
+                textureHeightMask, textureWidthMask, rotated, rSinV, rCosV, alignXV, alignYV, xyOpts, sector, in state, frame.Sectors.MirrorOf(sector), state.Settings.HasFlag(MapSectorSettings.SlopeCeiling) ? false : null,
+                SlopeTextureStretch(rotated, state.Settings.HasFlag(MapSectorSettings.SlopeCeiling), state.CeilingSlope));
         }
     }
 
     [SkipLocalsInit]
     public void RenderFloorVector(
         in FrameContext frame,
-        RenderableSector sector,
+        MapSector sector,
         int sectorFromX, int sectorToX,
         ColumnScratch scratch)
     {
@@ -156,18 +158,19 @@ internal sealed unsafe class FlatPass
         int* wallEndClampedPtr = scratch.RowsPtr;
         wallEndClampedPtr += sectorFromX;
 
-        bool rotated = sector.Settings.HasFlag(MapSectorSettings.RotateFloor);
-        GameTextureInfo floorTexture = sector.FloorTexture;
+        ref readonly SectorState state = ref frame.Sectors.StateOf(sector);
+        bool rotated = state.Settings.HasFlag(MapSectorSettings.RotateFloor);
+        GameTextureInfo floorTexture = state.FloorTexture;
         int width = _pixelWidth;
 
-        float yfloor = sector.Floor - frame.Eye.Z;
+        float yfloor = state.Floor - frame.Eye.Z;
 
         int textureWidth = floorTexture.Width;
 
         int textureHeightMask = floorTexture.Height - 1;
         int textureWidthMask = floorTexture.Width - 1;
 
-        (float x1, float y1) = sector.Definition.FlatAlignPoint ?? sector.Walls[0].PointA;  // mirrored copies align to the real sector's point
+        (float x1, float y1) = sector.FlatAlignPoint ?? sector.Walls[0].PointA;  // mirrored copies align to the real sector's point
 
         (float xOffset, float yOffset, XyOpts xyOpts) = _rules.DetermineOffsets(floorTexture);
 
@@ -194,7 +197,7 @@ internal sealed unsafe class FlatPass
             (textureHeightMask, textureWidthMask) = (textureWidthMask, textureHeightMask);
         }
 
-        ref uint floorTextureRef = ref _textures.GetBinaryRef<uint>(floorTexture.Texture, sector.FloorTexture.Palette, sector.FloorShade, transform);
+        ref uint floorTextureRef = ref _textures.GetBinaryRef<uint>(floorTexture.Texture, state.FloorTexture.Palette, state.FloorShade, transform);
         uint* screenPtr = (uint*)_buffer;
 
         Unsafe.SkipInit(out Vector<float> rSinV);
@@ -204,7 +207,7 @@ internal sealed unsafe class FlatPass
 
         if (rotated)
         {
-            (float rSin, float rCos) = MathF.SinCos(sector.RotationFloor!.Value);  // panning is in the wall frame, independent of where the wall sits
+            (float rSin, float rCos) = MathF.SinCos(state.FloorRotation!.Value);  // panning is in the wall frame, independent of where the wall sits
 
             rSinV = Vector.Create(rSin);
             rCosV = Vector.Create(rCos);
@@ -237,8 +240,8 @@ internal sealed unsafe class FlatPass
         {
             RenderFloorOrCeilingColumn(in frame.EyeV, repeatedCount, screenPtr, texturePtr, sectorFromX, sectorToX, floorEnd + sectorFromX, wallEndClampedPtr, width,
                 yfloor, yOffset, xOffset, textureWidth,
-                textureHeightMask, textureWidthMask, rotated, rSinV, rCosV, alignWallXV, alignWallYV, xyOpts, sector, sector.Settings.HasFlag(MapSectorSettings.SlopeFloor) ? true : null,
-                SlopeTextureStretch(rotated, sector.Settings.HasFlag(MapSectorSettings.SlopeFloor), sector.FloorSlope));
+                textureHeightMask, textureWidthMask, rotated, rSinV, rCosV, alignWallXV, alignWallYV, xyOpts, sector, in state, frame.Sectors.MirrorOf(sector), state.Settings.HasFlag(MapSectorSettings.SlopeFloor) ? true : null,
+                SlopeTextureStretch(rotated, state.Settings.HasFlag(MapSectorSettings.SlopeFloor), state.FloorSlope));
         }
     }
 
@@ -264,7 +267,9 @@ internal sealed unsafe class FlatPass
         Vector<float> alignXV,
         Vector<float> alignYV,
         XyOpts xyOpts,
-        RenderableSector sector,
+        MapSector sector,
+        in SectorState state,
+        MirrorInfo? mirror,
         bool? slopeFloor,
         float rotatedStretch
     )
@@ -288,7 +293,6 @@ internal sealed unsafe class FlatPass
         Vector<float> pzV = eyeV.Z;
 
         // textures are sampled in real map coordinates, so a mirrored view maps its coordinates back
-        MirrorInfo? mirror = sector.Definition.Mirror;
         bool mirrored = mirror is not null;
         Matrix3x2 back = mirror?.InverseTransform ?? Matrix3x2.Identity;
         Vector<float> backM11V = Vector.Create(back.M11);
@@ -308,7 +312,7 @@ internal sealed unsafe class FlatPass
 
         float* incrCachePtr = _rowDistances;
 
-        CreateSlopeVectors();
+        CreateSlopeVectors(in state);
 
         for (int x = sectorFrom; x <= sectorTo;)
         {
@@ -541,12 +545,12 @@ internal sealed unsafe class FlatPass
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        void CreateSlopeVectors()
+        void CreateSlopeVectors(in SectorState state)
         {
             if (slopeFloor is { } slopeFloorBoolean)
             {
-                (var planePoint, var planeNormal) = slopeFloorBoolean ? ViewSlopeMath.CalculatePlaneNormalFloor(sector, _wallFrames)
-                    : ViewSlopeMath.CalculatePlaneNormalCeil(sector, _wallFrames);
+                (var planePoint, var planeNormal) = slopeFloorBoolean ? ViewSlopeMath.CalculatePlaneNormalFloor(sector, in state, _wallFrames)
+                    : ViewSlopeMath.CalculatePlaneNormalCeil(sector, in state, _wallFrames);
 
                 // Convert scalar plane data into vectors
                 nX = Vector.Create(planeNormal.X);
@@ -563,7 +567,7 @@ internal sealed unsafe class FlatPass
                 }
                 else
                 {
-                    dir_z = pzV - Vector.Create<float>(slopeFloorBoolean ? sector.Floor : sector.Ceiling);
+                    dir_z = pzV - Vector.Create(slopeFloorBoolean ? state.Floor : state.Ceiling);
                 }
             }
             else

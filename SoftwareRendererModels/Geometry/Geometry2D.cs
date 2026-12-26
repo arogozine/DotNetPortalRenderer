@@ -1,5 +1,4 @@
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using Tooling;
 
@@ -79,27 +78,13 @@ internal static class Geometry2D
         return a.X == b.X || point.X <= (point.Y - a.Y) * (b.X - a.X) / (b.Y - a.Y) + a.X;
     }
 
-    public static bool IsPointInPolygon(scoped ReadOnlySpan<LineDefinition> lines, Vector2 point)
-    {
-        bool inside = false;
-
-        for (int i = 0; i < lines.Length; i++)
-        {
-            LineDefinition wall = lines[i];
-
-            inside ^= CrossesRay(wall.PointA, wall.PointB, point);
-        }
-
-        return inside;
-    }
-
-    public static bool IsPointInPolygon(scoped ReadOnlySpan<RenderableWall> walls, Vector2 point)
+    public static bool IsPointInPolygon(scoped ReadOnlySpan<MapWall> walls, Vector2 point)
     {
         bool inside = false;
 
         for (int i = 0; i < walls.Length; i++)
         {
-            RenderableWall wall = walls[i];
+            MapWall wall = walls[i];
 
             inside ^= CrossesRay(wall.PointA, wall.PointB, point);
         }
@@ -149,16 +134,17 @@ internal static class Geometry2D
         }
     }
 
-    public static bool IsPointInPolygon(RenderableFloorSprite sprite, Vector2 point)
+    /// <param name="offset">how far the sprite has moved, see <see cref="SpriteState.Offset"/></param>
+    public static bool IsPointInPolygon(MapFloorSprite sprite, Vector2 offset, Vector2 point)
     {
         bool inside = false;
 
-        ReadOnlySpan<(Vector2 PointA, Vector2 PointB)> sides = [
-            (sprite.PointA, sprite.PointB),
-            (sprite.PointB, sprite.PointD),
-            (sprite.PointD, sprite.PointC),
-            (sprite.PointC, sprite.PointA),
-        ];
+        Vector2 a = sprite.PointA + offset;
+        Vector2 b = sprite.PointB + offset;
+        Vector2 c = sprite.PointC + offset;
+        Vector2 d = sprite.PointD + offset;
+
+        ReadOnlySpan<(Vector2 PointA, Vector2 PointB)> sides = [(a, b), (b, d), (d, c), (c, a)];
 
         for (int i = 0; i < sides.Length; i++)
         {

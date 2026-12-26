@@ -1,7 +1,7 @@
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using Loading.Common;
 
@@ -28,7 +28,7 @@ public unsafe class EyeOnWallRenderTests
     }
 
     // two square rooms side by side, joined at x = Size. Walls run clockwise.
-    private static RenderableSector[] CreateRooms()
+    private static MapData CreateRooms()
     {
         SectorBuilder west = Room(0,
             Line(0, new Vector2(Size, Size), new Vector2(Size, 0), sectorTo: 1),
@@ -53,9 +53,9 @@ public unsafe class EyeOnWallRenderTests
     [InlineData(Size / 2, Size / 2)] // control
     public void Render_EyeOnAWall_FillsEveryPixel(float x, float y)
     {
-        RenderableSector[] sectors = CreateRooms();
+        MapData map = CreateRooms();
 
-        using var renderer = CreateDoomRenderer(Width, Height, sectors);
+        using var renderer = CreateDoomRenderer(Width, Height, map);
 
         for (int step = 0; step < Angles; step++)
         {

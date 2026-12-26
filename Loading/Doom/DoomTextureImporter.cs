@@ -2,7 +2,7 @@
 using DoomAssetLoader.Texture;
 using DoomAssetLoader.Wad;
 using SkiaSharp;
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
 
 namespace Loading.Doom;
 

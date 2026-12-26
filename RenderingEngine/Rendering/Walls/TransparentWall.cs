@@ -1,4 +1,4 @@
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 
 namespace RenderingEngine.Rendering.Walls;
 
@@ -8,13 +8,13 @@ namespace RenderingEngine.Rendering.Walls;
 /// </summary>
 internal readonly struct TransparentWall
 {
-    public readonly RenderableWall Wall;
+    public readonly MapWall Wall;
     public readonly int Depth;
     public readonly int XLeft;
     public readonly int XRight;
     public readonly int Offset;  // columns of the wall left of XLeft
 
-    public TransparentWall(RenderableWall wall, int depth, int xLeft, int xRight, int offset)
+    public TransparentWall(MapWall wall, int depth, int xLeft, int xRight, int offset)
     {
         Wall = wall;
         Depth = depth;

@@ -1,6 +1,6 @@
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using RenderingEngine.Rendering;
 using RenderingEngine.Rendering.Walls;
 
@@ -12,9 +12,9 @@ public unsafe class LayerWallsTests
     private const int Width = 320;
     private const int Height = 200;
 
-    private static DoomRenderer Draw(RenderableSector[] sectors)
+    private static DoomRenderer Draw(MapData map)
     {
-        var renderer = CreateDoomRenderer(Width, Height, sectors);
+        var renderer = CreateDoomRenderer(Width, Height, map);
         var player = PlayerAt(64, 128);
 
         _ = renderer.DrawFrame(player);

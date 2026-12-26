@@ -1,5 +1,6 @@
 ﻿using BuildAssetLoader.Map;
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using Loading.Common;
 
@@ -90,7 +91,7 @@ internal static class BuildMapConverter
         return options;
     }
 
-    internal static MapDefinition ExtractBuildMap(MapFile mapFile, Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames, AssetStore assets)
+    internal static MapData ExtractBuildMap(MapFile mapFile, Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames, AssetStore assets)
     {
         StartingPosition startingPosition = mapFile.StartingPosition;
         Span<SectorType> grpSectors = mapFile.Sectors;
@@ -126,8 +127,8 @@ internal static class BuildMapConverter
                 var line = new LineBuilder
                 {
                     Id = ij,
-                    PointA = new LineVector(j, GetPoint(in wall)),
-                    PointB = new LineVector(wall.Point2, GetPoint(in point2Wall)),
+                    PointA = GetPoint(in wall),
+                    PointB = GetPoint(in point2Wall),
                     SectorTo = wall.NextSector == -1 ? null : wall.NextSector,
                     UpperTexture = GetTextureInfo(in wall, in wall, false, assets),
                     MiddleTexture = GetTextureInfo(in wall, in wall, true, assets),
@@ -152,9 +153,9 @@ internal static class BuildMapConverter
         BuildSkyPass.GenerateSpecialSkyboxTextures(sectors, assets);
         TexturePropertiesPass.DetermineUntiledTextures(sectors);
 
-        List<SectorDefinition> builtSectors = sectors.ConvertAll(sector => sector.Build());
+        (MapSector[] builtSectors, SectorState[] states) = SectorBuilder.BuildAll(sectors);
 
-        return new MapDefinition
+        return new MapData
         {
             Player = new PlayerStartDefinition
             {
@@ -162,8 +163,9 @@ internal static class BuildMapConverter
                 Where = (DetermineXLocation(startingPosition.PosX), DetermineYLocation(startingPosition.PosY), DetermineZLocation(startingPosition.PosZ)),
                 Sector = startingPosition.SectorNumber
             },
-            Sprites = BuildSpriteConverter.ExtractSprites(sprites, grpSectors, spriteToAngleFrames, assets).Select(sprite => sprite.Build()).ToArray(),
-            Sectors = builtSectors
+            Sectors = builtSectors,
+            InitialSectors = states,
+            InitialSprites = BuildSpriteConverter.ExtractSprites(sprites, grpSectors, spriteToAngleFrames, assets).Select(sprite => sprite.Build()).ToArray()
         };
 
     }
@@ -243,6 +245,7 @@ internal static class BuildMapConverter
             },
             FloorShade = sector.FloorShade,
             CeilingShade = sector.CeilingShade,
+            WallShade = sector.FloorShade,  // not used, as every wall has its own
             CeilingSlope = sector.CeilingHeiNum == 0f ? null : (sector.CeilingHeiNum / 4096f),
             FloorSlope = sector.FloorHeiNum == 0f ? null : (sector.FloorHeiNum / 4096f)
         };

@@ -1,6 +1,6 @@
 using System.Numerics;
 using System.Runtime.Intrinsics;
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
 using RenderingEngine.Rendering.Pixels;
 
 namespace Tests.RenderingEngine.Rendering.Pixels;

@@ -1,9 +1,8 @@
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using System.Diagnostics.CodeAnalysis;
 using RenderingEngine.Geometry;
-using RenderingEngine.Rendering.Memory;
 using Tooling;
 
 namespace RenderingEngine.Rendering.Sprites;
@@ -12,33 +11,25 @@ namespace RenderingEngine.Rendering.Sprites;
 /// <summary>the animation frame and view angle a sprite shows to an eye</summary>
 internal sealed class SpriteViewSelector
 {
-    private readonly SpriteFrameBuffer _frames;
-
     // the sprite's texture with the tile of another view, kept so that changing views does not allocate
     private readonly Dictionary<(GameTextureInfo, GameTexture), GameTextureInfo> _viewTextures = [];
-    private readonly Dictionary<SpriteDefinition, float> _widestViews = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<MapSprite, float> _widestViews = new(ReferenceEqualityComparer.Instance);
 
-    public SpriteViewSelector(SpriteFrameBuffer frames)
-    {
-        _frames = frames;
-    }
-
+    /// <param name="frame">the frame the sprite was placed in</param>
     /// <param name="eye">where the sprite is seen from, in map coordinates</param>
-    public void DetermineAngle(RenderableSprite s, Vector2 eye, float animationSeconds)
+    public void DetermineAngle(in SpriteState state, ref SpriteFrame frame, Vector2 eye, float animationSeconds)
     {
-        SpriteDefinition sprite = s.Sprite;
+        MapSprite sprite = state.Sprite;
 
         if (!HasViews(sprite, out GameSpriteAnimation? animation))
         {
-            _frames.For(s).ViewFlipped = false;
+            frame.ViewFlipped = false;
             return;
         }
 
-        (float mx, float my) = s.Location;
+        (float mx, float my) = state.Location;
         float dx = eye.X - mx;
         float dy = eye.Y - my;
-
-        ref SpriteFrame frame = ref _frames.For(s);
 
         // the view is chosen by where the eye is relative to where the sprite faces
         float angleToEye = MathFormulas.ClampAngle(MathF.Atan2(dy, dx) - sprite.Facing);
@@ -62,7 +53,7 @@ internal sealed class SpriteViewSelector
     }
 
     /// <summary>the width of the widest tile the sprite can show</summary>
-    public float WidestView(SpriteDefinition sprite)
+    public float WidestView(MapSprite sprite)
     {
         if (!HasViews(sprite, out GameSpriteAnimation? animation))
         {
@@ -97,7 +88,7 @@ internal sealed class SpriteViewSelector
     }
 
     /// <summary>whether the sprite shows different tiles by angle or time</summary>
-    public static bool HasViews(SpriteDefinition sprite, [NotNullWhen(true)] out GameSpriteAnimation? animation)
+    public static bool HasViews(MapSprite sprite, [NotNullWhen(true)] out GameSpriteAnimation? animation)
     {
         animation = sprite.AnimationAngle;
 

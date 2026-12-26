@@ -1,4 +1,5 @@
-﻿using SoftwareRendererModels.FixedState;
+﻿using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using Loading.Common;
 using Tooling;
 
@@ -166,8 +167,8 @@ internal static class BuildOffsetPass
 
         static float CalculateAngle(LineBuilder firstWall)  // exact angle instead of quadrant fix-ups
         {
-            (float x1, float y1) = firstWall.PointA.Point;
-            (float x2, float y2) = firstWall.PointB.Point;
+            (float x1, float y1) = firstWall.PointA;
+            (float x2, float y2) = firstWall.PointB;
 
             return WallAlignmentAngle(x2 - x1, y2 - y1);
         }

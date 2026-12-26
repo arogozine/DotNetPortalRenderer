@@ -1,7 +1,7 @@
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using Tooling;
 using Loading.Common;
@@ -89,8 +89,8 @@ public unsafe class FlatPassCoverageTests
 
             using var thread = new RenderThreadState(Width, new WallSelector(resources));
             var flats = new FlatPass(resources, new DoomRules(resources));
-            RenderableSector sector = CreateSector();
-            FrameContext frame = FrameOf(PlayerAt(64f, 64f), [sector]);
+            (MapSector sector, SectorState state) = CreateSector();
+            FrameContext frame = FrameOf(PlayerAt(64f, 64f), TestSectors.Table((sector, state)));
             int step = oneColumnAtATime ? 1 : Width;
 
             for (int x = 0; x < Width; x += step)
@@ -132,11 +132,11 @@ public unsafe class FlatPassCoverageTests
         }
     }
 
-    private static RenderableSector CreateSector()
+    private static (MapSector Sector, SectorState State) CreateSector()
     {
         SectorBuilder sector = EmptySector();
         sector.Walls.Add(Wall(0, Vector2.Zero, new Vector2(128, 0), Solid(BGRA.White)));
 
-        return TestSectors.Parse(sector.Build());
+        return TestSectors.Build(sector);
     }
 }

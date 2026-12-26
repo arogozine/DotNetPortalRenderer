@@ -1,6 +1,6 @@
 using RenderingEngine.Rendering.Memory;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using Tooling;
 
 namespace RenderingEngine.Rendering.Walls;
@@ -27,14 +27,16 @@ internal sealed class ColumnClaimPass
     public (RenderColumnStatus Status, int SectorFromX, int SectorToX) CalculateSectorWindow(
         in FrameContext frame,
         NeighborsToRender sectorInfo,
-        RenderableSector sector,
+        MapSector sector,
         List<RenderablePortalWall> renderableWalls,
         DynamicObjectPool<RenderablePortalWall> portalWalls,
-        Span<RenderableWall> walls)
+        Span<MapWall> walls)
     {
         renderableWalls.Clear();
 
-        if (sector.Floor == sector.Ceiling)
+        ref readonly SectorState state = ref frame.Sectors.StateOf(sector);
+
+        if (state.Floor == state.Ceiling)
         {
             return default;
         }
@@ -61,9 +63,9 @@ internal sealed class ColumnClaimPass
 
         for (int s = 0; s < walls.Length; s++)
         {
-            RenderableWall wall = walls[s];
+            MapWall wall = walls[s];
 
-            RenderColumnStatus status = ClaimWallColumns(wall, sector, frame.Sectors, sectorFromX, sectorToX, renderableWalls, portalWalls);
+            RenderColumnStatus status = ClaimWallColumns(wall, in state, in frame.Sectors, sectorFromX, sectorToX, renderableWalls, portalWalls);
             sectorStatus |= status;
         }
 
@@ -71,9 +73,9 @@ internal sealed class ColumnClaimPass
     }
 
     private RenderColumnStatus ClaimWallColumns(
-        RenderableWall wall,
-        RenderableSector sector,
-        ReadOnlySpan<RenderableSector> sectors,
+        MapWall wall,
+        in SectorState sector,
+        in SectorTable sectors,
         int sectorFromX, int sectorToX,
         List<RenderablePortalWall> renderableWalls,
         DynamicObjectPool<RenderablePortalWall> portalWalls)
@@ -105,13 +107,12 @@ internal sealed class ColumnClaimPass
         
         int offset = wallFromX > wallFrame.XLeft ? wallFromX - wallFrame.XLeft : 0;
 
-        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo2(sectors, wall, in wallFrame, offset);
+        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo2(in sectors, wall, in wallFrame, offset);
         WallEdges edges = new(in yPlaneInfo);
 
         Debug.Assert(wall.IsPortal ? wall.Neighbor != null : wall.Neighbor == null);
 
-        RenderableSector? neighborSector = wall.IsPortal ? sectors[wall.Neighbor!.Value] : null;
-        bool sloped = neighborSector is not null && (sector.Settings.Sloped || neighborSector.Settings.Sloped);
+        bool sloped = wall.IsPortal && (sector.Settings.Sloped || sectors.StateBehind(wall).Settings.Sloped);
 
         // minor performance hack
         bool upperWallIsSkybox = sector.CeilingTexture.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox) &&
@@ -129,7 +130,7 @@ internal sealed class ColumnClaimPass
         int runStart = -1;
 
         (float sectorHeight, float ceilOffset, float floorOffset) = wall.IsPortal
-            ? WallColumnMath.CalculatePortalOffsets(sectors, wall)
+            ? WallColumnMath.CalculatePortalOffsets(in sectors, wall)
             : default;
 
         for (int x = wallFromX; x <= wallToX; x++)
@@ -206,7 +207,7 @@ internal sealed class ColumnClaimPass
     private (bool CanRender, int WallFromX, int WallToX) FindUnclaimedColumns(
         ReadOnlySpan<RenderColumnStatus> status,
         int sectorFromX, int sectorToX,
-        RenderableWall wall)
+        MapWall wall)
     {
         ref readonly WallFrame wallFrame = ref _wallFrames.For(wall);
         // clamp to sector window

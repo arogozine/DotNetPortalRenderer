@@ -1,5 +1,5 @@
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Geometry;
 using RenderingEngine.Rendering.Walls;
@@ -27,10 +27,10 @@ internal sealed class SpriteProjection
     }
 
     // clips an upright sprite to the view and projects it
-    public void CalculateSpritePlane(RenderableSprite sprite, ref SpriteFrame frame, float yFloor, float yaw)
+    public void CalculateSpritePlane(ref SpriteFrame frame, float yFloor, float yaw)
     {
         // only wall sprites change their mirroring here, a face sprite keeps the one of its view
-        bool isWall = sprite is RenderableWallSprite;
+        bool isWall = frame.Sprite is MapWallSprite;
         GameTextureInfo textureInfo = frame.Texture;
         float textureHeight = textureInfo.Height * (textureInfo.YScale ?? 1f);
 
@@ -174,7 +174,7 @@ internal sealed class SpriteProjection
     }
 
     // clips the floor quad to the view frustum in camera space, then projects the clipped polygon.
-    public void CalculateFloorPlane(RenderableFloorSprite sprite, ref SpriteFrame frame, ref FloorOutline outline, float yFloor, float yaw)
+    public void CalculateFloorPlane(MapFloorSprite sprite, ref SpriteFrame frame, ref FloorOutline outline, float yFloor, float yaw)
     {
         frame.IntersectsView = false;
         frame.Bottom = yFloor;

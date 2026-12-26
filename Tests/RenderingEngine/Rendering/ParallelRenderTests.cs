@@ -1,7 +1,7 @@
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using Loading.Common;
 
@@ -36,7 +36,7 @@ public unsafe class ParallelRenderTests
     /// <summary>
     /// Walls run clockwise. The hall (sector 0) opens east into sector 1 (y 0..128, cyan back wall) and sector 2 (y 128..256, orange back wall).
     /// </summary>
-    internal static RenderableSector[] CreateHallWithTwoRooms()
+    internal static MapData CreateHallWithTwoRooms()
     {
         SectorBuilder hall = Sector(0, BGRA.Green,
             Wall(0, new Vector2(256, 256), new Vector2(256, 128), BGRA.White, neighbor: 2),
@@ -83,14 +83,14 @@ public unsafe class ParallelRenderTests
     [InlineData(2)]
     public void DrawFrame_SectorFails_ThrowsAndRendersCorrectlyOnceRepaired(int room)
     {
-        RenderableSector[] sectors = CreateHallWithTwoRooms();
-        using var renderer = CreateDoomRenderer(Width, Height, sectors);
+        MapData map = CreateHallWithTwoRooms();
+        using var renderer = CreateDoomRenderer(Width, Height, map);
         var player = PlayerAt(64f, 128f);
 
         uint[] expected = new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray();
 
-        RenderableWall[] walls = sectors[room].Walls;
-        RenderableWall backWall = walls[0];
+        MapWall[] walls = map.Sectors[room].Walls;
+        MapWall backWall = walls[0];
         walls[0] = null!;
 
         _ = Assert.ThrowsAny<Exception>(() => _ = (nint)renderer.DrawFrame(player));

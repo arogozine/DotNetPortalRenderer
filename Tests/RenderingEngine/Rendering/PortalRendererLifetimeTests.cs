@@ -1,6 +1,6 @@
 using RenderingEngine.Snapshot;
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using System.Collections;
 using System.Reflection;
 using Tooling;
@@ -39,9 +39,9 @@ public unsafe class PortalRendererLifetimeTests
         return Field<ICollection>(store, "_images").Count;
     }
 
-    private static DoomRenderer CreateRenderer(TextureStore store, RenderableSector[]? sectors = null)
+    private static DoomRenderer CreateRenderer(TextureStore store, MapData? map = null)
     {
-        return CreateDoomRenderer(Width, Height, sectors ?? ParallelRenderTests.CreateHallWithTwoRooms(), textures: store);
+        return CreateDoomRenderer(Width, Height, map ?? ParallelRenderTests.CreateHallWithTwoRooms(), textures: store);
     }
 
     [Fact]
@@ -84,20 +84,20 @@ public unsafe class PortalRendererLifetimeTests
     [Fact]
     public void DrawFrame_ReplacementRenderer_RendersTheSameFrameAsTheOneItReplaced()
     {
-        RenderableSector[] sectors = ParallelRenderTests.CreateHallWithTwoRooms();
+        MapData map = ParallelRenderTests.CreateHallWithTwoRooms();
         var store = new TextureStore();
 
         for (int i = 0; i < 100; i++)
         {
             uint[] first;
 
-            using (DoomRenderer renderer = CreateRenderer(store, sectors))
+            using (DoomRenderer renderer = CreateRenderer(store, map))
             {
                 first = new ReadOnlySpan<uint>(renderer.DrawFrame(Player), Width * Height).ToArray();
                 new Span<uint>(renderer.Buffer, Width * Height).Fill(uint.MaxValue);
             }
 
-            using DoomRenderer replacement = CreateRenderer(store, sectors);
+            using DoomRenderer replacement = CreateRenderer(store, map);
             uint[] second = new ReadOnlySpan<uint>(replacement.DrawFrame(Player), Width * Height).ToArray();
 
             Assert.True(first.AsSpan().SequenceEqual(second), $"replacement {i}: the frame differs");
@@ -128,17 +128,17 @@ public unsafe class PortalRendererLifetimeTests
     public void NewRendererWithSameStore_ReusesTexturesAndRendersTheSameFrame()
     {
         var store = new TextureStore();
-        RenderableSector[] sectors = ParallelRenderTests.CreateHallWithTwoRooms();
+        MapData map = ParallelRenderTests.CreateHallWithTwoRooms();
         uint[] first;
         int imagesAfterFirst;
 
-        using (DoomRenderer renderer = CreateRenderer(store, sectors))
+        using (DoomRenderer renderer = CreateRenderer(store, map))
         {
             first = new ReadOnlySpan<uint>(renderer.DrawFrame(Player), Width * Height).ToArray();
             imagesAfterFirst = ImageCount(store);
         }
 
-        using DoomRenderer replacement = CreateRenderer(store, sectors);
+        using DoomRenderer replacement = CreateRenderer(store, map);
         uint[] second = new ReadOnlySpan<uint>(replacement.DrawFrame(Player), Width * Height).ToArray();
 
         Assert.Equal(first, second);

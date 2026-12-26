@@ -1,7 +1,6 @@
 using static Tests.RenderingEngine.Rendering.TestMaps;
 using RenderingEngine;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Geometry;
 using RenderingEngine.Simulation;
@@ -12,8 +11,8 @@ namespace Tests.RenderingEngine.Simulation;
 // AI Assisted
 public class PlayerControllerTests
 {
-    private static RenderableMap CreateSquareRoom() =>
-        new(Map(Polygon(0, new(0, 0), new(0, 1000), new(1000, 1000), new(1000, 0))), []);
+    private static MapData CreateSquareRoom() =>
+        Map(Polygon(0, new(0, 0), new(0, 1000), new(1000, 1000), new(1000, 0)));
 
     private static PlayerState Apply(PlayerInput input, float x = 500f)
     {

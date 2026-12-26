@@ -1,5 +1,3 @@
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering.Sprites;
 
 namespace Tests.RenderingEngine.Rendering.Sprites;
@@ -9,9 +7,9 @@ public class SpriteLayersTests
 {
     private readonly SpriteLayers _layers = new();
 
-    private static RenderableBasicSprite Sprite(int id) => TestSprites.Basic(default, id);
+    private static SpriteInstance Sprite(int id) => new(id, id);
 
-    private int[] Ids(int layer) => [.. _layers[layer].ToArray().Select(static sprite => sprite.Id)];
+    private int[] Ids(int layer) => [.. _layers[layer].ToArray().Select(static sprite => sprite.StateIndex)];
 
     [Fact]
     public void Add_RangeOfLayers_AddsToEachLayerFromNearToFar()

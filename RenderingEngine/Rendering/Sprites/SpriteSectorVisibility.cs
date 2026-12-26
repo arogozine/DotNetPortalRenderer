@@ -1,8 +1,7 @@
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using SoftwareRendererModels.Geometry;
-using SoftwareRendererModels.RenderState;
 using System.Numerics;
-using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Rendering.Sprites;
 
@@ -18,14 +17,8 @@ internal sealed class SpriteSectorVisibility
 
     public readonly record struct Bounds(Vector2 Min, Vector2 Max);
 
-    private readonly SpriteFrameBuffer _frames;
     private readonly HashSet<int> _visited = [];
     private readonly Stack<int> _pending = new();
-
-    public SpriteSectorVisibility(SpriteFrameBuffer frames)
-    {
-        _frames = frames;
-    }
 
     /// <summary>
     /// whether the sprite reaches a rendered sector. Its frame must be up to date, and <see cref="MayReach"/> true.
@@ -34,8 +27,9 @@ internal sealed class SpriteSectorVisibility
     /// <param name="renderedSectors">ids of the sectors that were drawn</param>
     /// <param name="billboardAxis">the direction in the map along which the face sprites are spread</param>
     public bool IsVisible(
-        RenderableSprite sprite,
-        ReadOnlySpan<RenderableSector> sectors,
+        in SpriteState sprite,
+        in SpriteFrame frame,
+        ReadOnlySpan<MapSector> sectors,
         IReadOnlySet<int> renderedSectors,
         Vector2 billboardAxis)
     {
@@ -52,8 +46,8 @@ internal sealed class SpriteSectorVisibility
         }
 
         Span<Vector2> footprint = stackalloc Vector2[MaxFootprintPoints];
-        (float width, _) = _frames.For(sprite).Texture.GetScaledDimensions();
-        footprint = footprint[..Footprint(sprite, width, billboardAxis, footprint)];
+        (float width, _) = frame.Texture.GetScaledDimensions();
+        footprint = footprint[..Footprint(in sprite, width, billboardAxis, footprint)];
 
         _visited.Clear();
         _pending.Clear();
@@ -62,7 +56,7 @@ internal sealed class SpriteSectorVisibility
 
         while (_pending.TryPop(out int sectorId))
         {
-            foreach (RenderableWall wall in sectors[sectorId].Walls)
+            foreach (MapWall wall in sectors[sectorId].Walls)
             {
                 // a mirror shows a copy of a sector, it does not lead anywhere
                 if (!wall.IsPortal || wall.IsMirror)
@@ -72,7 +66,7 @@ internal sealed class SpriteSectorVisibility
 
                 int neighbor = wall.Neighbor!.Value;
 
-                if (_visited.Contains(neighbor) || !Reaches(sprite, footprint, wall))
+                if (_visited.Contains(neighbor) || !Reaches(in sprite, footprint, wall))
                 {
                     continue;
                 }
@@ -91,7 +85,7 @@ internal sealed class SpriteSectorVisibility
     }
 
     /// <summary>the box around the rendered sectors. A sprite outside it cannot reach any of them.</summary>
-    public static Bounds BoundsOf(ReadOnlySpan<RenderableSector> sectors, IReadOnlySet<int> renderedSectors)
+    public static Bounds BoundsOf(ReadOnlySpan<MapSector> sectors, IReadOnlySet<int> renderedSectors)
     {
         Vector2 min = new(float.MaxValue);
         Vector2 max = new(float.MinValue);
@@ -115,9 +109,9 @@ internal sealed class SpriteSectorVisibility
         // room for the tolerance of the intersection tests
         return new Bounds(min - Vector2.One, max + Vector2.One);
 
-        static void Include(RenderableSector sector, ref Vector2 min, ref Vector2 max)
+        static void Include(MapSector sector, ref Vector2 min, ref Vector2 max)
         {
-            foreach (RenderableWall wall in sector.Walls)
+            foreach (MapWall wall in sector.Walls)
             {
                 min = Vector2.Min(min, Vector2.Min(wall.PointA, wall.PointB));
                 max = Vector2.Max(max, Vector2.Max(wall.PointA, wall.PointB));
@@ -130,7 +124,7 @@ internal sealed class SpriteSectorVisibility
     /// False means the sprite is not visible.
     /// </summary>
     /// <param name="widestView">the width of the widest tile the sprite can show</param>
-    public static bool MayReach(RenderableSprite sprite, float widestView, in Bounds bounds, IReadOnlySet<int> renderedSectors,
+    public static bool MayReach(in SpriteState sprite, float widestView, in Bounds bounds, IReadOnlySet<int> renderedSectors,
         Vector2 billboardAxis)
     {
         if (renderedSectors.Contains(sprite.SectorId))
@@ -139,7 +133,7 @@ internal sealed class SpriteSectorVisibility
         }
 
         Span<Vector2> footprint = stackalloc Vector2[MaxFootprintPoints];
-        int count = Footprint(sprite, widestView, billboardAxis, footprint);
+        int count = Footprint(in sprite, widestView, billboardAxis, footprint);
 
         Vector2 min = footprint[0];
         Vector2 max = footprint[0];
@@ -154,18 +148,20 @@ internal sealed class SpriteSectorVisibility
     }
 
     // where the sprite is in the map. Returns the number of points.
-    private static int Footprint(RenderableSprite sprite, float width, Vector2 billboardAxis, Span<Vector2> footprint)
+    private static int Footprint(in SpriteState sprite, float width, Vector2 billboardAxis, Span<Vector2> footprint)
     {
-        if (sprite is RenderableFloorSprite floorSprite)
+        if (sprite.Sprite is MapFloorSprite floorSprite)
         {
-            footprint[0] = floorSprite.PointA;
-            footprint[1] = floorSprite.PointB;
-            footprint[2] = floorSprite.PointD;
-            footprint[3] = floorSprite.PointC;
+            Vector2 offset = sprite.Offset;
+
+            footprint[0] = floorSprite.PointA + offset;
+            footprint[1] = floorSprite.PointB + offset;
+            footprint[2] = floorSprite.PointD + offset;
+            footprint[3] = floorSprite.PointC + offset;
             return 4;
         }
 
-        if (sprite is RenderableWallSprite)
+        if (sprite.Sprite is MapWallSprite)
         {
             footprint[0] = sprite.PointA;
             footprint[1] = sprite.PointB;
@@ -181,7 +177,7 @@ internal sealed class SpriteSectorVisibility
         return 2;
     }
 
-    private static bool Reaches(RenderableSprite sprite, ReadOnlySpan<Vector2> footprint, RenderableWall wall)
+    private static bool Reaches(in SpriteState sprite, ReadOnlySpan<Vector2> footprint, MapWall wall)
     {
         // two points make one side, more make a closed outline
         int sides = footprint.Length == 2 ? 1 : footprint.Length;
@@ -195,6 +191,6 @@ internal sealed class SpriteSectorVisibility
         }
 
         // a wall that lies wholly under a floor sprite crosses none of its sides
-        return sprite is RenderableFloorSprite floorSprite && Geometry2D.IsPointInPolygon(floorSprite, wall.PointA);
+        return sprite.Sprite is MapFloorSprite floorSprite && Geometry2D.IsPointInPolygon(floorSprite, sprite.Offset, wall.PointA);
     }
 }

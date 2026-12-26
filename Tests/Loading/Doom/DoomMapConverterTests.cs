@@ -1,6 +1,6 @@
 using DoomAssetLoader.Wad;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Text;
 using Loading.Doom;
 
@@ -178,11 +178,11 @@ public class DoomMapConverterTests
     [InlineData(true)]
     public void LoadDoomMap_Walls_TakeTheLightOfTheirSector(bool udmf)
     {
-        List<SectorDefinition> sectors = Load(udmf).Map.Sectors;
+        MapData map = Load(udmf).Map;
 
-        Assert.Equal(2, sectors.Count);
-        AssertShades(sectors[0], floor: WestLight, ceiling: WestLight, upper: WestLight, lower: WestLight);
-        AssertShades(sectors[1], floor: EastLight, ceiling: EastLight, upper: EastLight, lower: EastLight);
+        Assert.Equal(2, map.Sectors.Length);
+        AssertShades(map, 0, floor: WestLight, ceiling: WestLight, upper: WestLight, lower: WestLight);
+        AssertShades(map, 1, floor: EastLight, ceiling: EastLight, upper: EastLight, lower: EastLight);
     }
 
     // 256 is full light, which is only limited to a byte for the flats
@@ -191,7 +191,7 @@ public class DoomMapConverterTests
     [InlineData(true)]
     public void LoadDoomMap_FullLight_IsClampedForFlatsOnly(bool udmf)
     {
-        AssertShades(Load(udmf, eastLight: 256).Map.Sectors[1], floor: FullShade, ceiling: FullShade, upper: 256, lower: 256);
+        AssertShades(Load(udmf, eastLight: 256).Map, 1, floor: FullShade, ceiling: FullShade, upper: 256, lower: 256);
     }
 
     // every wall of a sector under the sky gets a full upper shade, also those that do not show the sky
@@ -200,11 +200,11 @@ public class DoomMapConverterTests
     [InlineData(true)]
     public void LoadDoomMap_SectorUnderTheSky_HasAFullyLitCeilingAndUpperShade(bool udmf)
     {
-        List<SectorDefinition> sectors = Load(udmf, eastCeiling: "F_SKY1").Map.Sectors;
+        MapData map = Load(udmf, eastCeiling: "F_SKY1").Map;
 
-        Assert.Equal("SKY1", sectors[1].CeilingTexture.Name);
-        AssertShades(sectors[0], floor: WestLight, ceiling: WestLight, upper: WestLight, lower: WestLight);
-        AssertShades(sectors[1], floor: EastLight, ceiling: FullShade, upper: FullShade, lower: EastLight);
+        Assert.Equal("SKY1", map.InitialSectors[1].CeilingTexture.Name);
+        AssertShades(map, 0, floor: WestLight, ceiling: WestLight, upper: WestLight, lower: WestLight);
+        AssertShades(map, 1, floor: EastLight, ceiling: FullShade, upper: FullShade, lower: EastLight);
     }
 
     [Theory]
@@ -212,15 +212,15 @@ public class DoomMapConverterTests
     [InlineData(true)]
     public void LoadDoomMap_TwoSidedLine_JoinsBothSectors(bool udmf)
     {
-        List<SectorDefinition> sectors = Load(udmf).Map.Sectors;
+        MapSector[] sectors = Load(udmf).Map.Sectors;
 
-        LineDefinition west = Assert.Single(sectors[0].Walls, static wall => wall.SectorTo is not null);
-        LineDefinition east = Assert.Single(sectors[1].Walls, static wall => wall.SectorTo is not null);
+        MapWall west = Assert.Single(sectors[0].Walls, static wall => wall.Neighbor is not null);
+        MapWall east = Assert.Single(sectors[1].Walls, static wall => wall.Neighbor is not null);
 
-        Assert.Equal((PortalLine, 1, true), (west.Id, west.SectorTo, west.Traversable));
-        Assert.Equal((PortalLine, 0, true), (east.Id, east.SectorTo, east.Traversable));
-        Assert.Equal((west.PointA.Point, west.PointB.Point), (east.PointB.Point, east.PointA.Point));
-        Assert.All(sectors.SelectMany(static sector => sector.Walls).Where(static wall => wall.SectorTo is null),
+        Assert.Equal((PortalLine, 1, true), (west.Id, west.Neighbor, west.Traversable));
+        Assert.Equal((PortalLine, 0, true), (east.Id, east.Neighbor, east.Traversable));
+        Assert.Equal((west.PointA, west.PointB), (east.PointB, east.PointA));
+        Assert.All(sectors.SelectMany(static sector => sector.Walls).Where(static wall => wall.Neighbor is null),
             static wall => Assert.False(wall.Traversable));
     }
 
@@ -229,19 +229,34 @@ public class DoomMapConverterTests
     [InlineData(true)]
     public void LoadDoomMap_PlayerAndSprites_AreInTheSectorsTheyStandIn(bool udmf)
     {
-        LoadedGame loaded = Load(udmf);
-        RenderableMap map = RenderableMap.Create(loaded.Map);
+        MapData map = Load(udmf).Map;
 
-        Assert.Equal(0, loaded.Map.Player.Sector);
-        Assert.Equal((64f, 128f, 64f), loaded.Map.Player.Where);
-        Assert.Equal([0, 1, -1], map.Sprites.Select(static sprite => sprite.SectorId));
-        Assert.All(map.Sprites, static sprite => Assert.Null(sprite.Shade));  // lit by their sector
+        Assert.Equal(0, map.Player.Sector);
+        Assert.Equal((64f, 128f, 64f), map.Player.Where);
+        Assert.Equal([0, 1, -1], map.InitialSprites.Select(static sprite => sprite.SectorId));
+        Assert.All(map.InitialSprites, static sprite => Assert.Null(sprite.Sprite.Shade));  // lit by their sector
     }
 
-    private static void AssertShades(SectorDefinition sector, short floor, short ceiling, short upper, short lower)
+    // so that they follow a light that changes
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LoadDoomMap_Walls_HaveNoShadeOfTheirOwnExceptUnderTheSky(bool udmf)
     {
-        Assert.Equal((floor, ceiling), (sector.FloorShade, sector.CeilingShade));
-        Assert.Equal(4, sector.Walls.Count);
-        Assert.All(sector.Walls, wall => Assert.Equal((upper, lower), (wall.UpperShade, wall.LowerShade)));
+        MapSector[] sectors = Load(udmf, eastCeiling: "F_SKY1").Map.Sectors;
+
+        Assert.All(sectors[0].Walls, static wall => Assert.Equal((null, null), (wall.Shade, wall.LowerShade)));
+        Assert.All(sectors[1].Walls, static wall => Assert.Equal((FullShade, null), (wall.Shade, wall.LowerShade)));
+    }
+
+    // the shades that the sector and its walls are drawn with
+    private static void AssertShades(MapData map, int sectorId, short floor, short ceiling, short upper, short lower)
+    {
+        MapSector sector = map.Sectors[sectorId];
+        SectorState state = map.InitialSectors[sector.StateId];
+
+        Assert.Equal((floor, ceiling), (state.FloorShade, state.CeilingShade));
+        Assert.Equal(4, sector.Walls.Length);
+        Assert.All(sector.Walls, wall => Assert.Equal((upper, lower), (wall.Shade ?? state.WallShade, wall.LowerShade ?? state.WallShade)));
     }
 }

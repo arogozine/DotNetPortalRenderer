@@ -1,4 +1,4 @@
-﻿using SoftwareRendererModels.RenderState;
+﻿using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Walls;
@@ -14,38 +14,37 @@ public class WallPlaneProjectionTests
 
     private WallPlaneProjection Projection() => new(WallTestFactory.Width, WallTestFactory.Height, _wallFrames);
 
-    private ref WallFrame F(RenderableWall wall) => ref _wallFrames.For(wall);
+    private ref WallFrame F(MapWall wall) => ref _wallFrames.For(wall);
 
-    private RenderableWall Rotate(RenderableWall wall) => WallTestFactory.Rotate(wall, _wallFrames);
+    private MapWall Rotate(MapWall wall) => WallTestFactory.Rotate(wall, _wallFrames);
 
     private static float ScreenXToWorldX(float screenX, float depth) => (screenX - (Width / 2f)) / (Width / 2f) * depth;
 
-    private RenderableWall[] BuildChain(RenderableSector sector, params Vector2[] points)
+    private MapWall[] BuildChain(params Vector2[] points)
     {
-        var walls = new RenderableWall[points.Length - 1];
+        var walls = new MapWall[points.Length - 1];
 
         for (int i = 0; i < walls.Length; i++)
         {
-            walls[i] = Rotate(WallTestFactory.CreateWall(sector, i, points[i], points[i + 1]));
+            walls[i] = Rotate(WallTestFactory.CreateWall(i, points[i], points[i + 1]));
         }
 
         return walls;
     }
 
-    private void CalculatePlanes(RenderableWall[] walls)
+    private void CalculatePlanes(MapWall[] walls)
     {
         WallPlaneProjection projection = Projection();
 
-        foreach (RenderableWall wall in walls)
+        foreach (MapWall wall in walls)
         {
-            projection.CalculateWallPlane(wall, ref F(wall), 0f, 0f);
+            projection.CalculateWallPlane(wall, in TestSectors.Flat, ref F(wall), 0f, 0f);
         }
     }
 
     [Fact]
     public void CalculateWallPlane_FlatChainSharingVertices_OwnsEveryColumnExactlyOnce()
     {
-        RenderableSector sector = WallTestFactory.CreateSector();
         const int segments = 7;
         var points = new Vector2[segments + 1];
 
@@ -54,12 +53,12 @@ public class WallPlaneProjectionTests
             points[i] = new Vector2(-10f + (20f * i / segments), 10f);
         }
 
-        RenderableWall[] walls = BuildChain(sector, points);
+        MapWall[] walls = BuildChain(points);
         CalculatePlanes(walls);
 
         var owners = new int[Width];
 
-        foreach (RenderableWall wall in walls)
+        foreach (MapWall wall in walls)
         {
             Assert.True(F(wall).IntersectsView);
 
@@ -77,8 +76,7 @@ public class WallPlaneProjectionTests
     [Fact]
     public void CalculateWallPlane_AdjacentWalls_NeverShareAColumnAndLeaveNoGap()
     {
-        RenderableSector sector = WallTestFactory.CreateSector();
-        RenderableWall[] walls = BuildChain(sector,
+        MapWall[] walls = BuildChain(
             new Vector2(-8.3f, 6.1f), new Vector2(-3.7f, 9.2f), new Vector2(0.13f, 7.9f),
             new Vector2(2.9f, 10.4f), new Vector2(7.7f, 12.6f));
 
@@ -95,8 +93,7 @@ public class WallPlaneProjectionTests
     [Fact]
     public void CalculateWallPlane_WallNarrowerThanAColumn_DoesNotIntersectView()
     {
-        RenderableSector sector = WallTestFactory.CreateSector();
-        RenderableWall wall = Rotate(WallTestFactory.CreateWall(sector, 0,
+        MapWall wall = Rotate(WallTestFactory.CreateWall(0,
             new Vector2(ScreenXToWorldX(320.2f, 10f), 10f), new Vector2(ScreenXToWorldX(320.7f, 10f), 10f)));
 
         CalculatePlanes([wall]);
@@ -107,8 +104,7 @@ public class WallPlaneProjectionTests
     [Fact]
     public void CalculateWallPlane_WallSpanningOneColumnCentre_OwnsExactlyThatColumn()
     {
-        RenderableSector sector = WallTestFactory.CreateSector();
-        RenderableWall wall = Rotate(WallTestFactory.CreateWall(sector, 0,
+        MapWall wall = Rotate(WallTestFactory.CreateWall(0,
             new Vector2(ScreenXToWorldX(320.5f, 10f), 10f), new Vector2(ScreenXToWorldX(321.5f, 10f), 10f)));
 
         CalculatePlanes([wall]);
@@ -121,8 +117,7 @@ public class WallPlaneProjectionTests
     [Fact]
     public void CalculateWallPlane_WallBeyondViewEdges_ClampsToScreen()
     {
-        RenderableSector sector = WallTestFactory.CreateSector();
-        RenderableWall wall = Rotate(WallTestFactory.CreateWall(sector, 0,
+        MapWall wall = Rotate(WallTestFactory.CreateWall(0,
             new Vector2(-40f, 10f), new Vector2(40f, 10f)));
 
         CalculatePlanes([wall]);
@@ -135,10 +130,9 @@ public class WallPlaneProjectionTests
     [Fact]
     public void CalculateWallPlane_ClippedEndpoints_LieOnTheWallAtTheOwnedColumnRays()
     {
-        RenderableSector sector = WallTestFactory.CreateSector();
         var a = new Vector2(-5f, 8f);
         var b = new Vector2(5f, 16f);
-        RenderableWall wall = Rotate(WallTestFactory.CreateWall(sector, 0, a, b));
+        MapWall wall = Rotate(WallTestFactory.CreateWall(0, a, b));
 
         CalculatePlanes([wall]);
 
@@ -163,11 +157,11 @@ public class WallPlaneProjectionTests
     [InlineData(0.25f, 200, 400)]
     public void CalculateWallPlane_FlatSector_ProjectsCeilingAndFloorRows(float yaw, int ceiling, int floor)
     {
-        RenderableWall wall = Rotate(WallTestFactory.CreateWall(WallTestFactory.CreateSector(), 0, new Vector2(-64, 256), new Vector2(64, 256)));
+        MapWall wall = Rotate(WallTestFactory.CreateWall(0, new Vector2(-64, 256), new Vector2(64, 256)));
         ref WallFrame frame = ref F(wall);
 
         // eye halfway between the floor at 0 and the ceiling at 128
-        Projection().CalculateWallPlane(wall, ref frame, 64f, yaw);
+        Projection().CalculateWallPlane(wall, in TestSectors.Flat, ref frame, 64f, yaw);
 
         Assert.Equal((ceiling, floor), (frame.YLeftCeil, frame.YLeftFloor));
         Assert.Equal((ceiling, floor), (frame.YRightCeil, frame.YRightFloor));

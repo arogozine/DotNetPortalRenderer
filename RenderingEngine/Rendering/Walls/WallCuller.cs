@@ -1,4 +1,4 @@
-﻿using SoftwareRendererModels.RenderState;
+﻿using SoftwareRendererModels.Map;
 using RenderingEngine.Rendering.Memory;
 using Tooling;
 
@@ -23,7 +23,7 @@ internal sealed class WallCuller
     /// In 2.5D Game Engines, walls are culled when both points are behind the player, both points are beside the render cone,
     /// or the wall faces away from the player. See https://theforceengine.github.io/2020/05/16/DFRender1.html
     /// </summary>
-    public static bool IsBehindPlayer(RenderableWall wall, in WallFrame wallFrame)
+    public static bool IsBehindPlayer(MapWall wall, in WallFrame wallFrame)
     {
         (float x1, float y1) = wallFrame.R1;
         (float x2, float y2) = wallFrame.R2;
@@ -46,7 +46,7 @@ internal sealed class WallCuller
         return wallFrame.IntersectsView && wallFrame.YLeftFloor >= wallFrame.YLeftCeil;
     }
 
-    public Span<RenderableWall> CullWallsOutsideOfWindow(Span<RenderableWall> rotatedWalls, NeighborsToRender sectorInfo)
+    public Span<MapWall> CullWallsOutsideOfWindow(Span<MapWall> rotatedWalls, NeighborsToRender sectorInfo)
     {
         // if the horizontal window is smaller than [0..width] (ex, a portal far away)
         // we can cull all walls that won't show up to increase performance significantly
@@ -64,7 +64,7 @@ internal sealed class WallCuller
         int j = 0;
         for (int i = 0; i < rotatedWalls.Length; i++)
         {
-            RenderableWall wall = rotatedWalls[i];
+            MapWall wall = rotatedWalls[i];
             ref WallFrame wallFrame = ref _frames.For(wall);
 
             if (wallFrame.XLeft <= xRight && xLeft <= wallFrame.XRight)
@@ -77,11 +77,11 @@ internal sealed class WallCuller
         return rotatedWalls[..j];
     }
 
-    public static Span<RenderableWall> FilterParentPortalWall(Span<RenderableWall> rotatedWalls, RenderableWall parentSectorWall)
+    public static Span<MapWall> FilterParentPortalWall(Span<MapWall> rotatedWalls, MapWall parentSectorWall)
     {
         for (int i = 0; i < rotatedWalls.Length; i++)
         {
-            RenderableWall wall = rotatedWalls[i];
+            MapWall wall = rotatedWalls[i];
 
             if (wall.Id == parentSectorWall.Id)
             {
@@ -93,7 +93,7 @@ internal sealed class WallCuller
         return rotatedWalls;
     }
 
-    public Span<RenderableWall> CullWallsBasedOnVisibility(Span<RenderableWall> orderedWalls)
+    public Span<MapWall> CullWallsBasedOnVisibility(Span<MapWall> orderedWalls)
     {
         // each wall is visible from XLeft to XRight
         // given a span of sorted walls closest to furthest,
@@ -105,7 +105,7 @@ internal sealed class WallCuller
         int j = 0;
         for (int i = 0; i < orderedWalls.Length; i++)
         {
-            RenderableWall wall = orderedWalls[i];
+            MapWall wall = orderedWalls[i];
             ref WallFrame wallFrame = ref _frames.For(wall);
             int xLeft = wallFrame.XLeft;
             int xRight = wallFrame.XRight;

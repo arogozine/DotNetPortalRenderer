@@ -1,14 +1,15 @@
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Map;
+using System.Numerics;
 
 namespace Loading.Common;
 
 // AI Assisted
-// mutable while a map loads. Build() produces the read-only LineDefinition.
+// mutable while a map loads. Build() produces the read-only MapWall.
 internal sealed class LineBuilder
 {
     public required int Id { get; set; }
-    public required LineVector PointA { get; set; }
-    public required LineVector PointB { get; set; }
+    public required Vector2 PointA { get; set; }
+    public required Vector2 PointB { get; set; }
     public required int? SectorTo { get; set; }
 
     public required TextureInfoBuilder? UpperTexture { get; set; }
@@ -20,15 +21,19 @@ internal sealed class LineBuilder
     public bool IsOneWay { get; set; }
     public bool Traversable { get; set; }
 
-    public required short UpperShade { get; set; }
-    public required short LowerShade { get; set; }
+    /// <summary>of the upper and middle texture. Null when they are lit by the sector.</summary>
+    public required short? UpperShade { get; set; }
+    /// <summary>null when the lower texture is lit by the sector</summary>
+    public required short? LowerShade { get; set; }
 
-    public LineDefinition Build() => new()
+    /// <param name="index">position among the walls of the map</param>
+    public MapWall Build(int index) => new()
     {
         Id = Id,
+        Index = index,
         PointA = PointA,
         PointB = PointB,
-        SectorTo = SectorTo,
+        Neighbor = SectorTo,
         UpperTexture = UpperTexture?.Build(),
         MiddleTexture = MiddleTexture?.Build(),
         LowerTexture = LowerTexture?.Build(),
@@ -36,7 +41,7 @@ internal sealed class LineBuilder
         IsMirror = IsMirror,
         IsOneWay = IsOneWay,
         Traversable = Traversable,
-        UpperShade = UpperShade,
+        Shade = UpperShade,
         LowerShade = LowerShade
     };
 }

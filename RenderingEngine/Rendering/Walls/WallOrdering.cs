@@ -1,5 +1,5 @@
 ﻿using Tooling;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
 
@@ -11,10 +11,10 @@ internal sealed class WallOrdering
 {
     private WallEnds[] _ends = new WallEnds[32];
     private WallBunch[] _bunches = new WallBunch[32];
-    private RenderableWall[] _chained = new RenderableWall[32];
+    private MapWall[] _chained = new MapWall[32];
     private int[] _successors = new int[32];
     private bool[] _hasPredecessor = new bool[32];
-    private RenderableWall[] _visible = new RenderableWall[8];
+    private MapWall[] _visible = new MapWall[8];
     private readonly WallFrameBuffer _frames;
 
     public WallOrdering(WallFrameBuffer frames)
@@ -22,7 +22,7 @@ internal sealed class WallOrdering
         _frames = frames;
     }
 
-    public Span<RenderableWall> OrderFrontToBack(ReadOnlySpan<RenderableWall> walls)
+    public Span<MapWall> OrderFrontToBack(ReadOnlySpan<MapWall> walls)
     {
         Span<WallBunch> bunches = BuildBunches(walls);
 
@@ -33,7 +33,7 @@ internal sealed class WallOrdering
     /// a bunch is a chain of walls joined end to start that only advances left to right on screen,
     /// so its walls can never hide each other. Walls are stored contiguously per bunch in <see cref="_chained"/>.
     /// </summary>
-    private Span<WallBunch> BuildBunches(ReadOnlySpan<RenderableWall> walls)
+    private Span<WallBunch> BuildBunches(ReadOnlySpan<MapWall> walls)
     {
         int count = walls.Length;
 
@@ -41,7 +41,7 @@ internal sealed class WallOrdering
         {
             int capacity = (int)BitOperations.RoundUpToPowerOf2((uint)count);
             _bunches = new WallBunch[capacity];
-            _chained = new RenderableWall[capacity];
+            _chained = new MapWall[capacity];
             _ends = new WallEnds[capacity];
             _successors = new int[capacity];
             _hasPredecessor = new bool[capacity];
@@ -114,9 +114,9 @@ internal sealed class WallOrdering
         return _bunches.AsSpan(0, bunchCount);
     }
 
-    private Span<RenderableWall> OrderByClosestBunch(Span<WallBunch> bunches, int wallCount)
+    private Span<MapWall> OrderByClosestBunch(Span<WallBunch> bunches, int wallCount)
     {
-        Span<RenderableWall> visible = Array.EnsureCapacityUnclearedSpan(ref _visible, wallCount);
+        Span<MapWall> visible = Array.EnsureCapacityUnclearedSpan(ref _visible, wallCount);
         int length = 0;
 
         while (!bunches.IsEmpty)
@@ -193,7 +193,7 @@ internal sealed class WallOrdering
             WallComparer.Compare(FindWallAtColumn(a, b.XLeft), _chained[b.Start], _frames);
     }
 
-    private RenderableWall FindWallAtColumn(in WallBunch bunch, int x)
+    private MapWall FindWallAtColumn(in WallBunch bunch, int x)
     {
         int last = bunch.Start + bunch.Count - 1;
         int i = bunch.Start;

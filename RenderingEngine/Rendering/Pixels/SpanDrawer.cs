@@ -1,4 +1,4 @@
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
 using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Rendering.Pixels;

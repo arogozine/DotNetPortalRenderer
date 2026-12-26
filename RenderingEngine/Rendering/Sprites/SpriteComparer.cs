@@ -1,4 +1,3 @@
-using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
 namespace RenderingEngine.Rendering.Sprites;
@@ -6,7 +5,7 @@ namespace RenderingEngine.Rendering.Sprites;
 /// <summary>The values a sprite is ordered by, copied out of the frame buffer so the sort does not touch it. AI Assisted.</summary>
 internal readonly record struct SpriteOrderKey
 {
-    public RenderableSprite Sprite { get; init; }
+    public SpriteInstance Sprite { get; init; }
     public int Id { get; init; }
     /// <summary>a floor sprite, which lies in the plane at <see cref="Bottom"/></summary>
     public bool IsFlat { get; init; }

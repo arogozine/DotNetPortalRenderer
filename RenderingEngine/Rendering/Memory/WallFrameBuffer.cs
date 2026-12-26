@@ -1,4 +1,4 @@
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using RenderingEngine.Rendering.Walls;
 
 namespace RenderingEngine.Rendering.Memory;
@@ -20,7 +20,7 @@ internal sealed class WallFrameBuffer
     private int _copyCount;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public ref WallFrame For(RenderableWall wall)
+    public ref WallFrame For(MapWall wall)
     {
         ref WallFrame frame = ref wall.Index >= 0
             ? ref MapSlot(wall.Index)
@@ -38,11 +38,11 @@ internal sealed class WallFrameBuffer
     /// allocates and clears the frames of every map wall. Both render threads read the frames, and the first read of
     /// a missing chunk grows the chunk array, so this has to run before the first frame.
     /// </summary>
-    public void PrepareMapWalls(RenderableSector[] sectors)
+    public void PrepareMapWalls(MapSector[] sectors)
     {
         for (int s = 0; s < sectors.Length; s++)
         {
-            RenderableWall[] walls = sectors[s].Walls;
+            MapWall[] walls = sectors[s].Walls;
 
             for (int w = 0; w < walls.Length; w++)
             {

@@ -1,8 +1,8 @@
 using RenderingEngine.Snapshot;
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine;
 using Loading.Common;
@@ -46,7 +46,7 @@ public unsafe class SpriteOffsetTests
     }
 
     // required members rule out a new() constraint
-    private static SpriteDefinition Build<T>(bool offsets, float angle, TextureRenderingOptions options) where T : SpriteBuilder
+    private static SpriteState Build<T>(bool offsets, float angle, TextureRenderingOptions options) where T : SpriteBuilder
     {
         T builder = Activator.CreateInstance<T>();
         builder.Id = 1;
@@ -65,11 +65,11 @@ public unsafe class SpriteOffsetTests
     [InlineData(MathF.PI / 2, TextureRenderingOptions.None, -6f, 10f)]
     public void Build_FloorSpriteWithOffsets_MovesItsCorners(float angle, TextureRenderingOptions options, float x, float y)
     {
-        var plain = (FloorSprite)Build<FloorSpriteBuilder>(false, angle, options);
-        var moved = (FloorSprite)Build<FloorSpriteBuilder>(true, angle, options);
+        SpriteState plain = Build<FloorSpriteBuilder>(false, angle, options);
+        SpriteState moved = Build<FloorSpriteBuilder>(true, angle, options);
 
         AssertMoved(new Vector2(x, y), plain.PointA, moved.PointA);
-        AssertMoved(new Vector2(x, y), plain.PointD, moved.PointD);
+        AssertMoved(new Vector2(x, y), ((MapFloorSprite)plain.Sprite).PointD, ((MapFloorSprite)moved.Sprite).PointD);
         Assert.Equal(plain.Location, moved.Location);
     }
 
@@ -79,8 +79,8 @@ public unsafe class SpriteOffsetTests
     [InlineData(TextureRenderingOptions.FlipY, OffsetX, -OffsetY)]
     public void Build_WallSpriteWithOffsets_MovesItsEndsAndHeight(TextureRenderingOptions options, float along, float up)
     {
-        SpriteDefinition plain = Build<WallSpriteBuilder>(false, 0f, options);
-        SpriteDefinition moved = Build<WallSpriteBuilder>(true, 0f, options);
+        SpriteState plain = Build<WallSpriteBuilder>(false, 0f, options);
+        SpriteState moved = Build<WallSpriteBuilder>(true, 0f, options);
 
         AssertMoved(new Vector2(0, along), plain.PointA, moved.PointA);
         AssertMoved(new Vector2(0, along), plain.PointB, moved.PointB);
@@ -107,16 +107,16 @@ public unsafe class SpriteOffsetTests
         var spriteFrames = new SpriteFrameBuffer();
         var transform = new SpriteTransform(spriteFrames);
         Eye player = WallTestFactory.CreatePlayer();
-        RenderableSprite sprite = TestSprites.Parse(Build<SpriteBuilder>(true, 0f, TextureRenderingOptions.None), 0);
+        SpriteState sprite = Build<SpriteBuilder>(true, 0f, TextureRenderingOptions.None);
         var mirror = new MirrorView(1, null, MirrorView.CreateReflection(new Vector2(300, 0), new Vector2(300, 5), Matrix3x2.Identity));
 
-        float direct = Offset(transform.Place(sprite, new SpriteCamera(player, 0f, null)));
-        float mirrored = Offset(transform.Place(sprite, new SpriteCamera(player, 0f, mirror)));
+        float direct = Offset(transform.Place(0, in sprite, new SpriteCamera(player, 0f, null)));
+        float mirrored = Offset(transform.Place(0, in sprite, new SpriteCamera(player, 0f, mirror)));
 
         Assert.Equal(-OffsetX, direct, 3);
         Assert.Equal(OffsetX, mirrored, 3);
 
-        float Offset(RenderableSprite placed)
+        float Offset(SpriteInstance placed)
         {
             ref SpriteFrame frame = ref spriteFrames.For(placed);
             return ((frame.R1.X + frame.R2.X) / 2) - frame.Rotated.X;
@@ -125,9 +125,9 @@ public unsafe class SpriteOffsetTests
 
     private static uint[] Render(bool offsets, TextureRenderingOptions options)
     {
-        SpriteDefinition definition = Build<SpriteBuilder>(offsets, 0f, options);
+        SpriteState sprite = Build<SpriteBuilder>(offsets, 0f, options);
 
-        using var renderer = CreateDoomRenderer(Width, Height, Room(512), [TestSprites.Parse(definition, 0)]);
+        using var renderer = CreateDoomRenderer(Width, Height, Room(512), [sprite]);
         var player = PlayerAt(64, Location.Y);
 
         return new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray();

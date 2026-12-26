@@ -1,5 +1,3 @@
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Sprites;
@@ -40,13 +38,13 @@ public class SpriteDepthSorterTests
         XRight = 100
     };
 
-    private static RenderableBasicSprite Sprite(int id) => TestSprites.Basic(default, id);
+    private static SpriteInstance Sprite(int id) => new(id, id);
 
     private int[] Order(params SpriteOrderKey[] keys)
     {
-        var sprites = new RenderableSprite[keys.Length];
+        var sprites = new SpriteInstance[keys.Length];
         _sorter.Order(keys, sprites);
-        return [.. sprites.Select(s => s.Id)];
+        return [.. sprites.Select(s => s.StateIndex)];
     }
 
     [Fact]

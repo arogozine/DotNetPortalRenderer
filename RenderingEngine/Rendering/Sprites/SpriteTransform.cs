@@ -1,8 +1,7 @@
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
-using Tooling;
 
 namespace RenderingEngine.Rendering.Sprites;
 
@@ -10,71 +9,68 @@ namespace RenderingEngine.Rendering.Sprites;
 /// <summary>moves sprites into camera space, directly or through a mirror</summary>
 internal sealed class SpriteTransform
 {
-    // copies of sprites for the mirrored views, reused from one frame to the next
-    private readonly DynamicObjectPool<RenderableBasicSprite> _basicCopies
-        = new(static () => new RenderableBasicSprite { Sprite = null! }, static s => s.Sprite = null!);
-    private readonly DynamicObjectPool<RenderableWallSprite> _wallCopies
-        = new(static () => new RenderableWallSprite { Sprite = null! }, static s => s.Sprite = null!);
-    private readonly DynamicObjectPool<RenderableFloorSprite> _floorCopies
-        = new(static () => new RenderableFloorSprite { Sprite = null! }, static s => s.Sprite = null!);
     private readonly SpriteFrameBuffer _frames;
-    private readonly SpriteViewSelector _viewSelector;
+    private readonly SpriteViewSelector _viewSelector = new();
 
     public SpriteTransform(SpriteFrameBuffer frames)
     {
         _frames = frames;
-        _viewSelector = new SpriteViewSelector(_frames);
     }
 
-    public void ResetFrame()
-    {
-        _basicCopies.Reset();
-        _wallCopies.Reset();
-        _floorCopies.Reset();
-        _frames.ResetCopies();
-    }
+    public void ResetFrame() => _frames.ResetCopies();
 
     /// <summary>the width of the widest tile the sprite can show</summary>
-    public float WidestView(SpriteDefinition sprite) => _viewSelector.WidestView(sprite);
+    public float WidestView(MapSprite sprite) => _viewSelector.WidestView(sprite);
 
     /// <summary>
-    /// chooses the tile <paramref name="s"/> shows to the camera and moves its points into camera space.
-    /// Returns the sprite to draw: <paramref name="s"/> itself, or a copy of it for a mirrored view.
-    /// The copies come from object pools, and their view state from the frame buffer's copy arena.
+    /// chooses the tile the sprite shows to the camera and moves its points into camera space.
+    /// Returns the sprite to draw, which has a frame of its own in a mirrored view.
     /// </summary>
-    public RenderableSprite Place(RenderableSprite s, in SpriteCamera camera)
+    /// <param name="stateIndex">the index of <paramref name="state"/></param>
+    public SpriteInstance Place(int stateIndex, in SpriteState state, in SpriteCamera camera)
     {
-        RenderableSprite placed = camera.View is null ? s : Copy(s);
-
-        _viewSelector.DetermineAngle(placed, camera.Eye, camera.AnimationSeconds);
-
+        SpriteInstance placed = new(stateIndex, camera.View is null ? stateIndex : _frames.AcquireCopy());
         ref SpriteFrame frame = ref _frames.For(placed);
+        MapSprite sprite = state.Sprite;
+
+        // the slot keeps the view it showed last, which is only of use while it shows the same sprite
+        if (!ReferenceEquals(frame.Sprite, sprite))
+        {
+            frame.Sprite = sprite;
+            frame.Texture = sprite.Texture;
+            frame.Length = sprite.Length;
+            frame.ViewResized = false;
+        }
+
+        _viewSelector.DetermineAngle(in state, ref frame, camera.Eye, camera.AnimationSeconds);
 
         if (frame.ViewResized)
         {
             Vector2 halfWidth = new(frame.Length * 0.5f, 0f);
-            frame.PointA = placed.Location - halfWidth;
-            frame.PointB = placed.Location + halfWidth;
+            frame.PointA = state.Location - halfWidth;
+            frame.PointB = state.Location + halfWidth;
         }
         else
         {
-            frame.PointA = placed.PointA;
-            frame.PointB = placed.PointB;
+            frame.PointA = state.PointA;
+            frame.PointB = state.PointB;
         }
 
         // projection changes it for wall sprites, so every frame starts from the view's own
         frame.Flipped = frame.ViewFlipped ^ camera.Mirrored;
         frame.IntersectsView = false;
-        frame.Rotated = camera.ToCamera(placed.Location);
+        frame.Rotated = camera.ToCamera(state.Location);
 
-        if (placed is RenderableFloorSprite floorSprite)
+        if (sprite is MapFloorSprite floorSprite)
         {
+            Vector2 offset = state.Offset;
+
             frame.R1 = camera.ToCamera(frame.PointA);
             frame.R2 = camera.ToCamera(frame.PointB);
-            frame.R3 = camera.ToCamera(floorSprite.PointC);
-            frame.R4 = camera.ToCamera(floorSprite.PointD);
+            frame.R3 = camera.ToCamera(floorSprite.PointC + offset);
+            frame.R4 = camera.ToCamera(floorSprite.PointD + offset);
         }
-        else if (placed is RenderableWallSprite)
+        else if (sprite is MapWallSprite)
         {
             frame.R1 = camera.ToCamera(frame.PointA);
             frame.R2 = camera.ToCamera(frame.PointB);
@@ -94,21 +90,5 @@ internal sealed class SpriteTransform
         }
 
         return placed;
-    }
-
-    private RenderableSprite Copy(RenderableSprite s)
-    {
-        RenderableSprite copy = s switch
-        {
-            RenderableFloorSprite => _floorCopies.GetOrCreate(),
-            RenderableWallSprite => _wallCopies.GetOrCreate(),
-            _ => _basicCopies.GetOrCreate()
-        };
-
-        copy.Sprite = s.Sprite;
-        copy.CopyPlacementFrom(s);
-        copy.Index = _frames.AcquireCopy();
-
-        return copy;
     }
 }

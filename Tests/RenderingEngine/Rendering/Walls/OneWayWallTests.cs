@@ -1,7 +1,7 @@
 using System.Numerics;
 using Loading.Common;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using Xunit;
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
@@ -51,7 +51,7 @@ public unsafe class OneWayWallTests
     public void DrawOneWayWall_HidesTheSpritesBehindIt(bool oneWay, bool visible)
     {
         BGRA red = new(0xFFFF0000);
-        SpriteDefinition sprite = new SpriteBuilder
+        SpriteState sprite = new SpriteBuilder
         {
             Id = 1,
             SectorId = 1,
@@ -61,14 +61,14 @@ public unsafe class OneWayWallTests
             Texture = Solid(red)
         }.Build();
 
-        uint[] frame = Render(DoorwayRooms(oneWay), [TestSprites.Parse(sprite, 0)]);
+        uint[] frame = Render(DoorwayRooms(oneWay), [sprite]);
 
         Assert.Equal(visible, frame.Any(pixel => Is(pixel, red)));
     }
 
-    private static uint[] Render(RenderableSector[] sectors, RenderableSprite[] sprites)
+    private static uint[] Render(MapData map, SpriteState[] sprites)
     {
-        using var renderer = CreateDoomRenderer(Width, Height, sectors, sprites);
+        using var renderer = CreateDoomRenderer(Width, Height, map, sprites);
         var player = PlayerAt(64, 128);
 
         return new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray();

@@ -1,10 +1,9 @@
-using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering.Sprites;
 
 namespace RenderingEngine.Rendering.Memory;
 
 /// <summary>
-/// The per-view state of the sprites of one renderer. Map sprites are stored at their index (&gt;= 0).
+/// The per-view state of the sprites of one renderer. The frame of a sprite is stored at the index of its state (&gt;= 0).
 /// Mirrored copies take negative indices from an arena that is reset every frame. Chunks never move, so references stay valid when a copy is added.
 /// AI Assisted.
 /// </summary>
@@ -21,44 +20,30 @@ internal sealed class SpriteFrameBuffer
     private int _copyCount;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public ref SpriteFrame For(RenderableSprite sprite)
+    public ref SpriteFrame For(SpriteInstance sprite)
     {
-        ref SpriteFrame frame = ref sprite.Index >= 0
-            ? ref MapSlot(sprite.Index)
-            : ref CopySlot(-sprite.Index - 1);
-
-        if (!frame.Initialized)
+        if (sprite.FrameIndex >= 0)
         {
-            Initialize(ref frame, sprite);
+            return ref MapSlot(sprite.FrameIndex);
         }
 
-        return ref frame;
-    }
-
-    // the view starts with the sprite's own texture, width and ends
-    private static void Initialize(ref SpriteFrame frame, RenderableSprite sprite)
-    {
-        frame.Texture = sprite.Sprite.Texture;
-        frame.Length = sprite.Sprite.Length;
-        frame.PointA = sprite.PointA;
-        frame.PointB = sprite.PointB;
-        frame.Initialized = true;
+        return ref CopySlot(-sprite.FrameIndex - 1);
     }
 
     /// <summary>the floor outline of a sprite in this view. Only floor sprites use it.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public ref FloorOutline Outline(RenderableSprite sprite)
+    public ref FloorOutline Outline(SpriteInstance sprite)
     {
-        if (sprite.Index >= 0)
+        if (sprite.FrameIndex >= 0)
         {
-            return ref OutlineSlot(ref _mapOutlines, sprite.Index);
+            return ref OutlineSlot(ref _mapOutlines, sprite.FrameIndex);
         }
 
-        return ref OutlineSlot(ref _copyOutlines, -sprite.Index - 1);
+        return ref OutlineSlot(ref _copyOutlines, -sprite.FrameIndex - 1);
     }
 
     /// <summary>
-    /// a fresh frame for a mirrored copy, which starts from the sprite like any other.
+    /// an empty frame for a mirrored copy.
     /// Returns its index, which is negative.
     /// </summary>
     public int AcquireCopy()

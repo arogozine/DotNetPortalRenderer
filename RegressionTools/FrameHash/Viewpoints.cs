@@ -1,8 +1,7 @@
 using SoftwareRendererModels;
 using SoftwareRendererModels.Geometry;
+using SoftwareRendererModels.Map;
 using RenderingEngine;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
 namespace RegressionTools;
@@ -20,21 +19,22 @@ internal static class Viewpoints
         yield return (sx, sy, sz, session.Player.Sector, "spawn");
 
         // sprites spread over the whole map, each seen from the four sides
-        RenderableSprite[] sprites = session.Map.Sprites.Where(static s => s.SectorId >= 0).ToArray();
+        MapSector[] sectors = session.Map.Sectors;
+        SpriteState[] sprites = session.Map.InitialSprites.Where(static s => s.SectorId >= 0).ToArray();
         int stride = Math.Max(1, sprites.Length / SpriteViewpoints);
         Vector2[] sides = [new(0f, -ViewDistance), new(ViewDistance, 0f), new(0f, ViewDistance), new(-ViewDistance, 0f)];
 
         for (int i = 0; i < sprites.Length; i += stride)
         {
-            RenderableSprite sprite = sprites[i];
+            SpriteState sprite = sprites[i];
             Vector2 eye = sprite.Location + sides[i / stride % sides.Length];
 
-            if (SectorLocator.FindConnected(session.Map.Sectors, sprite.SectorId, eye) is not { } sector)
+            if (SectorLocator.FindConnected(sectors, sprite.SectorId, eye) is not { } sector)
             {
                 continue;
             }
 
-            float z = session.Map.Sectors[sector].Floor + MapConstants.PlayerHeight;
+            float z = session.Map.InitialSectors[sectors[sector].StateId].Floor + MapConstants.PlayerHeight;
 
             yield return (eye.X, eye.Y, z, sector, $"sprite{i}");
         }

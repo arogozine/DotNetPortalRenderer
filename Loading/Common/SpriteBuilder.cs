@@ -1,5 +1,6 @@
 using SoftwareRendererModels.Geometry;
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using Tooling;
 
@@ -7,7 +8,7 @@ namespace Loading.Common;
 
 // AI Assisted
 // mutable while a map loads. Build() computes the sprite's screen geometry from its texture,
-// so the read-only SpriteDefinition is complete when it is created.
+// so the read-only MapSprite is complete when it is created, and returns the state the sprite starts with.
 internal class SpriteBuilder
 {
     public required int Id { get; set; }
@@ -20,7 +21,7 @@ internal class SpriteBuilder
     public float Facing { get; set; }
     public short? Shade { get; set; }
 
-    public virtual SpriteDefinition Build()
+    public virtual SpriteState Build()
     {
         GameTextureInfo texture = Texture.Build();
         (float width, _) = texture.GetScaledDimensions();
@@ -29,29 +30,34 @@ internal class SpriteBuilder
         float rx1 = x - width * 0.5f;
         float rx2 = x + width * 0.5f;
 
-        return new SpriteDefinition
+        return CreateState(new MapSprite
         {
             Id = Id,
-            SectorId = SectorId,
-            Location = Location,
+            Origin = Location,
             PointA = new Vector2(rx1, y),
             PointB = new Vector2(rx2, y),
             Angle = Angle,
-            Height = Height,
             Texture = texture,
             AnimationAngle = AnimationAngle,
             Facing = Facing,
             Length = width,
             Shade = Shade
-        };
+        }, Height);
     }
+
+    protected SpriteState CreateState(MapSprite sprite, float height) => new(
+        Sprite: sprite,
+        Location: Location,
+        SectorId: SectorId,
+        Height: height,
+        Visible: true);
 }
 
 internal sealed class WallSpriteBuilder : SpriteBuilder
 {
     public bool TwoSided { get; set; }
 
-    public override SpriteDefinition Build()
+    public override SpriteState Build()
     {
         GameTextureInfo texture = Texture.Build();
         (float width, _) = texture.GetScaledDimensions();
@@ -86,22 +92,20 @@ internal sealed class WallSpriteBuilder : SpriteBuilder
         rx2 += x + shift.X;
         ry2 += y + shift.Y;
 
-        return new WallSprite
+        return CreateState(new MapWallSprite
         {
             Id = Id,
-            SectorId = SectorId,
-            Location = Location,
+            Origin = Location,
             PointA = new Vector2(rx1, ry1),
             PointB = new Vector2(rx2, ry2),
             Angle = Angle,
-            Height = Height + yOffset,
             Texture = texture,
             AnimationAngle = AnimationAngle,
             Facing = Facing,
             Length = width,
             Shade = Shade,
             TwoSided = TwoSided
-        };
+        }, Height + yOffset);
     }
 }
 
@@ -110,7 +114,7 @@ internal sealed class FloorSpriteBuilder : SpriteBuilder
     public bool OneSided { get; set; }
     public bool VisibleFromBelow { get; set; }
 
-    public override SpriteDefinition Build()
+    public override SpriteState Build()
     {
         GameTextureInfo texture = Texture.Build();
         (float width, float height) = texture.GetScaledDimensions();
@@ -138,23 +142,21 @@ internal sealed class FloorSpriteBuilder : SpriteBuilder
         // against the tile's right (sin, cos) and down (cos, -sin) directions
         Vector2 shift = new(-(sin * xOffset) - (cos * yOffset), (sin * yOffset) - (cos * xOffset));
 
-        return new FloorSprite
+        return CreateState(new MapFloorSprite
         {
             Id = Id,
-            SectorId = SectorId,
-            Location = Location,
+            Origin = Location,
             PointA = Geometry2D.RotateVertexAroundPoint(xFrom, yFrom, sin, cos, x, y) + shift,
             PointB = Geometry2D.RotateVertexAroundPoint(xTo, yFrom, sin, cos, x, y) + shift,
             PointC = Geometry2D.RotateVertexAroundPoint(xFrom, yTo, sin, cos, x, y) + shift,
             PointD = Geometry2D.RotateVertexAroundPoint(xTo, yTo, sin, cos, x, y) + shift,
             Angle = Angle,
-            Height = Height,
             Texture = texture,
             AnimationAngle = AnimationAngle,
             Facing = Facing,
             Shade = Shade,
             OneSided = OneSided,
             VisibleFromBelow = VisibleFromBelow
-        };
+        }, Height);
     }
 }

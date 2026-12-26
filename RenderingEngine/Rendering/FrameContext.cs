@@ -1,5 +1,5 @@
 using RenderingEngine.Snapshot;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 
 namespace RenderingEngine.Rendering;
 
@@ -18,15 +18,16 @@ internal readonly struct FrameContext
 
     public readonly float AnimationSeconds;
 
-    /// <summary>the real sectors, then the mirrored copies, which are still added between depths. The id of a sector is its index.</summary>
-    public readonly RenderableSector[] Sectors;
+    /// <summary>geometry, current state and mirror info</summary>
+    public readonly SectorTable Sectors;
 
-    public readonly RenderableSprite[] Sprites;
+    /// <summary>the current state of the sprites. Can be longer than <see cref="SpriteCount"/>.</summary>
+    public readonly SpriteState[] Sprites;
 
     /// <summary>how many of <see cref="Sprites"/> are in use</summary>
     public readonly int SpriteCount;
 
-    public FrameContext(in Eye eye, int frame, float animationSeconds, RenderableSector[] sectors, RenderableSprite[] sprites, int spriteCount)
+    public FrameContext(in Eye eye, int frame, float animationSeconds, in SectorTable sectors, SpriteState[] sprites, int spriteCount)
     {
         Eye = eye;
         EyeV = new EyeVectors(in eye);

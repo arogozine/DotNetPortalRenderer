@@ -1,6 +1,6 @@
 using Loading.Build;
 using Loading.Common;
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
 using System.Numerics;
 using Xunit;
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;

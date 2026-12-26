@@ -1,6 +1,6 @@
 using RenderingEngine.Rendering.Textures;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Runtime.Intrinsics.X86;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Walls;
@@ -30,14 +30,15 @@ internal sealed unsafe class SkyboxPass
 
     public void RenderSkyboxVector(
         in FrameContext frame,
-        RenderableSector sector,
+        MapSector sector,
         int sectorFromX, int sectorToX,
         ColumnScratch scratch)
     {
-        GameTextureInfo textureInfo = sector.CeilingTexture;
+        ref readonly SectorState state = ref frame.Sectors.StateOf(sector);
+        GameTextureInfo textureInfo = state.CeilingTexture;
         GameTexture texture = textureInfo.Texture;
 
-        ref uint ceilingTextureRef = ref _textures.GetBinaryRef<uint>(texture, textureInfo.Palette, sector.CeilingShade, TextureTransform.Normal);
+        ref uint ceilingTextureRef = ref _textures.GetBinaryRef<uint>(texture, textureInfo.Palette, state.CeilingShade, TextureTransform.Normal);
 
         uint* screenPtr = (uint*)_buffer;
         
@@ -58,14 +59,15 @@ internal sealed unsafe class SkyboxPass
 
     public void RenderSkyboxFloorVector(
         in FrameContext frame,
-        RenderableSector sector,
+        MapSector sector,
         int sectorFromX, int sectorToX,
         ColumnScratch scratch)
     {
-        GameTextureInfo textureInfo = sector.FloorTexture;
+        ref readonly SectorState state = ref frame.Sectors.StateOf(sector);
+        GameTextureInfo textureInfo = state.FloorTexture;
         GameTexture texture = textureInfo.Texture;
 
-        ref uint floorTextureRef = ref _textures.GetBinaryRef<uint>(texture, textureInfo.Palette, sector.FloorShade, TextureTransform.Normal);
+        ref uint floorTextureRef = ref _textures.GetBinaryRef<uint>(texture, textureInfo.Palette, state.FloorShade, TextureTransform.Normal);
 
         uint* screenPtr = (uint*)_buffer;
         
@@ -97,7 +99,7 @@ internal sealed unsafe class SkyboxPass
         int* wallStartPtr = _rows.TopPtr;
         int* wallEndPtr = _rows.BottomPtr;
 
-        RenderableWall wall = renderableWall.Wall;
+        MapWall wall = renderableWall.Wall;
         Debug.Assert(wall.MiddleTexture != null);
         DrawBasicSkyboxWall(in frame, renderableWall, wallStartPtr, wallEndPtr, wall.MiddleTexture, scratch);
 
@@ -117,7 +119,9 @@ internal sealed unsafe class SkyboxPass
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
 
-        ref uint wallTextureRef = ref _textures.GetBinaryRef<uint>(wallTexture.Texture, wallTexture.Palette, renderableWall.Wall.Shade ?? byte.MaxValue, TextureTransform.Normal);
+        MapWall wall = renderableWall.Wall;
+        short shade = wall.Shade ?? frame.Sectors.StateOf(wall.Sector).WallShade;
+        ref uint wallTextureRef = ref _textures.GetBinaryRef<uint>(wallTexture.Texture, wallTexture.Palette, shade, TextureTransform.Normal);
 
         uint* screenPtr = (uint*)_buffer;
 

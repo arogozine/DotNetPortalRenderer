@@ -1,4 +1,4 @@
-﻿using SoftwareRendererModels.RenderState;
+﻿using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Walls;
@@ -10,10 +10,10 @@ public class WallComparerTests
 {
     private readonly WallFrameBuffer _wallFrames = new();
 
-    private RenderableWall Wall(float x1, float y1, float x2, float y2) =>
-        WallTestFactory.Rotate(WallTestFactory.CreateWall(WallTestFactory.CreateSector(), 0, new Vector2(x1, y1), new Vector2(x2, y2)), _wallFrames);
+    private MapWall Wall(float x1, float y1, float x2, float y2) =>
+        WallTestFactory.Rotate(WallTestFactory.CreateWall(0, new Vector2(x1, y1), new Vector2(x2, y2)), _wallFrames);
 
-    private int Compare(RenderableWall x, RenderableWall y) =>
+    private int Compare(MapWall x, MapWall y) =>
         WallComparer.Compare(x, y, _wallFrames);
 
     [Fact]
@@ -87,11 +87,10 @@ public class WallComparerTests
     public void Compare_EndpointOnOtherLineAfterRotation_IsStillDecided(float playerX, float playerY)
     {
         (float sin, float cos) = MathF.SinCos(2.8755283f);
-        var sector = WallTestFactory.CreateSector();
 
-        RenderableWall Rotated(Vector2 a, Vector2 b)
+        MapWall Rotated(Vector2 a, Vector2 b)
         {
-            var wall = WallTestFactory.CreateWall(sector, 0, a, b);
+            var wall = WallTestFactory.CreateWall(0, a, b);
             return WallTestFactory.Rotate(wall, _wallFrames, sin, cos, playerX, playerY);
         }
 

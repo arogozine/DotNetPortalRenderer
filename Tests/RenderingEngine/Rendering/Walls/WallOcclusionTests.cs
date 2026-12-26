@@ -1,5 +1,5 @@
 ﻿using RenderingEngine.Snapshot;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering;
@@ -14,23 +14,27 @@ public class WallOcclusionTests
     // faces +Y, so world and rotated coordinates are identical
     private static readonly Eye Player = new() { Sin = 1f, Cos = 0f, X = 0f, Y = 0f, Z = 0f };
 
-    private static int[] Visible(int sectorViewId, params RenderableWall[] parents)
+    private static int[] Visible(int sectorViewId, params (MapWall Wall, int ViewId)[] parents)
     {
-        RenderableSector sector = WallTestFactory.CreateSector(id: 5, wallCount: 2, mirrorViewId: sectorViewId);
-        _ = WallTestFactory.AddWall(sector, 0, new Vector2(-3, 10), new Vector2(-1, 10));
-        _ = WallTestFactory.AddWall(sector, ParentWallId, new Vector2(1, 10), new Vector2(3, 10));
+        MapSector sector = WallTestFactory.CreateSector(5,
+            WallTestFactory.CreateIndexedWall(0, new Vector2(-3, 10), new Vector2(-1, 10)),
+            WallTestFactory.CreateIndexedWall(ParentWallId, new Vector2(1, 10), new Vector2(3, 10)));
+        SectorTable sectors = TestSectors.TableOfViews([(sector, sectorViewId), .. parents.Select(static p => (p.Wall.Sector, p.ViewId))]);
 
         var entry = new NeighborsToRender();
         entry.Initialize(sector);
 
         return WallTestFactory.CreateHelper(new WallFrameBuffer())
-            .DetermineWallsToRender(RenderTestHelpers.FrameOf(Player), sector, parents, entry)
+            .DetermineWallsToRender(RenderTestHelpers.FrameOf(Player, sectors), sector, parents.Select(static p => p.Wall).ToArray(), entry)
             .ToArray().Select(w => w.Id).Order().ToArray();
     }
 
-    private static RenderableWall Parent(int sectorViewId, bool mirror) =>
-        WallTestFactory.CreateWall(WallTestFactory.CreateSector(id: 9, mirrorViewId: sectorViewId), ParentWallId,
-            new Vector2(1, 5), new Vector2(3, 5), sectorTo: 5, mirror: mirror);
+    private static (MapWall Wall, int ViewId) Parent(int sectorViewId, bool mirror) =>
+        (Portal(9, ParentWallId, mirror), sectorViewId);
+
+    // into the sector under test
+    private static MapWall Portal(int fromSector, int id, bool mirror = false) =>
+        WallTestFactory.CreateSector(fromSector, WallTestFactory.CreateWall(id, new Vector2(1, 5), new Vector2(3, 5), sectorTo: 5, mirror: mirror)).Walls[0];
 
     [Fact]
     public void DetermineWallsToRender_ParentInTheSameView_HidesItsOwnCopy()
@@ -59,9 +63,8 @@ public class WallOcclusionTests
     [Fact]
     public void DetermineWallsToRender_MirrorSeenThroughAnEarlierMirror_KeepsTheWall()
     {
-        RenderableWall earlierMirror = Parent(sectorViewId: 0, mirror: true);
-        RenderableWall lastPortal = WallTestFactory.CreateWall(WallTestFactory.CreateSector(id: 8), 77,
-            new Vector2(1, 5), new Vector2(3, 5), sectorTo: 5);
+        (MapWall, int) earlierMirror = Parent(sectorViewId: 0, mirror: true);
+        (MapWall, int) lastPortal = (Portal(8, 77), 0);
 
         Assert.Equal([0, ParentWallId], Visible(sectorViewId: 2, earlierMirror, lastPortal));
     }

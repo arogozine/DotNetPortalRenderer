@@ -1,6 +1,5 @@
 using RenderingEngine.Snapshot;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
 using System.Numerics;
 using Loading.Common;
 using RenderingEngine.Rendering.Memory;
@@ -16,7 +15,7 @@ public class SpriteAngleSelectionTests
     private readonly SpriteFrameBuffer _spriteFrames = new();
     private int _nextIndex;
 
-    private ref SpriteFrame F(RenderableSprite sprite) => ref _spriteFrames.For(sprite);
+    private ref SpriteFrame F(SpriteInstance sprite) => ref _spriteFrames.For(sprite);
 
     // the five tiles of a 5-view sprite, laid out the way the CON loader lays them out
     private static TextureAngle[] FiveViewSprite(GameTexture[] tiles)
@@ -34,14 +33,14 @@ public class SpriteAngleSelectionTests
 
     private static GameTexture[] Tiles(int count) => Enumerable.Range(0, count).Select(static i => (GameTexture)new TestTexture($"tile{i}")).ToArray();
 
-    private RenderableBasicSprite AnimatedSprite(Vector2 location, float facing, params TextureAngle[][] frames) =>
+    private TestSprite AnimatedSprite(Vector2 location, float facing, params TextureAngle[][] frames) =>
         TestSprites.Basic(location, index: ++_nextIndex, texture: TestSprites.Info(frames[0][0].Texture), facing: facing,
             animation: new GameSpriteAnimation { AnimationToAngleToTexture = frames, FrameSeconds = 1f });
 
     private static Eye PlayerAt(float x, float y) =>
         RenderTestHelpers.PlayerAt(x, y, 0f);
 
-    private void Rotate(RenderableSprite sprite, Eye player, float animationSeconds = 0f)
+    private void Rotate(TestSprite sprite, Eye player, float animationSeconds = 0f)
     {
         var transform = new SpriteTransform(_spriteFrames);
         _ = transform.Place(sprite, new SpriteCamera(player, animationSeconds));
@@ -126,13 +125,41 @@ public class SpriteAngleSelectionTests
     {
         GameTexture[] tiles = Tiles(5);
         Vector2 location = new(0, 0);
-        RenderableBasicSprite sprite = AnimatedSprite(location, 0f, FiveViewSprite(tiles));
-        GameTexture original = sprite.Sprite.Texture.Texture;
+        TestSprite sprite = AnimatedSprite(location, 0f, FiveViewSprite(tiles));
+        GameTexture original = sprite.State.Sprite.Texture.Texture;
 
         Rotate(sprite, PlayerAround(location, 45f));
 
         Assert.Same(tiles[1], F(sprite).Texture.Texture);
-        Assert.Same(original, sprite.Sprite.Texture.Texture);
+        Assert.Same(original, sprite.State.Sprite.Texture.Texture);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Place_ChangedMapSprite_ShowsTheNewOne(bool viewsBefore, bool viewsAfter)
+    {
+        Vector2 location = new(0, 0);
+        GameTexture[] before = Tiles(5);
+        GameTexture[] after = [.. Enumerable.Range(0, 5).Select(static i => new TestTexture($"after{i}", 32, 16))];
+        TestSprite sprite = Sprite(before, viewsBefore, halfWidth: 4f);
+        Rotate(sprite, PlayerAround(location, 90f));
+        Assert.Same(before[viewsBefore ? 2 : 0], F(sprite).Texture.Texture);
+
+        sprite = sprite with { State = sprite.State with { Sprite = Sprite(after, viewsAfter, halfWidth: 16f).State.Sprite } };
+        Rotate(sprite, PlayerAround(location, 90f));
+
+        SpriteFrame frame = F(sprite);
+        Assert.Same(sprite.State.Sprite, frame.Sprite);
+        Assert.Same(after[viewsAfter ? 2 : 0], frame.Texture.Texture);
+        Assert.Equal(32f, frame.Length);
+        Assert.Equal(32f, Vector2.Distance(frame.R1, frame.R2), 0.001f);
+
+        TestSprite Sprite(GameTexture[] tiles, bool views, float halfWidth) =>
+            TestSprites.Basic(location, index: 1, halfWidth: halfWidth, texture: TestSprites.Info(tiles[0]),
+                animation: views ? new GameSpriteAnimation { AnimationToAngleToTexture = [FiveViewSprite(tiles)], FrameSeconds = 1f } : null);
     }
 
     [Fact]
@@ -140,7 +167,7 @@ public class SpriteAngleSelectionTests
     {
         GameTexture[] tiles = Tiles(5);
         Vector2 location = new(0, 0);
-        RenderableBasicSprite sprite = AnimatedSprite(location, 0f, FiveViewSprite(tiles));
+        TestSprite sprite = AnimatedSprite(location, 0f, FiveViewSprite(tiles));
 
         // 45 degrees: front-left view; 315 degrees: the same tile, mirrored
         Rotate(sprite, PlayerAround(location, 45f));
@@ -168,7 +195,7 @@ public class SpriteAngleSelectionTests
     {
         GameTexture[] tiles = Tiles(5);
         Vector2 location = new(3, -2);
-        RenderableBasicSprite sprite = AnimatedSprite(location, facingDegrees * MathF.PI / 180f, FiveViewSprite(tiles));
+        TestSprite sprite = AnimatedSprite(location, facingDegrees * MathF.PI / 180f, FiveViewSprite(tiles));
 
         Rotate(sprite, PlayerAround(location, facingDegrees + degreesFromHeading));
 
@@ -183,7 +210,7 @@ public class SpriteAngleSelectionTests
 
         for (float facing = 0f; facing < 360f; facing += 30f)
         {
-            RenderableBasicSprite sprite = AnimatedSprite(location, facing * MathF.PI / 180f, FiveViewSprite(tiles));
+            TestSprite sprite = AnimatedSprite(location, facing * MathF.PI / 180f, FiveViewSprite(tiles));
 
             Rotate(sprite, PlayerAround(location, facing));
 
@@ -197,7 +224,7 @@ public class SpriteAngleSelectionTests
     {
         GameTexture[] tiles = Tiles(5);
         Vector2 location = new(0, 0);
-        RenderableBasicSprite sprite = AnimatedSprite(location, 1.2f, FiveViewSprite(tiles));
+        TestSprite sprite = AnimatedSprite(location, 1.2f, FiveViewSprite(tiles));
 
         Rotate(sprite, PlayerAround(location, 1.2f * 180f / MathF.PI + 180f));
 
@@ -210,7 +237,7 @@ public class SpriteAngleSelectionTests
         GameTexture[] frameOne = Tiles(5);
         GameTexture[] frameTwo = Tiles(5);
         Vector2 location = new(0, 0);
-        RenderableBasicSprite sprite = AnimatedSprite(location, 0f, FiveViewSprite(frameOne), FiveViewSprite(frameTwo));
+        TestSprite sprite = AnimatedSprite(location, 0f, FiveViewSprite(frameOne), FiveViewSprite(frameTwo));
 
         Rotate(sprite, PlayerAround(location, 0f), animationSeconds: 0.5f);
         Assert.Same(frameOne[0], F(sprite).Texture.Texture);
@@ -253,11 +280,11 @@ public class SpriteAngleSelectionTests
             int expectedTile = k > 4 ? 8 - k : k;
             bool expectedFlip = k > 4;
 
-            RenderableBasicSprite sprite = AnimatedSprite(location, facing, FiveViewSprite(tiles));
+            TestSprite sprite = AnimatedSprite(location, facing, FiveViewSprite(tiles));
             Rotate(sprite, PlayerAt((float)(-cameraX / 8), (float)(cameraY / 8)));
 
             Assert.True(tiles[expectedTile] == F(sprite).Texture.Texture && expectedFlip == F(sprite).Flipped,
-                $"sprite angle {spriteAngle}, camera at {cameraAngle}: Duke shows tile {expectedTile} (flipped {expectedFlip}), engine tile {sprite.Sprite.Texture.Name} (flipped {F(sprite).Flipped})");
+                $"sprite angle {spriteAngle}, camera at {cameraAngle}: Duke shows tile {expectedTile} (flipped {expectedFlip}), engine tile {sprite.State.Sprite.Texture.Name} (flipped {F(sprite).Flipped})");
         }
     }
 }

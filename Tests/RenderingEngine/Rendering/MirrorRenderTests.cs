@@ -1,7 +1,7 @@
 ﻿using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using Loading.Common;
 
@@ -46,7 +46,7 @@ public unsafe class MirrorRenderTests
     /// <summary>
     /// A square room. Walls run clockwise, so the east wall (x = Size) is the first one. The west wall is two toned.
     /// </summary>
-    private static RenderableSector[] CreateRoom(bool eastIsMirror, bool westIsMirror)
+    private static MapData CreateRoom(bool eastIsMirror, bool westIsMirror)
     {
         SectorBuilder sector = EmptySector();
 
@@ -61,9 +61,9 @@ public unsafe class MirrorRenderTests
     // walls cache their rotation per frame number, so every render gets its own room
     private static uint[] Render(bool eastIsMirror, bool westIsMirror, float cos, int frames = 1)
     {
-        RenderableSector[] sectors = CreateRoom(eastIsMirror, westIsMirror);
+        MapData map = CreateRoom(eastIsMirror, westIsMirror);
 
-        using var renderer = CreateDoomRenderer(Width, Height, sectors);
+        using var renderer = CreateDoomRenderer(Width, Height, map);
 
         var player = PlayerAt(Size / 2, Size / 2, cos: cos);
         var frame = new uint[Width * Height];

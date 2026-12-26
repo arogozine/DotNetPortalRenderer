@@ -1,7 +1,7 @@
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using Loading.Common;
 
@@ -21,19 +21,19 @@ public unsafe class SpritePassTests
         return texture.Build();
     }
 
-    private static RenderableSprite Billboard(float x, float y, int sector) =>
+    private static TestSprite Billboard(float x, float y, int sector) =>
         TestSprites.Basic(new Vector2(x, y), sector: sector, halfWidth: 32, texture: Red());
 
-    private static RenderableSprite WallAligned(Vector2 a, Vector2 b, float alpha = 1f) =>
+    private static TestSprite WallAligned(Vector2 a, Vector2 b, float alpha = 1f) =>
         TestSprites.Wall(a, b, texture: Red(alpha), twoSided: true);
 
-    private static RenderableSprite FloorAligned(float near, float far, float left = 96, float alpha = 1f, int sector = 0) =>
+    private static TestSprite FloorAligned(float near, float far, float left = 96, float alpha = 1f, int sector = 0) =>
         TestSprites.Floor(new Vector2(near, left), new Vector2(near, left + 64), new Vector2(far, left + 64), new Vector2(far, left),
             sector: sector, texture: Red(alpha));
 
-    private static uint[] Render(RenderableSector[] sectors, RenderableSprite sprite, float x = 64, float y = 128)
+    private static uint[] Render(MapData map, SpriteState sprite, float x = 64, float y = 128)
     {
-        using var renderer = CreateDoomRenderer(Width, Height, sectors, [sprite]);
+        using var renderer = CreateDoomRenderer(Width, Height, map, [sprite]);
         var player = PlayerAt(x, y);
 
         return new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray();
@@ -42,6 +42,16 @@ public unsafe class SpritePassTests
     // the pixels the sprite shows in. Nothing else in these scenes has more red than green.
     private static int[] SpritePixels(uint[] frame) =>
         [.. Enumerable.Range(0, frame.Length).Where(i => new BGRA(frame[i]) is var p && p.R - p.G > 40)];
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DrawSprite_StateThatIsNotVisible_IsNotDrawn(bool visible)
+    {
+        SpriteState sprite = Billboard(150, 128, 0);
+
+        Assert.Equal(visible, SpritePixels(Render(Room(512), sprite with { Visible = visible })).Length > 0);
+    }
 
     [Theory]
     [InlineData(150, true)]

@@ -1,6 +1,7 @@
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
+using RenderingEngine.Rendering.Sprites;
 
 namespace Tests.RenderingEngine.Rendering;
 
@@ -16,7 +17,20 @@ internal sealed class TestTexture : GameTexture
 }
 
 /// <summary>
-/// The one place where tests create sprites as the renderer takes them. The index is where the sprite's frame is kept.
+/// a sprite as the renderer takes it, and the index of its state, where its frame is kept as well.
+/// AI Assisted.
+/// </summary>
+internal readonly record struct TestSprite(SpriteState State, int Index)
+{
+    public SpriteInstance Instance => new(Index, Index);
+
+    public static implicit operator SpriteState(TestSprite sprite) => sprite.State;
+
+    public static implicit operator SpriteInstance(TestSprite sprite) => sprite.Instance;
+}
+
+/// <summary>
+/// The one place where tests create sprites as the renderer takes them.
 /// AI Assisted.
 /// </summary>
 internal static class TestSprites
@@ -34,57 +48,54 @@ internal static class TestSprites
         RenderingOptions = TextureRenderingOptions.None
     };
 
-    /// <summary>a sprite made by a loader</summary>
-    public static RenderableSprite Parse(SpriteDefinition definition, int index = 0) => RenderableSprite.Create(definition, index);
+    public static SpriteInstance Place(this SpriteTransform transform, TestSprite sprite, in SpriteCamera camera) =>
+        transform.Place(sprite.Index, sprite.State, in camera);
 
     /// <summary>a face sprite, whose ends are <paramref name="halfWidth"/> from its location</summary>
-    public static RenderableBasicSprite Basic(Vector2 location, int id = 1, int index = 0, int sector = 0, float halfWidth = 0f,
-        GameTextureInfo? texture = null, float facing = 0f, GameSpriteAnimation? animation = null) => (RenderableBasicSprite)Parse(new SpriteDefinition
+    public static TestSprite Basic(Vector2 location, int id = 1, int index = 0, int sector = 0, float halfWidth = 0f,
+        GameTextureInfo? texture = null, float facing = 0f, GameSpriteAnimation? animation = null) => Create(new MapSprite
         {
             Id = id,
-            SectorId = sector,
-            Location = location,
+            Origin = location,
             PointA = location - new Vector2(halfWidth, 0),
             PointB = location + new Vector2(halfWidth, 0),
             Length = halfWidth * 2,
             Angle = 0f,
-            Height = 0f,
             Texture = texture ?? Info(),
             Facing = facing,
             AnimationAngle = animation
-        }, index);
+        }, index, sector);
 
     /// <summary>a wall sprite between two points, located in the middle</summary>
-    public static RenderableWallSprite Wall(Vector2 a, Vector2 b, int id = 1, int index = 0, int sector = 0,
-        GameTextureInfo? texture = null, bool twoSided = false) => (RenderableWallSprite)Parse(new WallSprite
+    public static TestSprite Wall(Vector2 a, Vector2 b, int id = 1, int index = 0, int sector = 0,
+        GameTextureInfo? texture = null, bool twoSided = false) => Create(new MapWallSprite
         {
             Id = id,
-            SectorId = sector,
-            Location = (a + b) / 2f,
+            Origin = (a + b) / 2f,
             PointA = a,
             PointB = b,
             Length = Vector2.Distance(a, b),
             Angle = 0f,
-            Height = 0f,
             Texture = texture ?? Info(),
             TwoSided = twoSided
-        }, index);
+        }, index, sector);
 
     /// <summary>a floor sprite with the given corners, located in the middle</summary>
-    public static RenderableFloorSprite Floor(Vector2 a, Vector2 b, Vector2 c, Vector2 d, int id = 1, int index = 0, int sector = 0,
-        float height = 0f, GameTextureInfo? texture = null, bool oneSided = false, bool visibleFromBelow = false) => (RenderableFloorSprite)Parse(new FloorSprite
+    public static TestSprite Floor(Vector2 a, Vector2 b, Vector2 c, Vector2 d, int id = 1, int index = 0, int sector = 0,
+        float height = 0f, GameTextureInfo? texture = null, bool oneSided = false, bool visibleFromBelow = false) => Create(new MapFloorSprite
         {
             Id = id,
-            SectorId = sector,
-            Location = (a + b + c + d) / 4f,
+            Origin = (a + b + c + d) / 4f,
             PointA = a,
             PointB = b,
             PointC = c,
             PointD = d,
             Angle = 0f,
-            Height = height,
             Texture = texture ?? Info(),
             OneSided = oneSided,
             VisibleFromBelow = visibleFromBelow
-        }, index);
+        }, index, sector, height);
+
+    private static TestSprite Create(MapSprite sprite, int index, int sector, float height = 0f) =>
+        new(new SpriteState(sprite, sprite.Origin, sector, height, Visible: true), index);
 }

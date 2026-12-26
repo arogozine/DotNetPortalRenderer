@@ -1,5 +1,4 @@
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using static RenderingEngine.Geometry.SlopeMath;
 using RenderingEngine.Rendering.Sprites;
@@ -70,7 +69,7 @@ internal static class WallProjection
     }
 
     internal static RenderablePlaneInfo CalculateLeftWallYPlaneInfo2(
-        ReadOnlySpan<RenderableSector> sectors, RenderableWall wall, in WallFrame wallFrame, int wallFromXOffset)
+        in SectorTable sectors, MapWall wall, in WallFrame wallFrame, int wallFromXOffset)
     {
         float wallLengthX = Math.Max(wallFrame.XRight - wallFrame.XLeft, 1);
         float wallStartY = wallFrame.YLeftCeil;
@@ -89,13 +88,12 @@ internal static class WallProjection
         float? portalFromStartY = null, portalToStartY = null;
         float? portalFromIncr = null, portalToIncr = null;
 
-        RenderableSector sector = wall.Sector;
-        RenderableSector? neighborSector = wall.IsPortal ? sectors[wall.Neighbor!.Value] : null;
-
-        bool wallSloped = neighborSector is not null && (sector.Settings.Sloped || neighborSector.Settings.Sloped);
+        ref readonly SectorState sector = ref sectors.StateOf(wall.Sector);
+        bool wallSloped = wall.IsPortal && (sector.Settings.Sloped || sectors.StateBehind(wall).Settings.Sloped);
 
         if (wallSloped)
         {
+            ref readonly SectorState neighborSector = ref sectors.StateBehind(wall);
             float sectorHeight = sector.Ceiling - sector.Floor;
 
             float portalFromEndY;
@@ -104,8 +102,8 @@ internal static class WallProjection
             // starting slope
             {
 
-                (float p_floorZ_a, float p_ceilingZ_a) = CalculateZAtPoint(neighborSector!, wallFrame.C1, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);
-                (float p_floorZ_b, float p_ceilingZ_b) = CalculateZAtPoint(neighborSector!, wallFrame.C2, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);
+                (float p_floorZ_a, float p_ceilingZ_a) = CalculateZAtPoint(in neighborSector, wallFrame.C1, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);
+                (float p_floorZ_b, float p_ceilingZ_b) = CalculateZAtPoint(in neighborSector, wallFrame.C2, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);
 
                 float pixelsPerHeightStart = (wallFrame.YLeftFloor - wallFrame.YLeftCeil) / sectorHeight;
                 float pixelsPerHeightEnd = (wallFrame.YRightFloor - wallFrame.YRightCeil) / sectorHeight;

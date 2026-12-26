@@ -1,4 +1,4 @@
-﻿using SoftwareRendererModels.RenderState;
+﻿using SoftwareRendererModels.Map;
 using System.Numerics;
 using System.Runtime.Intrinsics;
 using RenderingEngine.Geometry;
@@ -27,7 +27,8 @@ internal sealed class WallPlaneProjection
         _frames = frames;
     }
 
-    public void CalculateWallPlane(RenderableWall wall, ref WallFrame wallFrame, float pz, float yaw)
+    /// <param name="sector">the state of the sector of the wall</param>
+    public void CalculateWallPlane(MapWall wall, in SectorState sector, ref WallFrame wallFrame, float pz, float yaw)
     {
         // calculate the x, y for the wall on the screen for both points
         float rx1 = wallFrame.R1.X;
@@ -124,8 +125,8 @@ internal sealed class WallPlaneProjection
         wallFrame.XLeft = xLeftInt;
         wallFrame.XRight = xRightInt;
 
-        float sectorCeil = wall.Sector.Ceiling - pz;
-        float sectorFloor = wall.Sector.Floor - pz;
+        float sectorCeil = sector.Ceiling - pz;
+        float sectorFloor = sector.Floor - pz;
 
         // pack (ceil/ry1, floor/ry1, ceil/ry2, floor/ry2) into one SIMD divide
         Vector4 denomV = new(ry1, ry1, ry2, ry2);
@@ -144,11 +145,11 @@ internal sealed class WallPlaneProjection
         wallFrame.YRightFloor = xyzwV[3];
 
         // a sector with no floor/ceiling slope produces a sloped plane identical to the flat one.
-        bool sectorSloped = wall.Sector.FloorSlope.HasValue || wall.Sector.CeilingSlope.HasValue;
+        bool sectorSloped = sector.FloorSlope.HasValue || sector.CeilingSlope.HasValue;
 
         if (sectorSloped)
         {
-            (float yFloorA, float yCeilA, float yFloorB, float yCeilB) = ViewSlopeMath.CalculateSlopedFloorCeiling(wall.Sector, wall, _frames);
+            (float yFloorA, float yCeilA, float yFloorB, float yCeilB) = ViewSlopeMath.CalculateSlopedFloorCeiling(wall.Sector, in sector, wall, _frames);
 
             Vector4 slopedNumeratorV = new(yCeilA - pz, yFloorA - pz, yCeilB - pz, yFloorB - pz);
             Vector4 slopedPlaneV = halfHeightV - (slopedNumeratorV / denomV - yawV) * heightV;

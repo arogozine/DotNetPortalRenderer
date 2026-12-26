@@ -1,5 +1,5 @@
-﻿using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+﻿using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Rendering.Sprites;
 using Tests.RenderingEngine.Rendering.Walls;
@@ -20,14 +20,14 @@ public class SpriteProjectionTests
         _projection = new SpriteProjection(WallTestFactory.Width, WallTestFactory.Height);
     }
 
-    private static readonly RenderableBasicSprite BasicSprite = new() { Sprite = null!, Index = 0 };
-    private static readonly RenderableWallSprite WallSprite = new() { Sprite = null!, Index = 1 };
+    private static readonly MapSprite BasicSprite = TestSprites.Basic(default).State.Sprite;
+    private static readonly MapSprite WallSprite = TestSprites.Wall(default, default).State.Sprite;
 
-    private SpriteFrame Project(RenderableSprite sprite, Vector2 r1, Vector2 r2, float yaw = 0f, float? yScale = null, bool flipped = false)
+    private SpriteFrame Project(MapSprite sprite, Vector2 r1, Vector2 r2, float yaw = 0f, float? yScale = null, bool flipped = false)
     {
         var frame = new SpriteFrame
         {
-            Initialized = true,
+            Sprite = sprite,
             Texture = new GameTextureInfo
             {
                 Texture = _tile,
@@ -44,7 +44,7 @@ public class SpriteProjectionTests
             Flipped = flipped
         };
 
-        _projection.CalculateSpritePlane(sprite, ref frame, Floor, yaw);
+        _projection.CalculateSpritePlane(ref frame, Floor, yaw);
 
         return frame;
     }

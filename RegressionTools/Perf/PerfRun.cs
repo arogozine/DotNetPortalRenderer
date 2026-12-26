@@ -1,5 +1,4 @@
 using RenderingEngine.Snapshot;
-using SoftwareRendererModels.FixedState;
 using RenderingEngine;
 using RenderingEngine.Rendering;
 using System.Diagnostics;

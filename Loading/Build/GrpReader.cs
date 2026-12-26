@@ -2,14 +2,15 @@
 using BuildAssetLoader.Map;
 using BuildAssetLoader.Texture;
 using Tooling;
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 
 namespace Loading.Build;
 
 // AI Assisted
 internal static class GrpReader
 {
-    public static MapDefinition LoadBuildMap(GrpFile grp, string mapName, Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames, AssetStore assets)
+    public static MapData LoadBuildMap(GrpFile grp, string mapName, Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames, AssetStore assets)
     {
         if (BuildFileParser.IsMapFileName(mapName))
         {

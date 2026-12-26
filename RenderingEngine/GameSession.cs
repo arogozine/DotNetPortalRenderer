@@ -1,6 +1,5 @@
 using RenderingEngine.Snapshot;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using RenderingEngine.Rendering.Textures;
 using RenderingEngine.Simulation;
 
@@ -15,7 +14,7 @@ public sealed class GameSession
     private readonly TimeProvider _time;
     private readonly long _animationStartTimestamp;
 
-    public RenderableMap Map { get; }
+    public MapData Map { get; }
     public PlayerState Player { get; }
     public GameResourceType ResourceType { get; }
 
@@ -28,7 +27,7 @@ public sealed class GameSession
         PlayerStartDefinition start = game.Map.Player;
 
         ResourceType = game.ResourceType;
-        Map = RenderableMap.Create(game.Map);
+        Map = game.Map;
         Player = new PlayerState
         {
             Angle = start.ViewAngle,

@@ -1,4 +1,5 @@
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
 
@@ -11,7 +12,8 @@ namespace RenderingEngine.Rendering.Sprites;
 /// </summary>
 internal struct SpriteFrame
 {
-    public bool Initialized;
+    /// <summary>what the slot shows. Null until a sprite is placed in it.</summary>
+    public MapSprite Sprite;
     public GameTextureInfo Texture;
     public float Length;
     public Vector2 PointA;

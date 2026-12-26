@@ -1,4 +1,4 @@
-﻿using SoftwareRendererModels.FixedState;
+﻿using SoftwareRendererModels.Map;
 using System.Numerics;
 
 namespace RenderingEngine.Rendering.Mirrors;
@@ -17,12 +17,12 @@ internal sealed class MirrorViewRegistry
     /// </summary>
     /// <param name="parent">The view the mirror is seen from. Null for the real map.</param>
     /// <param name="mirrorLine">The mirror, in the coordinates of <paramref name="parent"/></param>
-    public MirrorView GetView(MirrorView? parent, LineDefinition mirrorLine)
+    public MirrorView GetView(MirrorView? parent, MapWall mirrorLine)
     {
         return GetView(parent, mirrorLine.Id, mirrorLine.PointA, mirrorLine.PointB);
     }
 
-    public MirrorView GetView(MirrorView? parent, int mirrorLineId, LineVector pointA, LineVector pointB)
+    public MirrorView GetView(MirrorView? parent, int mirrorLineId, Vector2 pointA, Vector2 pointB)
     {
         var key = (parent?.Id ?? 0, mirrorLineId);
 

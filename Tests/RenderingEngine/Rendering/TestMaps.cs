@@ -1,6 +1,6 @@
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using Loading.Common;
 
@@ -21,15 +21,16 @@ internal static class TestMaps
         FloorTexture = floor ?? Solid(BGRA.Green),
         CeilingTexture = ceiling ?? Solid(BGRA.Blue),
         FloorShade = 255,
-        CeilingShade = 255
+        CeilingShade = 255,
+        WallShade = 255
     };
 
     /// <summary>a lit wall, or a portal when <paramref name="sectorTo"/> is given</summary>
     public static LineBuilder Wall(int id, Vector2 a, Vector2 b, TextureInfoBuilder? middle, int? sectorTo = null) => new()
     {
         Id = id,
-        PointA = new LineVector(id * 2, a),
-        PointB = new LineVector((id * 2) + 1, b),
+        PointA = a,
+        PointB = b,
         SectorTo = sectorTo,
         UpperTexture = null,
         MiddleTexture = middle,
@@ -76,34 +77,48 @@ internal static class TestMaps
     }
 
     // the texture pass looks at neighbors, so it takes the whole map
-    public static RenderableSector[] Map(params SectorBuilder[] sectors)
+    public static MapData Map(params SectorBuilder[] sectors)
     {
         TexturePropertiesPass.DetermineUntiledTextures([.. sectors]);
 
-        return [.. sectors.Select(sector => TestSectors.Parse(sector.Build()))];
+        return new MapData
+        {
+            Player = new PlayerStartDefinition { Where = default, ViewAngle = 0f, Sector = 0 },
+            Sectors = [.. sectors.Select(TestSectors.BuildGeometry)],
+            InitialSectors = [.. sectors.Select(static sector => sector.BuildState())],
+            InitialSprites = []
+        };
     }
 
-    public static RenderableSector[] Room(float depth) =>
+    public static MapData WithSprites(this MapData map, params SpriteState[] sprites) => new()
+    {
+        Player = map.Player,
+        Sectors = map.Sectors,
+        InitialSectors = map.InitialSectors,
+        InitialSprites = sprites
+    };
+
+    public static MapData Room(float depth) =>
         Map(Sector(0, [new(depth, 256), new(depth, 0), new(0, 0), new(0, 256)]));
 
     // the far wall is a mirror, which leads back into its own sector
-    public static RenderableSector[] MirrorRoom() =>
+    public static MapData MirrorRoom() =>
         Map(Sector(0, [new(512, 256, 0, true), new(512, 0), new(0, 0), new(0, 256)]));
 
     // two rooms side by side, joined by a doorway from y = 64 to y = 192 at x = 256
-    public static RenderableSector[] TwoRooms() => Map(
+    public static MapData TwoRooms() => Map(
         Sector(0, [new(256, 256), new(256, 192, 1), new(256, 64), new(256, 0), new(0, 0), new(0, 256)]),
         Sector(1, [new(512, 256), new(512, 0), new(256, 0), new(256, 64, 0), new(256, 192), new(256, 256)]));
 
     // TwoRooms with a see-through texture across the doorway, and optionally a pillar in front of it
-    public static RenderableSector[] GratedRooms(bool pillar) => Map(
+    public static MapData GratedRooms(bool pillar) => Map(
         Sector(0,
             [new(256, 256), new(256, 192, 1, Grate: true), new(256, 64), new(256, 0), new(0, 0), new(0, 256)],
             pillar ? [new(200, 160), new(200, 96), new(232, 96), new(232, 160)] : null),
         Sector(1, [new(512, 256), new(512, 0), new(256, 0), new(256, 64, 0), new(256, 192), new(256, 256)]));
 
     // TwoRooms with a texture of zero texels across the doorway, either one-way or see-through
-    public static RenderableSector[] DoorwayRooms(bool oneWay)
+    public static MapData DoorwayRooms(bool oneWay)
     {
         SectorBuilder near = Sector(0, [new(256, 256), new(256, 192, 1, Grate: true), new(256, 64), new(256, 0), new(0, 0), new(0, 256)]);
         near.Walls[1].MiddleTexture = Solid(default);
@@ -113,7 +128,7 @@ internal static class TestMaps
     }
 
     // TwoRooms with the given texture across the doorway, see-through
-    public static RenderableSector[] MaskedRooms(TextureInfoBuilder middle)
+    public static MapData MaskedRooms(TextureInfoBuilder middle)
     {
         SectorBuilder near = Sector(0, [new(256, 256), new(256, 192, 1, Grate: true), new(256, 64), new(256, 0), new(0, 0), new(0, 256)]);
         near.Walls[1].MiddleTexture = middle;
@@ -122,7 +137,7 @@ internal static class TestMaps
     }
 
     // a one-way doorway into a room with a higher floor and a lower ceiling, so there are steps above and below it
-    public static RenderableSector[] SteppedOneWayRooms(BGRA upper, BGRA middle, BGRA lower)
+    public static MapData SteppedOneWayRooms(BGRA upper, BGRA middle, BGRA lower)
     {
         SectorBuilder near = Sector(0, [new(256, 256), new(256, 192, 1), new(256, 64), new(256, 0), new(0, 0), new(0, 256)]);
         near.Walls[1].UpperTexture = Solid(upper);
@@ -139,12 +154,12 @@ internal static class TestMaps
         return Map(near, far);
     }
 
-    public static RenderableSector[] RoomWithPillar() => Map(
+    public static MapData RoomWithPillar() => Map(
         Sector(0,
             [new(512, 256), new(512, 0), new(0, 0), new(0, 256)],
             [new(200, 160), new(200, 96), new(232, 96), new(232, 160)]));
 
     // the far half of the upper side is cut away
-    public static RenderableSector[] CornerRoom() =>
+    public static MapData CornerRoom() =>
         Map(Sector(0, [new(256, 256), new(256, 128), new(512, 128), new(512, 0), new(0, 0), new(0, 256)]));
 }

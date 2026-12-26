@@ -1,9 +1,9 @@
 using RenderingEngine.Snapshot;
 using BenchmarkDotNet.Attributes;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Rendering;
+using RenderingEngine.Rendering.Mirrors;
 using RenderingEngine.Rendering.Walls;
 
 namespace Benchmark.Benchmarks;
@@ -17,7 +17,8 @@ public class WallFrameUpdate
     private const int WallsPerSector = 64;
 
     private WallSelector _selector = null!;
-    private RenderableSector[] _sectors = null!;
+    private MapSector[] _sectors = null!;
+    private SectorTable _table;
     private Eye _eye;
     private int _frame;
 
@@ -26,14 +27,12 @@ public class WallFrameUpdate
     {
         _selector = new WallSelector(CalculationResources.Create(640, 400));
 
-        List<SectorDefinition> definitions = new(SectorCount);
+        _sectors = [.. Enumerable.Range(0, SectorCount).Select(CreateSector)];
 
-        for (int s = 0; s < SectorCount; s++)
-        {
-            definitions.Add(CreateSectorDefinition(s));
-        }
-
-        _sectors = RenderableMap.CreateSectors(definitions);
+        var state = new SectorState(
+            Floor: 0f, Ceiling: 128f, FloorTexture: null!, CeilingTexture: null!, FloorShade: 0, CeilingShade: 0, WallShade: 0,
+            FloorSlope: null, CeilingSlope: null, FloorRotation: null, CeilingRotation: null, Settings: MapSectorSettings.None);
+        _table = new SectorTable(_sectors, [.. Enumerable.Repeat(state, SectorCount)], new MirrorInfo?[SectorCount]);
 
         _eye = new Eye { Sin = 0f, Cos = 1f, X = 0f, Y = 0f, Z = 0f };
     }
@@ -44,10 +43,10 @@ public class WallFrameUpdate
         _selector.ResetFrame();
         _frame++;
 
-        FrameContext frame = new(in _eye, _frame, 0f, _sectors, [], 0);
+        FrameContext frame = new(in _eye, _frame, 0f, in _table, [], 0);
         int visible = 0;
 
-        foreach (RenderableSector sector in _sectors)
+        foreach (MapSector sector in _sectors)
         {
             visible += _selector.CalculateRotatedWallsRelativeToPlayer(in frame, sector).Length;
         }
@@ -55,41 +54,28 @@ public class WallFrameUpdate
         return visible;
     }
 
-    private static SectorDefinition CreateSectorDefinition(int id)
+    private static MapSector CreateSector(int id)
     {
-        var sector = new SectorDefinition
-        {
-            Id = id,
-            Settings = MapSectorSettings.None,
-            Floor = 0,
-            Ceiling = 128,
-            FloorTexture = null!,
-            CeilingTexture = null!,
-            FloorShade = 0,
-            CeilingShade = 0,
-        };
+        var walls = new MapWall[WallsPerSector];
 
-        for (int i = 0; i < WallsPerSector; i++)
+        for (int i = 0; i < walls.Length; i++)
         {
-            int lineId = (id * WallsPerSector) + i;
-            Vector2 a = Point(lineId);
-            Vector2 b = Point(lineId + 1);
+            int wallId = (id * WallsPerSector) + i;
 
-            sector.Walls.Add(new LineDefinition
+            walls[i] = new MapWall
             {
-                Id = lineId,
-                PointA = new LineVector(lineId, a),
-                PointB = new LineVector(lineId + 1, b),
-                SectorTo = null,
+                Id = wallId,
+                Index = wallId,
+                PointA = Point(wallId),
+                PointB = Point(wallId + 1),
+                Neighbor = null,
                 UpperTexture = null,
                 MiddleTexture = null,
-                LowerTexture = null,
-                UpperShade = 0,
-                LowerShade = 0,
-            });
+                LowerTexture = null
+            };
         }
 
-        return sector;
+        return new MapSector(id, stateId: id, walls);
     }
 
     private static Vector2 Point(int index)

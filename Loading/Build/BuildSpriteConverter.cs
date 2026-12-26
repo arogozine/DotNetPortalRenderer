@@ -1,5 +1,5 @@
 ﻿using BuildAssetLoader.Map;
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
 using System.Numerics;
 using Loading.Common;
 

@@ -3,7 +3,8 @@ using DoomAssetLoader.Decorate;
 using DoomAssetLoader.Map;
 using DoomAssetLoader.Udmf;
 using DoomAssetLoader.Wad;
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using Loading.Common;
 
 namespace Loading.Doom;
@@ -11,7 +12,7 @@ namespace Loading.Doom;
 [SkipLocalsInit]
 internal static class UdmfMapConverter
 {
-    internal static MapDefinition ExtractDoomMap(WadFile wad, WadLump textLump, string mapName, AssetStore assets)
+    internal static MapData ExtractDoomMap(WadFile wad, WadLump textLump, string mapName, AssetStore assets)
     {
         var map = WadLumpParser.ReadTextMap(textLump);
 
@@ -67,6 +68,7 @@ internal static class UdmfMapConverter
                 CeilingTexture = GetCeilingTextureInfo(sector),
                 FloorShade = DoomMapConverter.ClampSectorShade(sector.LightLevel),
                 CeilingShade = DoomMapConverter.ClampSectorShade(sector.LightLevel),
+                WallShade = sector.LightLevel,
                 RotationCeiling = ToRadians(sector.RotationCeiling),
                 RotationFloor = ToRadians(sector.RotationFloor)
             };
@@ -88,14 +90,14 @@ internal static class UdmfMapConverter
                 var line = new LineBuilder
                 {
                     Id = lineInfo.LineDefId,
-                    PointA = lineInfo.Left ? DoomMapConverter.ToVector(vertex2, linedef.V2) : DoomMapConverter.ToVector(vertex1, linedef.V1),
-                    PointB = lineInfo.Left ? DoomMapConverter.ToVector(vertex1, linedef.V1) : DoomMapConverter.ToVector(vertex2, linedef.V2),
+                    PointA = lineInfo.Left ? DoomMapConverter.ToVector(vertex2) : DoomMapConverter.ToVector(vertex1),
+                    PointB = lineInfo.Left ? DoomMapConverter.ToVector(vertex1) : DoomMapConverter.ToVector(vertex2),
                     SectorTo = lineInfo.ParentSectorId,
                     UpperTexture = DoomMapConverter.ToTextureInfo(lineInfo.UpperTexture, lineInfo.XOffsetTop, lineInfo.YOffsetTop, !lineInfo.LowerUnpegged, assets),
                     MiddleTexture = middleTexture,
                     LowerTexture = DoomMapConverter.ToTextureInfo(lineInfo.LowerTexture, lineInfo.XOffsetBottom, lineInfo.YOffsetBottom, lineInfo.UpperUnpegged, assets),
-                    UpperShade = sector.LightLevel,
-                    LowerShade = sector.LightLevel,
+                    UpperShade = null,
+                    LowerShade = null,
                     TwoSided = twoSided,
                     Traversable = (linedef.Blocking ?? linedef.BlockPlayers) != true
                 };
@@ -110,12 +112,12 @@ internal static class UdmfMapConverter
         DoomOffsetPass.RecalculateOffsets(sectors, assets);
         TexturePropertiesPass.DetermineUntiledTextures(sectors);
 
-        List<SectorDefinition> builtSectors = sectors.ConvertAll(sector => sector.Build());
+        (MapSector[] builtSectors, SectorState[] states) = SectorBuilder.BuildAll(sectors);
 
         float viewAngle = MathF.PI * (player1Start.Angle / 180f);
-        (int sectorId, int z) = DoomMapConverter.LocatePlayerStart(CollectionsMarshal.AsSpan(builtSectors), player1Start.X, player1Start.Y);
+        (int sectorId, float z) = DoomMapConverter.LocatePlayerStart(builtSectors, states, player1Start.X, player1Start.Y);
 
-        return new MapDefinition
+        return new MapData
         {
             Player = new PlayerStartDefinition
             {
@@ -123,8 +125,9 @@ internal static class UdmfMapConverter
                 Where = (player1Start.X, player1Start.Y, z),
                 Sector = sectorId
             },
-            Sprites = DoomSpriteConverter.BuildSprites(sprites, CollectionsMarshal.AsSpan(builtSectors)),
-            Sectors = builtSectors
+            Sectors = builtSectors,
+            InitialSectors = states,
+            InitialSprites = DoomSpriteConverter.BuildSprites(sprites, builtSectors)
         };
 
         TextureInfoBuilder GetCeilingTextureInfo(UdmfSector sector)

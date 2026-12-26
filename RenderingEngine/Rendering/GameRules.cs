@@ -1,5 +1,5 @@
 using RenderingEngine.Rendering.Memory;
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
 using RenderingEngine.Rendering.Walls;
 using RenderingEngine.Rendering.Textures;
 using Tooling;

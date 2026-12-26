@@ -1,5 +1,4 @@
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using Tooling;
 
@@ -18,11 +17,11 @@ internal static class SectorLocator
     /// <summary>
     /// The first sector, in map order, that contains <paramref name="point"/>
     /// </summary>
-    public static int? FindFirst(ReadOnlySpan<SectorDefinition> sectors, Vector2 point)
+    public static int? FindFirst(ReadOnlySpan<MapSector> sectors, Vector2 point)
     {
         for (int i = 0; i < sectors.Length; i++)
         {
-            if (Geometry2D.IsPointInPolygon(CollectionsMarshal.AsSpan(sectors[i].Walls), point))
+            if (Geometry2D.IsPointInPolygon(sectors[i].Walls, point))
             {
                 return i;
             }
@@ -34,7 +33,7 @@ internal static class SectorLocator
     /// <summary>
     /// The nearest sector containing <paramref name="point"/> that can be reached from <paramref name="startSector"/> through portals
     /// </summary>
-    public static int? FindConnected(ReadOnlySpan<RenderableSector> sectors, int startSector, Vector2 point)
+    public static int? FindConnected(ReadOnlySpan<MapSector> sectors, int startSector, Vector2 point)
     {
         HashSet<int> checkedSectors = _checkedSectors ??= [];
         Queue<int> uncheckedSectors = _uncheckedSectors ??= new();
@@ -45,14 +44,14 @@ internal static class SectorLocator
 
         while (uncheckedSectors.TryDequeue(out int i))
         {
-            RenderableSector sector = sectors[i];
+            MapSector sector = sectors[i];
 
             if (Geometry2D.IsPointInPolygon(sector.Walls, point))
             {
                 return i;
             }
 
-            foreach (RenderableWall wall in sector.Walls)
+            foreach (MapWall wall in sector.Walls)
             {
                 if (wall.IsPortal && checkedSectors.Add(wall.Neighbor!.Value))
                 {
@@ -67,13 +66,13 @@ internal static class SectorLocator
     /// <summary>
     /// Of all the sectors containing <paramref name="point"/>, the one <see cref="SectorInSectorComparer"/> orders first
     /// </summary>
-    public static int? FindInnermost(ReadOnlySpan<SectorDefinition> sectors, Vector2 point)
+    public static int? FindInnermost(ReadOnlySpan<MapSector> sectors, Vector2 point)
     {
-        List<SectorDefinition> candidates = [];
+        List<MapSector> candidates = [];
 
         for (int i = sectors.Length - 1; i >= 0; i--)
         {
-            if (Geometry2D.IsPointInPolygon(CollectionsMarshal.AsSpan(sectors[i].Walls), point))
+            if (Geometry2D.IsPointInPolygon(sectors[i].Walls, point))
             {
                 candidates.Add(sectors[i]);
             }

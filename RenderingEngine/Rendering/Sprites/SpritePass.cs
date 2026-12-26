@@ -1,7 +1,7 @@
 using RenderingEngine.Rendering.Textures;
 using Tooling;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Pixels;
@@ -138,41 +138,44 @@ internal sealed unsafe class SpritePass
         TransparentWall renderableWall,
         ColumnScratch scratch)
     {
-        RenderableWall wall = renderableWall.Wall;
+        MapWall wall = renderableWall.Wall;
         GameTextureInfo textureInfo = wall.MiddleTexture!;
 
         TexturedSpans spans = _rules.CalculateTransparentWall(in frame, renderableWall, scratch.RunsPtr);
 
         _ = RepeatedValues.PopulateRepeatedValuesInPlace(spans.RunsPtr, spans.ToX - spans.FromX + 1);
 
-        RenderableSector sector = wall.Sector;
+        short shade = wall.Shade ?? frame.Sectors.StateOf(wall.Sector).WallShade;
 
-        DrawSpriteShared(sector, renderableWall.Wall.Shade, false, in spans, false, textureInfo, _rules.TransparentWallsTile);
+        DrawSpriteShared(shade, false, in spans, false, textureInfo, _rules.TransparentWallsTile);
     }
 
     public void DrawSprite(
         in FrameContext frame,
-        RenderableSprite sprite,
+        SpriteInstance sprite,
         int depth,
         ColumnScratch scratch)
     {
-        switch (sprite)
+        ref readonly SpriteState state = ref frame.Sprites[sprite.StateIndex];
+        short shade = state.Sprite.Shade ?? frame.Sectors.StateOf(frame.Sectors[state.SectorId]).FloorShade;
+
+        switch (state.Sprite)
         {
-            case RenderableWallSprite renderableWallSprite:
-                DrawWallSprite(in frame, renderableWallSprite, depth, _clipper.ColumnLayers(sprite), scratch);
+            case MapWallSprite:
+                DrawWallSprite(sprite, shade, depth, scratch);
                 break;
-            case RenderableFloorSprite renderableFloorSprite:
-                DrawFloorSprite(in frame, renderableFloorSprite, depth, scratch);
+            case MapFloorSprite floorSprite:
+                DrawFloorSprite(in frame, sprite, floorSprite, shade, depth, scratch);
                 break;
-            case RenderableBasicSprite renderableSprite:
-                DrawFaceSprite(in frame, renderableSprite, depth, _clipper.ColumnLayers(sprite), scratch);
+            default:
+                DrawFaceSprite(sprite, shade, depth, scratch);
                 break;
         }
     }
 
-    private unsafe void DrawFaceSprite(in FrameContext frame, RenderableBasicSprite sprite, int depth,
-        ReadOnlySpan<int> columnLayers, ColumnScratch scratch)
+    private unsafe void DrawFaceSprite(SpriteInstance sprite, short shade, int depth, ColumnScratch scratch)
     {
+        ReadOnlySpan<int> columnLayers = _clipper.ColumnLayers(sprite);
         ref SpriteFrame spriteFrame = ref _spriteFrames.For(sprite);
         uint* texelXPtr = (uint*)_texels.TexelXPtr;
         uint* texelYPtr = (uint*)_texels.TexelYPtr;
@@ -193,8 +196,6 @@ internal sealed unsafe class SpritePass
         int textureWidth = texture.Width;
 
         float cameraWidthIncr = 2.0f / width * EngineConstants.CameraPlaneX;
-
-        RenderableSector sector = frame.Sectors[sprite.SectorId];
 
         float rx1 = spriteFrame.R1.X;
 
@@ -263,12 +264,12 @@ internal sealed unsafe class SpritePass
 
         TexturedSpans spans = _texels.Spans(_texels.SpanTopPtr, _texels.SpanBottomPtr, repeatedCountPtr, spriteFromX, spriteToX);
 
-        DrawSpriteShared(sector, sprite.Shade, spriteFrame.Flipped, in spans, true, texture);
+        DrawSpriteShared(shade, spriteFrame.Flipped, in spans, true, texture);
     }
 
-    private unsafe void DrawWallSprite(in FrameContext frame, RenderableWallSprite sprite, int depth,
-        ReadOnlySpan<int> columnLayers, ColumnScratch scratch)
+    private unsafe void DrawWallSprite(SpriteInstance sprite, short shade, int depth, ColumnScratch scratch)
     {
+        ReadOnlySpan<int> columnLayers = _clipper.ColumnLayers(sprite);
         ref readonly SpriteFrame spriteFrame = ref _spriteFrames.For(sprite);
         uint* texelXPtr = (uint*)_texels.TexelXPtr;
         uint* texelYPtr = (uint*)_texels.TexelYPtr;
@@ -287,8 +288,6 @@ internal sealed unsafe class SpritePass
         int width = _pixelWidth;
         int textureHeight = texture.Height;
         int textureWidth = texture.Width;
-
-        RenderableSector sector = frame.Sectors[sprite.SectorId];
 
         int xLeft = spriteFrame.XLeft;
         int xRight = spriteFrame.XRight;
@@ -361,12 +360,11 @@ internal sealed unsafe class SpritePass
 
         TexturedSpans spans = _texels.Spans(_texels.SpanTopPtr, _texels.SpanBottomPtr, repeatedCountPtr, spriteFromX, spriteToX);
 
-        DrawSpriteShared(sector, sprite.Shade, spriteFrame.Flipped, in spans, false, texture);
+        DrawSpriteShared(shade, spriteFrame.Flipped, in spans, false, texture);
     }
 
     private void DrawSpriteShared(
-        RenderableSector sector,
-        short? shade,
+        short shade,
         bool flipped,
         in TexturedSpans spans,
         bool renderHorizontally,
@@ -377,7 +375,7 @@ internal sealed unsafe class SpritePass
         uint* screenPtr = (uint*)_buffer;
         bool opaque = Math.Clamp(texture.Alpha, 0f, 1f) == 1f;
 
-        ref uint textureRef = ref _textures.GetBinaryRef<uint>(texture.Texture, texture.Palette, shade ?? sector.FloorShade,
+        ref uint textureRef = ref _textures.GetBinaryRef<uint>(texture.Texture, texture.Palette, shade,
             SpanDrawer.ColumnTransform(texture.RenderingOptions, flipped));
 
         fixed (uint* texturePtr = &textureRef)
@@ -406,14 +404,14 @@ internal sealed unsafe class SpritePass
 
     private void DrawFloorSprite(
         in FrameContext frame,
-        RenderableFloorSprite sprite,
+        SpriteInstance sprite,
+        MapFloorSprite floorSprite,
+        short shade,
         int depth,
         ColumnScratch scratch)
     {
         ref SpriteFrame spriteFrame = ref _spriteFrames.For(sprite);
         ref FloorOutline outline = ref _spriteFrames.Outline(sprite);
-        RenderableSector sector = frame.Sectors[sprite.SectorId];
-
         (float xScale, float yScale) = spriteFrame.Texture.GetScale();
         (int from, int to) = (spriteFrame.XLeft, spriteFrame.XRight);
 
@@ -437,12 +435,12 @@ internal sealed unsafe class SpritePass
 
         TextureTransform transform = texture.RenderingOptions.IsFlippedX ? TextureTransform.FlippedX : TextureTransform.Normal;
 
-        ref uint floorTextureRef = ref _textures.GetBinaryRef<uint>(texture.Texture, texture.Palette, sprite.Shade ?? sector.FloorShade,
+        ref uint floorTextureRef = ref _textures.GetBinaryRef<uint>(texture.Texture, texture.Palette, shade,
             transform);
         uint* screenPtr = (uint*)_buffer;
         ref readonly EyeVectors eyeV = ref frame.EyeV;
 
-        (float sin, float cos) = MathF.SinCos(sprite.Angle);
+        (float sin, float cos) = MathF.SinCos(floorSprite.Angle);
         Vector<float> spriteSinV = Vector.Create(sin);
         Vector<float> spriteCosV = Vector.Create(cos);
 

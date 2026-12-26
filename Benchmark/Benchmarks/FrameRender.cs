@@ -59,7 +59,7 @@ public unsafe class FrameRender
     {
         (float spawnX, float spawnY, float z) = session.Player.Where;
 
-        var places = session.Map.Sprites
+        var places = session.Map.InitialSprites
             .Where(static s => s.SectorId >= 0)
             .Take(SpriteViewpoints)
             .Select(static s => (X: s.Location.X, Y: s.Location.Y - 96f, Sector: s.SectorId))

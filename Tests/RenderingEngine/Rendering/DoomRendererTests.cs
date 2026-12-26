@@ -1,7 +1,7 @@
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using Loading.Common;
 
@@ -27,7 +27,7 @@ public unsafe class DoomRendererTests
         return texture;
     }
 
-    private static RenderableSector[] CreateRoom()
+    private static MapData CreateRoom()
     {
         SectorBuilder sector = EmptySector(floor: Checker());
 
@@ -62,5 +62,28 @@ public unsafe class DoomRendererTests
         }
 
         Assert.True(red && green, $"red {red}, green {green}");
+    }
+
+    // the state is read every frame, and a wall with a shade of its own does not follow the sector
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData((short)255, false)]
+    public void DrawFrame_WallShadeOfTheSectorChanges_ShowsOnWallsWithoutTheirOwn(short? ownShade, bool changes)
+    {
+        const int width = 320;
+        const int height = 200;
+
+        SectorBuilder room = Polygon(0, new(Size, Size), new(Size, 0), new(0, 0), new(0, Size));
+        room.Walls[0].UpperShade = ownShade;
+        MapData map = Map(room);
+        using var renderer = CreateDoomRenderer(width, height, map);
+
+        uint lit = MiddlePixel();
+        map.InitialSectors[0] = map.InitialSectors[0] with { WallShade = 64 };
+        uint dark = MiddlePixel();
+
+        Assert.Equal(changes, lit != dark);
+
+        uint MiddlePixel() => ((uint*)renderer.DrawFrame(PlayerAt(Size / 2, Size / 2)))[(height / 2 * width) + (width / 2)];
     }
 }

@@ -1,14 +1,13 @@
-﻿using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+﻿using SoftwareRendererModels.Map;
 
 namespace SoftwareRendererModels.Geometry;
 
 // AI Assisted
-internal sealed class SectorInSectorComparer : IComparer<SectorDefinition>
+internal sealed class SectorInSectorComparer : IComparer<MapSector>
 {
     public static readonly SectorInSectorComparer Default = new();
 
-    public int Compare(SectorDefinition? x, SectorDefinition? y)
+    public int Compare(MapSector? x, MapSector? y)
     {
         ArgumentNullException.ThrowIfNull(x);
         ArgumentNullException.ThrowIfNull(y);
@@ -26,11 +25,11 @@ internal sealed class SectorInSectorComparer : IComparer<SectorDefinition>
         return 0;
     }
 
-    public static bool IsSectorInSector(SectorDefinition a, SectorDefinition b)
+    public static bool IsSectorInSector(MapSector a, MapSector b)
     {
-        ReadOnlySpan<LineDefinition> outer = CollectionsMarshal.AsSpan(b.Walls);
+        ReadOnlySpan<MapWall> outer = b.Walls;
 
-        foreach (LineDefinition wall in a.Walls)
+        foreach (MapWall wall in a.Walls)
         {
             if (!Geometry2D.IsPointInPolygon(outer, wall.PointA))
             {

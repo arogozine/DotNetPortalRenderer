@@ -1,5 +1,5 @@
 using Tooling;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Mirrors;
@@ -51,7 +51,7 @@ internal sealed class SpriteClipper
     }
 
     /// <summary>upright sprites: the layer of each column, from the left edge. <see cref="Hidden"/> where it is not seen.</summary>
-    public ReadOnlySpan<int> ColumnLayers(RenderableSprite sprite)
+    public ReadOnlySpan<int> ColumnLayers(SpriteInstance sprite)
     {
         ref readonly SpriteFrame frame = ref _frames.For(sprite);
         return _clipData.AsSpan(frame.LayerStart, frame.XRight - frame.XLeft + 1);
@@ -61,7 +61,7 @@ internal sealed class SpriteClipper
     /// floor sprites: the rows of each column, from the left edge, that <paramref name="layer"/> draws.
     /// Only the layers from <see cref="SpriteFrame.NearLayer"/> to <see cref="SpriteFrame.FarLayer"/> can be asked for.
     /// </summary>
-    public void FloorRows(RenderableFloorSprite sprite, int layer, out ReadOnlySpan<int> tops, out ReadOnlySpan<int> bottoms)
+    public void FloorRows(SpriteInstance sprite, int layer, out ReadOnlySpan<int> tops, out ReadOnlySpan<int> bottoms)
     {
         ref readonly SpriteFrame frame = ref _frames.For(sprite);
         int count = frame.XRight - frame.XLeft + 1;
@@ -118,7 +118,7 @@ internal sealed class SpriteClipper
     }
 
     /// <summary>finds what each layer sees of a projected sprite. False when no layer sees any of it.</summary>
-    public bool Clip(RenderableSprite sprite)
+    public bool Clip(SpriteInstance sprite)
     {
         ref SpriteFrame frame = ref _frames.For(sprite);
         frame.NearLayer = int.MaxValue;
@@ -126,13 +126,13 @@ internal sealed class SpriteClipper
 
         ReadOnlySpan<LayerWall> walls = _layers.All;
 
-        if (sprite is RenderableFloorSprite)
+        if (frame.Sprite is MapFloorSprite)
         {
             ClipFloor(ref frame, walls, _layers.LayerCount, _viewId);
         }
         else
         {
-            ClipUpright(ref frame, walls, _layers.LayerCount, _viewId, sprite is RenderableWallSprite ? WallSpriteSlack : RoundingSlack);
+            ClipUpright(ref frame, walls, _layers.LayerCount, _viewId, frame.Sprite is MapWallSprite ? WallSpriteSlack : RoundingSlack);
         }
 
         return frame.FarLayer != Hidden;

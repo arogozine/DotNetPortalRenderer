@@ -1,8 +1,8 @@
 using RenderingEngine.Snapshot;
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using Loading.Common;
 using RenderingEngine.Rendering;
@@ -15,7 +15,7 @@ public class EyePlacementTests
     private const float Length = 256f;
 
     // a wedge with its tip at the origin, walls clockwise
-    private static RenderableSector CreateWedge(float degrees, int firstWall)
+    private static MapSector CreateWedge(float degrees, int firstWall)
     {
         (float sin, float cos) = MathF.SinCos(degrees * MathF.PI / 180f);
         Vector2[] corners = [Vector2.Zero, new(Length * cos, Length * sin), new(Length, 0)];
@@ -29,7 +29,7 @@ public class EyePlacementTests
             sector.Walls.Add(Wall(id, corners[id], corners[(id + 1) % corners.Length], Solid(BGRA.White)));
         }
 
-        return TestSectors.Parse(sector.Build());
+        return TestSectors.Build(sector).Sector;
     }
 
     [Theory]
@@ -41,7 +41,7 @@ public class EyePlacementTests
     [InlineData(90f, 0)]
     public void KeepOffWalls_EyeInTheTipOfACorner_StaysInsideAndOffBothWalls(float degrees, int firstWall)
     {
-        RenderableSector sector = CreateWedge(degrees, firstWall);
+        MapSector sector = CreateWedge(degrees, firstWall);
 
         foreach (Vector2 start in new[] { Vector2.Zero, new Vector2(0.02f, 0f), new Vector2(0.01f, 0.001f) })
         {
@@ -51,7 +51,7 @@ public class EyePlacementTests
 
             Vector2 position = new(eye.X, eye.Y);
 
-            foreach (RenderableWall wall in sector.Walls)
+            foreach (MapWall wall in sector.Walls)
             {
                 Vector2 along = wall.PointB - wall.PointA;
                 Vector2 inward = Vector2.Normalize(new Vector2(along.Y, -along.X));
@@ -65,7 +65,7 @@ public class EyePlacementTests
     [Fact]
     public void KeepOffWalls_EyeOnAWall_ReturnsAMovedEyeAndKeepsTheOneItWasGiven()
     {
-        RenderableSector sector = CreateWedge(30f, 0);
+        MapSector sector = CreateWedge(30f, 0);
         Eye given = PlayerAt(128f, 0f) with { Angle = 1f, Yaw = 2f };
         Eye before = given;
 

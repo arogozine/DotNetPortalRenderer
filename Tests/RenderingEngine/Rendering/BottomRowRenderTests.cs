@@ -1,7 +1,7 @@
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using Loading.Common;
 
@@ -14,7 +14,7 @@ public unsafe class BottomRowRenderTests
     private const int Height = 200;
     private const float Size = 256f;
 
-    private static RenderableSector[] CreateRoom()
+    private static MapData CreateRoom()
     {
         SectorBuilder sector = EmptySector();
 
@@ -32,7 +32,7 @@ public unsafe class BottomRowRenderTests
         GameTextureInfo texture = Solid(BGRA.Red).Build();
         Vector2 location = new((Size / 2) + 40, Size / 2);
 
-        RenderableSprite sprite = TestSprites.Basic(location, halfWidth: 32, texture: texture);
+        TestSprite sprite = TestSprites.Basic(location, halfWidth: 32, texture: texture);
 
         using var renderer = CreateDoomRenderer(Width, Height, CreateRoom(), [sprite]);
         var player = PlayerAt(Size / 2, Size / 2);
@@ -49,7 +49,7 @@ public unsafe class BottomRowRenderTests
         float near = (Size / 2) + 10;
         float far = (Size / 2) + 120;
 
-        RenderableSprite sprite = TestSprites.Floor(
+        TestSprite sprite = TestSprites.Floor(
             new Vector2(near, (Size / 2) - 64), new Vector2(near, (Size / 2) + 64),
             new Vector2(far, (Size / 2) + 64), new Vector2(far, (Size / 2) - 64), texture: texture);
 

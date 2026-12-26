@@ -4,7 +4,8 @@ using DoomAssetLoader;
 using DoomAssetLoader.Map;
 using DoomAssetLoader.Udmf;
 using DoomAssetLoader.Wad;
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using Loading.Common;
 using Sector = DoomAssetLoader.Map.Sector;
@@ -15,7 +16,7 @@ namespace Loading.Doom;
 [SkipLocalsInit]
 internal static class DoomMapConverter
 {
-    internal static MapDefinition ExtractDoomMap(WadFile wad, string mapName, AssetStore assets)
+    internal static MapData ExtractDoomMap(WadFile wad, string mapName, AssetStore assets)
     {
         Span<Vertex> verticies = WadLumpParser.ReadVertexes(wad.GetMapLump(mapName, LumpType.Vertexes));
         Span<Sidedef> sideDefs = WadLumpParser.ReadSideDefs(wad.GetMapLump(mapName, LumpType.SideDefs));
@@ -86,7 +87,8 @@ internal static class DoomMapConverter
                     YScale = null
                 },
                 FloorShade = ClampSectorShade(sector.LightLevel),
-                CeilingShade = ClampSectorShade(sector.LightLevel)
+                CeilingShade = ClampSectorShade(sector.LightLevel),
+                WallShade = sector.LightLevel
             };
 
             foreach (LineInfo lineInfo in lines)
@@ -99,14 +101,14 @@ internal static class DoomMapConverter
                 {
                     Id = lineInfo.LineDefId,
                     TwoSided = false,
-                    PointA = lineInfo.Left ? ToVector(vertex1, linedef.Vertex1) : ToVector(vertex2, linedef.Vertex2),
-                    PointB = lineInfo.Left ? ToVector(vertex2, linedef.Vertex2) : ToVector(vertex1, linedef.Vertex1),
+                    PointA = lineInfo.Left ? ToVector(vertex1) : ToVector(vertex2),
+                    PointB = lineInfo.Left ? ToVector(vertex2) : ToVector(vertex1),
                     SectorTo = lineInfo.ParentSectorId,
                     UpperTexture = ToTextureInfo(lineInfo.UpperTexture, lineInfo.XOffsetTop, lineInfo.YOffsetTop, !linedef.Flags.HasFlag(LinedefFlags.DontPegTop), assets),
                     MiddleTexture = ToTextureInfo(lineInfo.MiddleTexture, lineInfo.XOffsetMid, lineInfo.YOffsetMid, linedef.Flags.HasFlag(LinedefFlags.DontPegBottom), assets),
                     LowerTexture = ToTextureInfo(lineInfo.LowerTexture, lineInfo.XOffsetBottom, lineInfo.YOffsetBottom, linedef.Flags.HasFlag(LinedefFlags.DontPegBottom), assets),
-                    UpperShade = sector.LightLevel,
-                    LowerShade = sector.LightLevel,
+                    UpperShade = null,
+                    LowerShade = null,
                     Traversable = !linedef.Flags.HasFlag(LinedefFlags.Blocking)
                 };
 
@@ -121,13 +123,13 @@ internal static class DoomMapConverter
         DoomOffsetPass.RecalculateOffsets(sectors, assets);
         TexturePropertiesPass.DetermineUntiledTextures(sectors);
 
-        List<SectorDefinition> builtSectors = sectors.ConvertAll(sector => sector.Build());
+        (MapSector[] builtSectors, SectorState[] states) = SectorBuilder.BuildAll(sectors);
 
         float radians = MathF.PI * (player1Start.Value.Angle / 180f);
 
-        (int sectorId, int z) = LocatePlayerStart(CollectionsMarshal.AsSpan(builtSectors), player1Start.Value.X, player1Start.Value.Y);
+        (int sectorId, float z) = LocatePlayerStart(builtSectors, states, player1Start.Value.X, player1Start.Value.Y);
 
-        return new MapDefinition
+        return new MapData
         {
             Player = new PlayerStartDefinition
             {
@@ -135,16 +137,17 @@ internal static class DoomMapConverter
                 Where = (player1Start.Value.X, player1Start.Value.Y, z),
                 Sector = sectorId
             },
-            Sprites = DoomSpriteConverter.BuildSprites(sprites, CollectionsMarshal.AsSpan(builtSectors)),
-            Sectors = builtSectors
+            Sectors = builtSectors,
+            InitialSectors = states,
+            InitialSprites = DoomSpriteConverter.BuildSprites(sprites, builtSectors)
         };
     }
 
     // a start outside every sector falls back to sector 0 at height 0
-    internal static (int Sector, int Height) LocatePlayerStart(ReadOnlySpan<SectorDefinition> sectors, float x, float y)
+    internal static (int Sector, float Height) LocatePlayerStart(ReadOnlySpan<MapSector> sectors, ReadOnlySpan<SectorState> states, float x, float y)
     {
         return SectorLocator.FindFirst(sectors, new Vector2(x, y)) is { } sector
-            ? (sector, sectors[sector].Floor + MapConstants.PlayerHeight)
+            ? (sector, states[sectors[sector].StateId].Floor + MapConstants.PlayerHeight)
             : (0, 0);
     }
 
@@ -278,14 +281,14 @@ internal static class DoomMapConverter
         }
     }
 
-    internal static LineVector ToVector(UdmfVertex vertex, int id)
+    internal static Vector2 ToVector(UdmfVertex vertex)
     {
-        return new LineVector(id, new Vector2(vertex.X, vertex.Y));
+        return new Vector2(vertex.X, vertex.Y);
     }
 
-    internal static LineVector ToVector(Vertex vertex, int id)
+    internal static Vector2 ToVector(Vertex vertex)
     {
-        return new LineVector(id, new Vector2(vertex.X, vertex.Y));
+        return new Vector2(vertex.X, vertex.Y);
     }
 
     [return: NotNullIfNotNull(nameof(name))]

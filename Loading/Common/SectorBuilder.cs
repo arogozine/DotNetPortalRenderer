@@ -1,10 +1,9 @@
-using SoftwareRendererModels.FixedState;
-using System.Numerics;
+using SoftwareRendererModels.Map;
 
 namespace Loading.Common;
 
 // AI Assisted
-// mutable while a map loads. Build() produces the read-only SectorDefinition with its walls.
+// mutable while a map loads. BuildAll() produces the read-only sectors with their walls, and the states they start with.
 internal sealed class SectorBuilder
 {
     public required int Id { get; set; }
@@ -16,38 +15,57 @@ internal sealed class SectorBuilder
     public required TextureInfoBuilder CeilingTexture { get; set; }
     public required short FloorShade { get; set; }
     public required short CeilingShade { get; set; }
+
+    /// <summary>for the walls without a shade of their own</summary>
+    public required short WallShade { get; set; }
+
     public float? RotationCeiling { get; set; }
     public float? RotationFloor { get; set; }
     public float? CeilingSlope { get; set; }
     public float? FloorSlope { get; set; }
-    public MirrorInfo? Mirror { get; set; }
-    public Vector2? FlatAlignPoint { get; set; }
 
-    public SectorDefinition Build()
+    /// <summary>
+    /// the sectors of a map. Wall indices are numbered per map, and a sector's state is at its position in the list.
+    /// </summary>
+    public static (MapSector[] Sectors, SectorState[] States) BuildAll(List<SectorBuilder> builders)
     {
-        var sector = new SectorDefinition
-        {
-            Id = Id,
-            Settings = Settings,
-            Floor = Floor,
-            Ceiling = Ceiling,
-            FloorTexture = FloorTexture.Build(),
-            CeilingTexture = CeilingTexture.Build(),
-            FloorShade = FloorShade,
-            CeilingShade = CeilingShade,
-            RotationCeiling = RotationCeiling,
-            RotationFloor = RotationFloor,
-            CeilingSlope = CeilingSlope,
-            FloorSlope = FloorSlope,
-            Mirror = Mirror,
-            FlatAlignPoint = FlatAlignPoint
-        };
+        var sectors = new MapSector[builders.Count];
+        var states = new SectorState[builders.Count];
+        int wallIndex = 0;
 
-        foreach (LineBuilder wall in Walls)
+        for (int i = 0; i < sectors.Length; i++)
         {
-            sector.Walls.Add(wall.Build());
+            sectors[i] = builders[i].Build(i, ref wallIndex);
+            states[i] = builders[i].BuildState();
         }
 
-        return sector;
+        return (sectors, states);
     }
+
+    /// <param name="wallIndex">the index of the first wall. Moved past the walls of the sector.</param>
+    public MapSector Build(int stateId, ref int wallIndex)
+    {
+        var walls = new MapWall[Walls.Count];
+
+        for (int i = 0; i < walls.Length; i++)
+        {
+            walls[i] = Walls[i].Build(wallIndex++);
+        }
+
+        return new MapSector(Id, stateId, walls);
+    }
+
+    public SectorState BuildState() => new(
+        Floor: Floor,
+        Ceiling: Ceiling,
+        FloorTexture: FloorTexture.Build(),
+        CeilingTexture: CeilingTexture.Build(),
+        FloorShade: FloorShade,
+        CeilingShade: CeilingShade,
+        WallShade: WallShade,
+        FloorSlope: FloorSlope,
+        CeilingSlope: CeilingSlope,
+        FloorRotation: RotationFloor,
+        CeilingRotation: RotationCeiling,
+        Settings: Settings);
 }

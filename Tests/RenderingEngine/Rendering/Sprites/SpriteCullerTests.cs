@@ -1,6 +1,4 @@
 using RenderingEngine.Snapshot;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Rendering.Mirrors;
 using RenderingEngine.Rendering.Sprites;
@@ -14,14 +12,14 @@ public class SpriteCullerTests
     // sin 0, cos 1: a map point (x, y) is seen with depth x
     private static readonly Eye Player = WallTestFactory.CreatePlayer();
 
-    private static bool IsBehind(RenderableSprite sprite, MirrorView? view = null) =>
+    private static bool IsBehind(TestSprite sprite, MirrorView? view = null) =>
         SpriteCuller.IsBehind(sprite, new SpriteCamera(Player, 0f, view));
 
-    private static RenderableBasicSprite Basic(float x) => TestSprites.Basic(new Vector2(x, 0));
+    private static TestSprite Basic(float x) => TestSprites.Basic(new Vector2(x, 0));
 
-    private static RenderableWallSprite Wall(float xA, float xB) => TestSprites.Wall(new Vector2(xA, -1), new Vector2(xB, 1));
+    private static TestSprite Wall(float xA, float xB) => TestSprites.Wall(new Vector2(xA, -1), new Vector2(xB, 1));
 
-    private static RenderableFloorSprite Floor(float minX, float maxX) =>
+    private static TestSprite Floor(float minX, float maxX) =>
         TestSprites.Floor(new Vector2(minX, -1), new Vector2(minX, 1), new Vector2(maxX, -1), new Vector2(maxX, 1));
 
     [Theory]
@@ -61,9 +59,9 @@ public class SpriteCullerTests
         MirrorView? view = mirrored
             ? new(1, null, MirrorView.CreateReflection(new Vector2(10, 0), new Vector2(10, 5), Matrix3x2.Identity))
             : null;
-        SpriteFrame frame = new() { R1 = new Vector2(side, 4), R2 = new Vector2(-side, 4) };
+        SpriteFrame frame = new() { Sprite = Wall(4, 4).State.Sprite, R1 = new Vector2(side, 4), R2 = new Vector2(-side, 4) };
 
-        Assert.Equal(expected, SpriteCuller.IsInView(Wall(4, 4), in frame, new SpriteCamera(Player, 0f, view)));
+        Assert.Equal(expected, SpriteCuller.IsInView(in frame, new SpriteCamera(Player, 0f, view)));
     }
 
     [Theory]

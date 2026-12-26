@@ -1,4 +1,4 @@
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
 using Loading.Build;
 using RenderingEngine.Rendering.Textures;
 

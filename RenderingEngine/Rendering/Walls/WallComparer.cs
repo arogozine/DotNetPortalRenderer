@@ -1,4 +1,4 @@
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
 
@@ -14,7 +14,7 @@ internal static class WallComparer
     private const float OnLineDistance = 1f / 64f;
 
     /// <returns>Negative if x is in front, positive if y is in front, zero if collinear or crossing</returns>
-    public static int Compare(RenderableWall x, RenderableWall y, WallFrameBuffer walls)
+    public static int Compare(MapWall x, MapWall y, WallFrameBuffer walls)
     {
         // does y lie wholly on one side of x's line?
         if (TryGetSide(x, y, walls, out bool yOnCameraSide))
@@ -31,7 +31,7 @@ internal static class WallComparer
         return 0;
     }
 
-    private static bool TryGetSide(RenderableWall line, RenderableWall wall, WallFrameBuffer walls, out bool onCameraSide)
+    private static bool TryGetSide(MapWall line, MapWall wall, WallFrameBuffer walls, out bool onCameraSide)
     {
         ref WallFrame lineFrame = ref walls.For(line);
         ref WallFrame wallFrame = ref walls.For(wall);

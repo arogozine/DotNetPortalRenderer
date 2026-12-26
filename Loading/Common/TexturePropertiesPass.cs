@@ -1,4 +1,4 @@
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Map;
 using SoftwareRendererModels.Geometry;
 
 namespace Loading.Common;

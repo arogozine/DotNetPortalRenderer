@@ -1,5 +1,5 @@
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Pixels;
 using RenderingEngine.Rendering.Walls;
@@ -51,7 +51,7 @@ internal sealed unsafe class DoomRules : GameRules
         Span<int> windowTop = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[bufferOffset..];
         Span<int> windowBottom = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[bufferOffset..];
 
-        RenderableWall wall = renderableWall.Wall;
+        MapWall wall = renderableWall.Wall;
         ref WallFrame wallFrame = ref WallFrames.For(wall);
         int wallFromXOffset = renderableWall.Offset;
         int wallFromX = renderableWall.XLeft;
@@ -65,7 +65,7 @@ internal sealed unsafe class DoomRules : GameRules
         float wallEndY = yPlaneInfo.WallEndY;
         float floorDistIncr = yPlaneInfo.FloorDistIncr;
 
-        (float sectorHeight, float ceilOffset, float floorOffset) = WallColumnMath.CalculatePortalOffsets(frame.Sectors, renderableWall.Wall);
+        (float sectorHeight, float ceilOffset, float floorOffset) = WallColumnMath.CalculatePortalOffsets(in frame.Sectors, renderableWall.Wall);
         float oneOverSectorHeight = 1f / sectorHeight;
 
         GameTextureInfo? textureInfo = wall.MiddleTexture;

@@ -1,7 +1,7 @@
 using RenderingEngine.Snapshot;
 using static Tests.RenderingEngine.Rendering.Mirrors.MirrorTestFactory;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine;
 using RenderingEngine.Rendering.Memory;
@@ -15,31 +15,31 @@ public class SpriteSectorVisibilityTests
     private readonly SpriteFrameBuffer _spriteFrames = new();
 
     // three rooms in a row along x: [0, 10], [10, 20] and [20, 30]. The wall y = 0 and y = 10 are solid.
-    private static readonly RenderableSector[] Rooms =
+    private static readonly MapSector[] Rooms =
     [
         Room(0, 0, null, 1),
         Room(1, 10, 0, 2),
         Room(2, 20, 1, null)
     ];
 
-    private static RenderableSector Room(int id, float x, int? west, int? east) =>
-        TestSectors.Parse(CreateMapSector(id,
+    private static MapSector Room(int id, float x, int? west, int? east) =>
+        CreateMapSector(id,
             CreateLine(id * 4, new Vector2(x, 0), new Vector2(x + 10, 0)),
             CreateLine((id * 4) + 1, new Vector2(x + 10, 0), new Vector2(x + 10, 10), sectorTo: east),
             CreateLine((id * 4) + 2, new Vector2(x + 10, 10), new Vector2(x, 10)),
-            CreateLine((id * 4) + 3, new Vector2(x, 10), new Vector2(x, 0), sectorTo: west)));
+            CreateLine((id * 4) + 3, new Vector2(x, 10), new Vector2(x, 0), sectorTo: west));
 
     // 8 wide
-    private static RenderableBasicSprite Basic(Vector2 location) => TestSprites.Basic(location, halfWidth: 4);
+    private static TestSprite Basic(Vector2 location) => TestSprites.Basic(location, halfWidth: 4);
 
-    private static RenderableWallSprite Wall(Vector2 a, Vector2 b) => TestSprites.Wall(a, b, id: 2, index: 1);
+    private static TestSprite Wall(Vector2 a, Vector2 b) => TestSprites.Wall(a, b, id: 2, index: 1);
 
-    private static RenderableFloorSprite Floor(Vector2 min, Vector2 max) =>
+    private static TestSprite Floor(Vector2 min, Vector2 max) =>
         TestSprites.Floor(min, new Vector2(max.X, min.Y), new Vector2(min.X, max.Y), max, id: 3, index: 2);
 
-    private bool IsVisible(RenderableSprite sprite, params int[] rendered) =>
-        new SpriteSectorVisibility(_spriteFrames)
-            .IsVisible(sprite, Rooms, rendered.ToHashSet(), Vector2.UnitX);
+    private bool IsVisible(SpriteState sprite, params int[] rendered) =>
+        new SpriteSectorVisibility()
+            .IsVisible(in sprite, new SpriteFrame { Sprite = sprite.Sprite, Texture = sprite.Sprite.Texture }, Rooms, rendered.ToHashSet(), Vector2.UnitX);
 
     [Fact]
     public void IsVisible_OriginSectorRendered_IsVisible()
@@ -60,13 +60,13 @@ public class SpriteSectorVisibilityTests
     [InlineData(2, false)]
     public void MayReachThenIsVisible_SpriteOutsideTheRenderedSectors_IsKeptOnlyWhenItReachesThem(float x, bool expected)
     {
-        RenderableBasicSprite sprite = Basic(new Vector2(x, 5));
+        SpriteState sprite = Basic(new Vector2(x, 5));
         HashSet<int> rendered = [1];
         SpriteSectorVisibility.Bounds bounds = SpriteSectorVisibility.BoundsOf(Rooms, rendered);
         (float width, _) = sprite.Sprite.Texture.GetScaledDimensions();
 
         Assert.Equal(expected,
-            SpriteSectorVisibility.MayReach(sprite, width, in bounds, rendered, Vector2.UnitX) && IsVisible(sprite, 1));
+            SpriteSectorVisibility.MayReach(in sprite, width, in bounds, rendered, Vector2.UnitX) && IsVisible(sprite, 1));
     }
 
     [Fact]
@@ -102,10 +102,9 @@ public class SpriteSectorVisibilityTests
     [Fact]
     public void IsVisible_SpriteWithoutSector_IsNotVisible()
     {
-        RenderableBasicSprite sprite = Basic(new Vector2(8, 5));
-        sprite.MoveTo(sprite.Location, -1);
+        SpriteState sprite = Basic(new Vector2(8, 5));
 
-        Assert.False(IsVisible(sprite, 1));
+        Assert.False(IsVisible(sprite with { SectorId = -1 }, 1));
     }
 
     [Theory]
@@ -116,12 +115,12 @@ public class SpriteSectorVisibilityTests
     {
         Vector2 offset = new(3, 1);
         Eye player = RenderTestHelpers.PlayerAt(-5f, 5f, 0f);
-        RenderableSprite moved = Create(kind, default);
-        RenderableSprite placed = Create(kind, offset);
+        TestSprite moved = Create(kind, default);
+        TestSprite placed = Create(kind, offset);
         SpriteFrameBuffer other = new();
 
         _ = new SpriteTransform(_spriteFrames).Place(moved, new SpriteCamera(player, 0f));
-        moved.MoveTo(moved.Location + offset, 0);
+        moved = moved with { State = moved.State with { Location = moved.State.Location + offset } };
         _ = new SpriteTransform(_spriteFrames).Place(moved, new SpriteCamera(player, 0f));
         _ = new SpriteTransform(other).Place(placed, new SpriteCamera(player, 0f));
 
@@ -134,7 +133,7 @@ public class SpriteSectorVisibilityTests
         Assert.Equal(expected.R3, actual.R3);
         Assert.Equal(expected.R4, actual.R4);
 
-        static RenderableSprite Create(int kind, Vector2 offset) => kind switch
+        static TestSprite Create(int kind, Vector2 offset) => kind switch
         {
             0 => Basic(new Vector2(4, 5) + offset),
             1 => Wall(new Vector2(4, 3) + offset, new Vector2(4, 7) + offset),

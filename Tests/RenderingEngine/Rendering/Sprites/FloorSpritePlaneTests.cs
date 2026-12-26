@@ -1,5 +1,4 @@
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Sprites;
@@ -19,13 +18,16 @@ public class FloorSpritePlaneTests
         _projection = new SpriteProjection(WallTestFactory.Width, WallTestFactory.Height);
     }
 
-    private ref SpriteFrame F(RenderableSprite sprite) => ref _spriteFrames.For(sprite);
+    private ref SpriteFrame F(SpriteInstance sprite) => ref _spriteFrames.For(sprite);
 
-    private ref FloorOutline O(RenderableSprite sprite) => ref _spriteFrames.Outline(sprite);
+    private ref FloorOutline O(SpriteInstance sprite) => ref _spriteFrames.Outline(sprite);
 
-    private RenderableFloorSprite Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, bool oneSided = false, bool fromBelow = false)
+    private void Project(TestSprite sprite, float yFloor) =>
+        _projection.CalculateFloorPlane((MapFloorSprite)sprite.State.Sprite, ref F(sprite), ref O(sprite), yFloor, 0f);
+
+    private TestSprite Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, bool oneSided = false, bool fromBelow = false)
     {
-        RenderableFloorSprite sprite = TestSprites.Floor(default, default, default, default, index: ++_nextIndex, oneSided: oneSided, visibleFromBelow: fromBelow);
+        TestSprite sprite = TestSprites.Floor(default, default, default, default, index: ++_nextIndex, oneSided: oneSided, visibleFromBelow: fromBelow);
 
         ref SpriteFrame frame = ref F(sprite);
         frame.R1 = a;
@@ -37,15 +39,15 @@ public class FloorSpritePlaneTests
     }
 
     // camera space is (side, depth)
-    private RenderableFloorSprite Square(float side, float depth, float half, bool oneSided = false, bool fromBelow = false) =>
+    private TestSprite Square(float side, float depth, float half, bool oneSided = false, bool fromBelow = false) =>
         Quad(new(side - half, depth - half), new(side + half, depth - half), new(side - half, depth + half), new(side + half, depth + half), oneSided, fromBelow);
 
     [Fact]
     public void CalculateFloorPlane_QuadInFront_IsVisibleWithColumnRange()
     {
-        RenderableFloorSprite sprite = Square(0f, 10f, 2f);
+        TestSprite sprite = Square(0f, 10f, 2f);
 
-        _projection.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), -1f, 0f);
+        Project(sprite, -1f);
 
         Assert.True(F(sprite).IntersectsView);
         Assert.InRange(O(sprite).PointCount, 3, FloorOutline.MaxPoints);
@@ -56,9 +58,9 @@ public class FloorSpritePlaneTests
     [Fact]
     public void CalculateFloorPlane_QuadCoveringTheViewWithAllEdgesOutside_IsVisible()
     {
-        RenderableFloorSprite sprite = Square(0f, 50f, 1000f);
+        TestSprite sprite = Square(0f, 50f, 1000f);
 
-        _projection.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), -1f, 0f);
+        Project(sprite, -1f);
 
         Assert.True(F(sprite).IntersectsView);
         Assert.Equal(0, F(sprite).XLeft);
@@ -68,9 +70,9 @@ public class FloorSpritePlaneTests
     [Fact]
     public void CalculateFloorPlane_QuadBehindPlayer_IsNotVisible()
     {
-        RenderableFloorSprite sprite = Square(0f, -10f, 2f);
+        TestSprite sprite = Square(0f, -10f, 2f);
 
-        _projection.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), -1f, 0f);
+        Project(sprite, -1f);
 
         Assert.False(F(sprite).IntersectsView);
     }
@@ -78,9 +80,9 @@ public class FloorSpritePlaneTests
     [Fact]
     public void CalculateFloorPlane_QuadOutsideTheSideOfTheView_IsNotVisible()
     {
-        RenderableFloorSprite sprite = Square(100f, 10f, 2f);
+        TestSprite sprite = Square(100f, 10f, 2f);
 
-        _projection.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), -1f, 0f);
+        Project(sprite, -1f);
 
         Assert.False(F(sprite).IntersectsView);
     }
@@ -88,9 +90,9 @@ public class FloorSpritePlaneTests
     [Fact]
     public void CalculateFloorPlane_QuadAtEyeHeight_IsNotVisible()
     {
-        RenderableFloorSprite sprite = Square(0f, 10f, 2f);
+        TestSprite sprite = Square(0f, 10f, 2f);
 
-        _projection.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), 0f, 0f);
+        Project(sprite, 0f);
 
         Assert.False(F(sprite).IntersectsView);
     }
@@ -98,10 +100,10 @@ public class FloorSpritePlaneTests
     [Fact]
     public void CalculateFloorPlane_StaleVisibilityFromPreviousFrame_IsReset()
     {
-        RenderableFloorSprite sprite = Square(0f, 10f, 2f);
-        _projection.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), -1f, 0f);
+        TestSprite sprite = Square(0f, 10f, 2f);
+        Project(sprite, -1f);
 
-        _projection.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), 0f, 0f);
+        Project(sprite, 0f);
 
         Assert.False(F(sprite).IntersectsView);
         Assert.Equal(0, O(sprite).PointCount);
@@ -114,9 +116,9 @@ public class FloorSpritePlaneTests
     [InlineData(1f, true, true)]
     public void CalculateFloorPlane_OneSided_IsVisibleFromTheSelectedSideOnly(float yFloor, bool fromBelow, bool expected)
     {
-        RenderableFloorSprite sprite = Square(0f, 10f, 2f, oneSided: true, fromBelow: fromBelow);
+        TestSprite sprite = Square(0f, 10f, 2f, oneSided: true, fromBelow: fromBelow);
 
-        _projection.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), yFloor, 0f);
+        Project(sprite, yFloor);
 
         Assert.Equal(expected, F(sprite).IntersectsView);
     }
@@ -126,9 +128,9 @@ public class FloorSpritePlaneTests
     [InlineData(1f)]
     public void CalculateFloorPlane_TwoSided_IsVisibleFromBothSides(float yFloor)
     {
-        RenderableFloorSprite sprite = Square(0f, 10f, 2f);
+        TestSprite sprite = Square(0f, 10f, 2f);
 
-        _projection.CalculateFloorPlane(sprite, ref F(sprite), ref O(sprite), yFloor, 0f);
+        Project(sprite, yFloor);
 
         Assert.True(F(sprite).IntersectsView);
     }

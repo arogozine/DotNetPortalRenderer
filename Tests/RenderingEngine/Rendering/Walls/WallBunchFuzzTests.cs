@@ -1,5 +1,5 @@
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 using Xunit.Abstractions;
 using RenderingEngine.Rendering.Memory;
@@ -33,7 +33,7 @@ public class WallBunchFuzzTests
         return d1r * d1s <= 0 && d2p * d2q <= 0;
     }
 
-    private static float? DepthAtColumn(RenderableWall wall, int column)
+    private static float? DepthAtColumn(MapWall wall, int column)
     {
         float dx = (column + 0.5f - (Width / 2f)) / (Width / 2f);
         Vector2 p = wall.PointA;
@@ -104,18 +104,18 @@ public class WallBunchFuzzTests
             {
                 var shuffled = pass == 0 ? segs : segs.OrderBy(_ => rng.Next()).ToList();
                 var wallFrames = new WallFrameBuffer();
-                RenderableSector sector = WallTestFactory.CreateSector(wallCount: shuffled.Count);
-                var walls = new RenderableWall[shuffled.Count];
+                var walls = new MapWall[shuffled.Count];
 
                 for (int i = 0; i < shuffled.Count; i++)
                 {
-                    walls[i] = WallTestFactory.AddWall(sector, i, shuffled[i].a, shuffled[i].b);
+                    walls[i] = WallTestFactory.CreateIndexedWall(i, shuffled[i].a, shuffled[i].b);
                 }
 
+                MapSector sector = WallTestFactory.CreateSector(0, walls);
                 var entry = new NeighborsToRender();
                 entry.Initialize(sector);
-                RenderableWall[] ordered = WallTestFactory.CreateHelper(wallFrames)
-                    .DetermineWallsToRender(RenderTestHelpers.FrameOf(player), sector, [], entry).ToArray();
+                MapWall[] ordered = WallTestFactory.CreateHelper(wallFrames)
+                    .DetermineWallsToRender(RenderTestHelpers.FrameOf(player, TestSectors.Table(sector)), sector, [], entry).ToArray();
                 bool violated = false;
                 for (int i = 0; i < ordered.Length && !violated; i++)
                 {

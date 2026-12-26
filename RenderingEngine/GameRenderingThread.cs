@@ -1,7 +1,6 @@
 ﻿using RenderingEngine.Snapshot;
 using Tooling;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using RenderingEngine.Rendering;
 using RenderingEngine.Rendering.Textures;
 
@@ -43,7 +42,7 @@ internal sealed unsafe class GameRenderingThread : IDisposable
     private bool _frameInFlight;
     private bool _disposed;
 
-    public GameRenderingThread(GameResourceType gameResourceType, RenderableMap map, TextureStore textures)
+    public GameRenderingThread(GameResourceType gameResourceType, MapData map, TextureStore textures)
         : this((width, height) => PortalRenderer.Create(gameResourceType, map, textures, width, height), DefaultFrameTimeout, DefaultStopTimeout)
     {
     }

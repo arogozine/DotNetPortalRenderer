@@ -1,6 +1,6 @@
 using System.Numerics;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Pixels;
 using RenderingEngine.Rendering.Textures;
@@ -46,7 +46,7 @@ internal sealed unsafe class BuildRules : GameRules
         Span<int> windowTop = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[offset..];
         Span<int> windowBottom = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[offset..];
 
-        RenderableWall wall = renderableWall.Wall;
+        MapWall wall = renderableWall.Wall;
         ref WallFrame wallFrame = ref WallFrames.For(wall);
         int wallFromXOffset = renderableWall.Offset;
         int wallFromX = renderableWall.XLeft;
@@ -60,7 +60,7 @@ internal sealed unsafe class BuildRules : GameRules
         float wallEndY = yPlaneInfo.WallEndY;
         float floorDistIncr = yPlaneInfo.FloorDistIncr;
 
-        (float sectorHeight, float ceilOffset, float floorOffset) = WallColumnMath.CalculatePortalOffsets(frame.Sectors, renderableWall.Wall);
+        (float sectorHeight, float ceilOffset, float floorOffset) = WallColumnMath.CalculatePortalOffsets(in frame.Sectors, renderableWall.Wall);
         float oneOverSectorHeight = 1f / sectorHeight;
 
         GameTextureInfo? textureInfo = wall.MiddleTexture;
@@ -77,9 +77,8 @@ internal sealed unsafe class BuildRules : GameRules
         }
         int xOffset = textureInfo.XOffset;
         int yOffset = textureInfo.YOffset;
-        RenderableSector sector = wall.Sector;
         (float xScale, float yScale) = (textureInfo.XScale!.Value, textureInfo.YScale!.Value);
-        yScale = (sector.Ceiling - sector.Floor) * yScale;
+        yScale = sectorHeight * yScale;
         xScale = xScale / wallFrame.Length * texture.Width;
 
         int* texelXPtr = Texels.TexelXPtr;

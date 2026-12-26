@@ -1,6 +1,6 @@
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
 using System.Numerics;
 using Loading.Common;
 using Loading.Doom;

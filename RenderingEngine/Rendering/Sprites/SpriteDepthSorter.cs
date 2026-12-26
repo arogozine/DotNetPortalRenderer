@@ -1,5 +1,5 @@
 using Tooling;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Rendering.Sprites;
@@ -24,13 +24,13 @@ internal sealed class SpriteDepthSorter
         _frames = frames;
     }
 
-    public void Sort(Span<RenderableSprite> sprites)
+    public void Sort(Span<SpriteInstance> sprites)
     {
         Span<SpriteOrderKey> keys = Array.EnsureCapacityUnclearedSpan(ref _keys, sprites.Length);
 
         for (int i = 0; i < sprites.Length; i++)
         {
-            RenderableSprite sprite = sprites[i];
+            SpriteInstance sprite = sprites[i];
             ref readonly SpriteFrame frame = ref _frames.For(sprite);
 
             keys[i] = CreateKey(sprite, in frame);
@@ -39,11 +39,11 @@ internal sealed class SpriteDepthSorter
         Order(keys, sprites);
     }
 
-    public static SpriteOrderKey CreateKey(RenderableSprite sprite, in SpriteFrame frame) => new()
+    public static SpriteOrderKey CreateKey(SpriteInstance sprite, in SpriteFrame frame) => new()
     {
         Sprite = sprite,
-        Id = sprite.Id,
-        IsFlat = sprite is RenderableFloorSprite,
+        Id = frame.Sprite.Id,
+        IsFlat = frame.Sprite is MapFloorSprite,
         Depth = frame.Rotated.Y,
         Bottom = frame.Bottom,
         Top = frame.Top,
@@ -56,7 +56,7 @@ internal sealed class SpriteDepthSorter
     };
 
     /// <summary>writes the sprites of <paramref name="keys"/> to <paramref name="sprites"/> in drawing order. Reorders the keys.</summary>
-    public void Order(Span<SpriteOrderKey> keys, Span<RenderableSprite> sprites)
+    public void Order(Span<SpriteOrderKey> keys, Span<SpriteInstance> sprites)
     {
         ArraySortHelper.Sort(keys, SpriteComparer.Instance);
 

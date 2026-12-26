@@ -1,4 +1,4 @@
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using RenderingEngine.Rendering.Walls;
 
 namespace RenderingEngine.Rendering;
@@ -11,20 +11,20 @@ internal sealed class NeighborsToRender
     /// <summary>
     /// the sector to render. A mirrored copy when the entry was reached through a mirror.
     /// </summary>
-    public RenderableSector Sector { get; private set; } = null!;
+    public MapSector Sector { get; private set; } = null!;
 
     public RenderablePortalWall? RenderableWall { get; private set; }
-    public ArraySegment<RenderableWall> ParentWalls { get; private set; } = ArraySegment<RenderableWall>.Empty;
+    public ArraySegment<MapWall> ParentWalls { get; private set; } = ArraySegment<MapWall>.Empty;
 
     [MemberNotNull(nameof(Sector))]
-    public void Initialize(RenderableSector sector)
+    public void Initialize(MapSector sector)
     {
         Sector = sector;
         RenderableWall = null;
     }
 
     [MemberNotNull(nameof(RenderableWall))]
-    public void Initialize(ArraySegment<RenderableWall> parentWalls, RenderablePortalWall renderableWall, RenderableSector sector)
+    public void Initialize(ArraySegment<MapWall> parentWalls, RenderablePortalWall renderableWall, MapSector sector)
     {
         ParentWalls = parentWalls;
 
@@ -36,6 +36,6 @@ internal sealed class NeighborsToRender
     {
         Sector = null!;
         RenderableWall = null;
-        ParentWalls = ArraySegment<RenderableWall>.Empty;
+        ParentWalls = ArraySegment<MapWall>.Empty;
     }
 }

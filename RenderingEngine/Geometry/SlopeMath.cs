@@ -1,5 +1,4 @@
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using System.Numerics;
 
 namespace RenderingEngine.Geometry;
@@ -88,30 +87,30 @@ internal static class SlopeMath
     /// <summary>
     /// slope heights at <paramref name="point"/> relative to the first line of the sector, in map coordinates
     /// </summary>
-    internal static (float FloorZ, float CeilingZ) CalculateZAtPoint(RenderableSector sector, Vector2 point)
+    internal static (float FloorZ, float CeilingZ) CalculateZAtPoint(MapSector sector, in SectorState state, Vector2 point)
     {
-        if (IsFlat(sector))
+        if (IsFlat(in state))
         {
-            return (sector.Floor, sector.Ceiling);
+            return (state.Floor, state.Ceiling);
         }
 
-        RenderableWall firstWall = sector.Walls[0];
+        MapWall firstWall = sector.Walls[0];
 
-        return CalculateZAtPoint(sector, point, firstWall.PointA, firstWall.PointB);
+        return CalculateZAtPoint(in state, point, firstWall.PointA, firstWall.PointB);
     }
 
-    internal static bool IsFlat(RenderableSector sector) => (sector.FloorSlope ?? 0f) == 0f && (sector.CeilingSlope ?? 0f) == 0f;
+    internal static bool IsFlat(in SectorState state) => (state.FloorSlope ?? 0f) == 0f && (state.CeilingSlope ?? 0f) == 0f;
 
     /// <summary>
     /// slope heights at <paramref name="point"/> relative to an explicit reference line,
     /// independent of the shared rotated state of the sector's walls.
     /// </summary>
-    internal static (float FloorZ, float CeilingZ) CalculateZAtPoint(RenderableSector sector, Vector2 point, Vector2 pointA, Vector2 pointB)
+    internal static (float FloorZ, float CeilingZ) CalculateZAtPoint(in SectorState state, Vector2 point, Vector2 pointA, Vector2 pointB)
     {
-        float ceilZ = sector.Ceiling;
-        float floorZ = sector.Floor;
-        float floorSlope = sector.FloorSlope ?? 0f;
-        float ceilingSlope = sector.CeilingSlope ?? 0f;
+        float ceilZ = state.Ceiling;
+        float floorZ = state.Floor;
+        float floorSlope = state.FloorSlope ?? 0f;
+        float ceilingSlope = state.CeilingSlope ?? 0f;
 
         if (floorSlope == 0f && ceilingSlope == 0f)
         {
@@ -131,12 +130,12 @@ internal static class SlopeMath
         Vector2 offsetVec = point - pointA;
         float offset = dist.X * offsetVec.Y - dist.Y * offsetVec.X;
 
-        if (sector.Settings.HasFlag(MapSectorSettings.SlopeCeiling))
+        if (state.Settings.HasFlag(MapSectorSettings.SlopeCeiling))
         {
             ceilZ += (ceilingSlope * offset) / distance;
         }
 
-        if (sector.Settings.HasFlag(MapSectorSettings.SlopeFloor))
+        if (state.Settings.HasFlag(MapSectorSettings.SlopeFloor))
         {
             floorZ += (floorSlope * offset) / distance;
         }

@@ -1,6 +1,5 @@
 ﻿using static Tests.RenderingEngine.Rendering.Mirrors.MirrorTestFactory;
-using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Mirrors;
 
@@ -13,7 +12,7 @@ public class MirroredSectorTableResetTests
     public void BeginFrame_WhenTheTableIsMostlyFull_DropsTheCopies()
     {
         MirroredSectorTable table = CreateRoomPairTable(capacity: 2);
-        RenderableSector first = table.EnterNeighbor(table.Table[0].Walls[0])!;
+        MapSector first = table.EnterNeighbor(table.Table[0].Walls[0])!;
         Assert.NotNull(table.Table[3]);
 
         table.BeginFrame();
@@ -32,11 +31,11 @@ public class MirroredSectorTableResetTests
 
         table.BeginFrame();
         Assert.Empty(table.FrameViews);
-        RenderableSector copy = table.EnterNeighbor(table.Table[0].Walls[0])!;
+        MapSector copy = table.EnterNeighbor(table.Table[0].Walls[0])!;
 
         Assert.Single(table.FrameViews);
         Assert.NotSame(before, table.FrameViews[0]);
-        Assert.Equal(before.Id, copy.Definition.Mirror!.ViewId);
+        Assert.Equal(before.Id, table.Mirrors[copy.Id]!.ViewId);
     }
 
     [Fact]
@@ -47,19 +46,19 @@ public class MirroredSectorTableResetTests
         _ = table.EnterNeighbor(table.Table[0].Walls[0]);
         table.BeginFrame();
 
-        RenderableSector copy = table.EnterNeighbor(table.Table[0].Walls[0])!;
+        MapSector copy = table.EnterNeighbor(table.Table[0].Walls[0])!;
 
         // the doorway of the rebuilt copy leads to the rebuilt copy of the next room
         int neighborSlot = copy.Walls[2].Neighbor!.Value;
         Assert.Same(table.Table[neighborSlot], table.EnterNeighbor(copy.Walls[2]));
-        Assert.Equal(1, table.Table[neighborSlot]!.Definition.Mirror!.SourceSectorId);
+        Assert.Equal(1, table.Table[neighborSlot].StateId);
     }
 
     [Fact]
     public void BeginFrame_BelowThePressureLimit_KeepsTheCopies()
     {
         MirroredSectorTable table = CreateRoomPairTable(capacity: 16);
-        RenderableSector first = table.EnterNeighbor(table.Table[0].Walls[0])!;
+        MapSector first = table.EnterNeighbor(table.Table[0].Walls[0])!;
 
         table.BeginFrame();
 

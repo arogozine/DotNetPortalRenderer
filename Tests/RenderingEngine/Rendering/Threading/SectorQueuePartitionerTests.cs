@@ -1,4 +1,4 @@
-﻿using SoftwareRendererModels.RenderState;
+﻿using SoftwareRendererModels.Map;
 using RenderingEngine.Rendering.Threading;
 using RenderingEngine.Rendering;
 using Tests.RenderingEngine.Rendering.Walls;
@@ -8,14 +8,14 @@ namespace Tests.RenderingEngine.Rendering.Threading;
 // AI Assisted
 public class SectorQueuePartitionerTests
 {
-    private static NeighborsToRender Entry(RenderableSector sector)
+    private static NeighborsToRender Entry(MapSector sector)
     {
         var entry = new NeighborsToRender();
         entry.Initialize(sector);
         return entry;
     }
 
-    private static RenderableSector[] Sectors(int count) =>
+    private static MapSector[] Sectors(int count) =>
         Enumerable.Range(1, count).Select(id => WallTestFactory.CreateSector(id)).ToArray();
 
     private static int[] Ids(List<NeighborsToRender> list) => list.Select(e => e.Sector.Id).ToArray();
@@ -23,7 +23,7 @@ public class SectorQueuePartitionerTests
     [Fact]
     public void Partition_DistinctSectors_SplitsEvenlyInQueueOrder()
     {
-        RenderableSector[] s = Sectors(4);
+        MapSector[] s = Sectors(4);
         NeighborsToRender[] queue = [Entry(s[0]), Entry(s[1]), Entry(s[2]), Entry(s[3])];
         var threadA = new List<NeighborsToRender>();
         var threadB = new List<NeighborsToRender>();
@@ -37,7 +37,7 @@ public class SectorQueuePartitionerTests
     [Fact]
     public void Partition_SameSectorObjectQueuedTwice_KeepsBothEntriesOnThreadA()
     {
-        RenderableSector[] s = Sectors(5);
+        MapSector[] s = Sectors(5);
         NeighborsToRender[] queue = [Entry(s[0]), Entry(s[1]), Entry(s[2]), Entry(s[2]), Entry(s[3]), Entry(s[4])];
         var threadA = new List<NeighborsToRender>();
         var threadB = new List<NeighborsToRender>();
@@ -51,8 +51,8 @@ public class SectorQueuePartitionerTests
     [Fact]
     public void Partition_MirroredCopyOfTheSameSector_IsASeparateEntry()
     {
-        RenderableSector real = WallTestFactory.CreateSector(7);
-        RenderableSector copy = WallTestFactory.CreateSector(70);
+        MapSector real = WallTestFactory.CreateSector(7);
+        MapSector copy = WallTestFactory.CreateSector(70);
 
         NeighborsToRender[] queue = [Entry(real), Entry(copy)];
         var threadA = new List<NeighborsToRender>();
@@ -67,7 +67,7 @@ public class SectorQueuePartitionerTests
     [Fact]
     public void Partition_EveryEntryAssignedExactlyOnce()
     {
-        RenderableSector[] s = Sectors(4);
+        MapSector[] s = Sectors(4);
         NeighborsToRender[] queue = [Entry(s[2]), Entry(s[0]), Entry(s[2]), Entry(s[1]), Entry(s[3])];
         var threadA = new List<NeighborsToRender>();
         var threadB = new List<NeighborsToRender>();

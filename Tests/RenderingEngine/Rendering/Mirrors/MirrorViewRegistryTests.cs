@@ -1,4 +1,4 @@
-﻿using SoftwareRendererModels.FixedState;
+﻿using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Rendering.Mirrors;
 
@@ -7,7 +7,7 @@ namespace Tests.RenderingEngine.Rendering.Mirrors;
 // AI Assisted
 public class MirrorViewRegistryTests
 {
-    private static LineDefinition Mirror(int id, float x) => MirrorTestFactory.CreateLine(id, new Vector2(x, 0), new Vector2(x, 5), mirror: true);
+    private static MapWall Mirror(int id, float x) => MirrorTestFactory.CreateLine(id, new Vector2(x, 0), new Vector2(x, 5), mirror: true);
 
     [Fact]
     public void GetView_SameParentAndMirror_ReturnsTheSameView()

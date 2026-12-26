@@ -1,4 +1,5 @@
-using SoftwareRendererModels.RenderState;
+using SoftwareRendererModels.Map;
+using System.Numerics;
 using Tooling;
 
 namespace RenderingEngine.Rendering.Sprites;
@@ -22,29 +23,31 @@ internal sealed class SpriteCuller
     /// whether all of the sprite is behind the camera. Only needs where the sprite is in the map,
     /// so it can run before the view to show is chosen. Wall and floor sprites have the same ends in every view.
     /// </summary>
-    public static bool IsBehind(RenderableSprite sprite, in SpriteCamera camera)
+    public static bool IsBehind(in SpriteState state, in SpriteCamera camera)
     {
-        if (sprite is RenderableFloorSprite floorSprite)
+        if (state.Sprite is MapFloorSprite floorSprite)
         {
-            return camera.ToCamera(floorSprite.PointA).Y <= 0f && camera.ToCamera(floorSprite.PointB).Y <= 0f &&
-                camera.ToCamera(floorSprite.PointC).Y <= 0f && camera.ToCamera(floorSprite.PointD).Y <= 0f;
+            Vector2 offset = state.Offset;
+
+            return camera.ToCamera(floorSprite.PointA + offset).Y <= 0f && camera.ToCamera(floorSprite.PointB + offset).Y <= 0f &&
+                camera.ToCamera(floorSprite.PointC + offset).Y <= 0f && camera.ToCamera(floorSprite.PointD + offset).Y <= 0f;
         }
 
-        if (sprite is RenderableWallSprite)
+        if (state.Sprite is MapWallSprite)
         {
-            return camera.ToCamera(sprite.PointA).Y <= 0f && camera.ToCamera(sprite.PointB).Y <= 0f;
+            return camera.ToCamera(state.PointA).Y <= 0f && camera.ToCamera(state.PointB).Y <= 0f;
         }
 
-        return camera.ToCamera(sprite.Location).Y <= 0f;
+        return camera.ToCamera(state.Location).Y <= 0f;
     }
 
     /// <summary>false for a sprite in camera space that is beside the view or facing away</summary>
-    public static bool IsInView(RenderableSprite sprite, in SpriteFrame frame, in SpriteCamera camera)
+    public static bool IsInView(in SpriteFrame frame, in SpriteCamera camera)
     {
         (float x1, float y1) = frame.R1;
         (float x2, float y2) = frame.R2;
 
-        if (sprite is RenderableFloorSprite)
+        if (frame.Sprite is MapFloorSprite)
         {
             (float x3, float y3) = frame.R3;
             (float x4, float y4) = frame.R4;
@@ -58,12 +61,12 @@ internal sealed class SpriteCuller
         }
 
         // backface culling. A mirror reverses the order of the ends, so the other side of the test is the back.
-        return !(sprite is RenderableWallSprite wallSprite && wallSprite.TwoSided == false &&
+        return !(frame.Sprite is MapWallSprite { TwoSided: false } &&
             (camera.Mirrored ? (x2 * y1 < y2 * x1) : (x2 * y1 > y2 * x1)));
     }
 
     /// <summary>false for a projected sprite that covers no pixel of the screen</summary>
-    public bool IsOnScreen(RenderableSprite sprite, in SpriteFrame frame)
+    public bool IsOnScreen(in SpriteFrame frame)
     {
         if (!frame.IntersectsView)
         {
@@ -76,7 +79,7 @@ internal sealed class SpriteCuller
         }
 
         // the rows of a floor sprite were clipped to the screen
-        if (sprite is RenderableFloorSprite)
+        if (frame.Sprite is MapFloorSprite)
         {
             return true;
         }

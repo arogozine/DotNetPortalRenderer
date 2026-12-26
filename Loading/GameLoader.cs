@@ -1,7 +1,8 @@
 ﻿using BuildAssetLoader;
 using BuildAssetLoader.Texture;
 using DoomAssetLoader.Wad;
-using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.Assets;
+using SoftwareRendererModels.Map;
 using Loading.Build;
 using Loading.Doom;
 
@@ -10,7 +11,7 @@ namespace Loading;
 // AI Assisted
 public static class GameLoader
 {
-    internal static MapDefinition LoadDoomEngineMap(string mapName, string iwad, string? pwad, AssetStore assets)
+    internal static MapData LoadDoomEngineMap(string mapName, string iwad, string? pwad, AssetStore assets)
     {
         WadFile wadFile = WadReader.LoadWad(iwad, loadMaps: pwad is null, loadTextures: true, mapName: mapName);
         WadReader.ExtractAllTextures(wadFile, assets);
@@ -30,7 +31,7 @@ public static class GameLoader
         }
     }
 
-    internal static MapDefinition LoadBuildEngineMap(string mapName, string rootPath, AssetStore assets)
+    internal static MapData LoadBuildEngineMap(string mapName, string rootPath, AssetStore assets)
     {
         string grpPath = Path.Combine(rootPath, "DUKE3D.GRP");
         GrpFile grp = BuildFileLoader.LoadGrpFile(grpPath);
@@ -72,7 +73,7 @@ public static class GameLoader
     public static LoadedGame Load(Arguments arguments)
     {
         GameResourceType gameResourceType;
-        MapDefinition map;
+        MapData map;
         var assets = new AssetStore();
 
         if (arguments.IWad is not null)
