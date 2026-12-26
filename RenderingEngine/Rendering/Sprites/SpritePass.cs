@@ -138,7 +138,7 @@ internal sealed unsafe class SpritePass : RenderPass
 
         RenderableSector sector = wall.Sector;
 
-        DrawSpriteShared(sector, renderableWall.Wall.Shade, false, repeatedCountPtr, wallFromX, wallToX, false, textureInfo);
+        DrawSpriteShared(sector, renderableWall.Wall.Shade, false, repeatedCountPtr, wallFromX, wallToX, false, textureInfo, _rules.TransparentWallsTile);
     }
 
     public void DrawSprite(
@@ -362,7 +362,8 @@ internal sealed unsafe class SpritePass : RenderPass
         ushort* repeatedCountPtr,
         int spriteFromX, int spriteToX,
         bool renderHorizontally,
-        GameTextureInfo texture
+        GameTextureInfo texture,
+        bool tiled = false
         )
     {
         uint* textureXLocationPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureXLocation);
@@ -400,6 +401,10 @@ internal sealed unsafe class SpritePass : RenderPass
                     {
                         CoreRendererForPowTextures<DrawTransparentPixel>.RenderWall(spriteFromX, spriteToX, width, textureHeight, repeatedCountPtr, texturePtr, screenPtr, portalFromClampedPtr, portalToClampedPtr, textureXLocationPtr, textureYLocationPtr, textureYIncrementPtr);
                     }
+                    else if (tiled)
+                    {
+                        CoreRendererForOddTextures<DrawTransparentPixel>.RenderWall(spriteFromX, spriteToX, width, textureHeight, repeatedCountPtr, texturePtr, screenPtr, portalFromClampedPtr, portalToClampedPtr, textureXLocationPtr, textureYLocationPtr, textureYIncrementPtr);
+                    }
                     else
                     {
                         CoreRendererForUntiledTextures<DrawTransparentPixel>.RenderWall(spriteFromX, spriteToX, width, textureHeight, repeatedCountPtr, texturePtr, screenPtr, portalFromClampedPtr, portalToClampedPtr, textureXLocationPtr, textureYLocationPtr, textureYIncrementPtr);
@@ -410,6 +415,10 @@ internal sealed unsafe class SpritePass : RenderPass
                     if (isPowerOfTwo)
                     {
                         CoreRendererForPowTextures<DrawAlphaPixel>.RenderWall(spriteFromX, spriteToX, width, textureHeight, repeatedCountPtr, texturePtr, screenPtr, portalFromClampedPtr, portalToClampedPtr, textureXLocationPtr, textureYLocationPtr, textureYIncrementPtr);
+                    }
+                    else if (tiled)
+                    {
+                        CoreRendererForOddTextures<DrawAlphaPixel>.RenderWall(spriteFromX, spriteToX, width, textureHeight, repeatedCountPtr, texturePtr, screenPtr, portalFromClampedPtr, portalToClampedPtr, textureXLocationPtr, textureYLocationPtr, textureYIncrementPtr);
                     }
                     else
                     {
@@ -480,35 +489,19 @@ internal sealed unsafe class SpritePass : RenderPass
         GameTextureInfo texture = frame.Texture;
         bool translucent = texture.RenderingOptions.HasFlag(TextureRenderingOptions.Translucent);
 
-        int textureWidth = texture.Width;
+        TextureTransform transform = texture.RenderingOptions.IsFlippedX ? TextureTransform.FlippedX : TextureTransform.Normal;
 
         ref uint floorTextureRef = ref Textures.GetBinaryRef<uint>(texture.Texture, texture.Palette, sprite.Shade ?? sector.FloorShade,
-            TextureTransform.Normal | TextureTransform.FlippedX);
+            transform);
         uint* screenPtr = (uint*)Buffer;
 
-        int textureHeightMask = texture.Height - 1;
-        int textureWidthMask = texture.Width - 1;
-        int xOffset = -texture.XOffset;
-        int yOffset = texture.YOffset;
+        (float sin, float cos) = MathF.SinCos(sprite.Angle);
+        Vector<float> spriteSinV = Vector.Create(sin);
+        Vector<float> spriteCosV = Vector.Create(cos);
 
-        bool rotated = false;
-        Unsafe.SkipInit(out Vector<float> rSinV);
-        Unsafe.SkipInit(out Vector<float> rCosV);
-        Unsafe.SkipInit(out Vector<float> alignXV);
-        Unsafe.SkipInit(out Vector<float> alignYV);
-
-        if (sprite.Angle != 0f)
-        {
-            (float rSin, float rCos) = MathF.SinCos(sprite.Angle + MathF.PI * 0.5f);
-            rSinV = Vector.Create(rSin);
-            rCosV = Vector.Create(rCos);
-
-            (float aX, float aY) = frame.PointA;
-
-            alignXV = Vector.Create(aX);
-            alignYV = Vector.Create(aY);
-            rotated = true;
-        }
+        // the corner of the tile's first texel
+        Vector<float> originXV = Vector.Create(frame.PointA.X);
+        Vector<float> originYV = Vector.Create(frame.PointA.Y);
 
         PopulateFloorTextureBounds(spriteWindowTop, spriteWindowBottom, in outline);
         clipper.FloorRows(sprite, layer.Depth, out ReadOnlySpan<int> layerTops, out ReadOnlySpan<int> layerBottoms);
@@ -561,8 +554,7 @@ internal sealed unsafe class SpritePass : RenderPass
                 ICoreRenderer<DrawAlphaPixel>.RenderFloorOrCeilingSprite(RowDistances, repeatedCountPtr, screenPtr, texturePtr, from, to,
                     portalFromClampedPtr, portalToClampedPtr,
                     width,
-                    yFloor, yOffset, xOffset, textureWidth,
-                    textureHeightMask, textureWidthMask, rotated, rSinV, rCosV, alignXV, alignYV, xScaleV, yScaleV,
+                    yFloor, texture.Width, texture.Height, spriteSinV, spriteCosV, originXV, originYV, xScaleV, yScaleV,
                     _pSinV, _pCosV, _pxV, _pyV);
             }
             else
@@ -570,8 +562,7 @@ internal sealed unsafe class SpritePass : RenderPass
                 ICoreRenderer<DrawTransparentPixel>.RenderFloorOrCeilingSprite(RowDistances, repeatedCountPtr, screenPtr, texturePtr, from, to,
                     portalFromClampedPtr, portalToClampedPtr,
                     width,
-                    yFloor, yOffset, xOffset, textureWidth,
-                    textureHeightMask, textureWidthMask, rotated, rSinV, rCosV, alignXV, alignYV, xScaleV, yScaleV,
+                    yFloor, texture.Width, texture.Height, spriteSinV, spriteCosV, originXV, originYV, xScaleV, yScaleV,
                     _pSinV, _pCosV, _pxV, _pyV);
             }
         }

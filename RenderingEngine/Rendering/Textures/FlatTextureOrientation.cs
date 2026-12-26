@@ -7,8 +7,8 @@ namespace RenderingEngine.Rendering.Textures;
 // Build floor/ceiling texture orientation, derived once from build engine analysis.
 //
 // Build computes (u, v) = swap/flip(geometry) + panning, where flips negate the geometry but never the panning.
-// The sampler here indexes the bitmap with the engine's mirrored world, so a Build axis maps to the sampler axis
-// with the opposite sign. Flips are therefore realised as bitmap flips and the panning sign follows from that.
+// The sampler here runs opposite to Build's (u, v) and the bitmap is the tile as stored, so an unflipped texture needs
+// both bitmap flips and a Build flip removes one. The panning sign follows from that.
 internal static class FlatTextureOrientation
 {
     // Angle that makes the rotated x axis run along the wall and the rotated y axis perpendicular to it
@@ -30,29 +30,32 @@ internal static class FlatTextureOrientation
         float xOffset = flipX ? xPanTexels : -xPanTexels;
         float yOffset = flipY ? yPanTexels : -yPanTexels;
 
+        bool flipBitmapX = !flipX;
+        bool flipBitmapY = !flipY;
+
         if (options.HasFlag(TextureRenderingOptions.AlignWithFirstWall))
         {
             // the aligned frame runs the sampler's first axis opposite to the world frame, whichever bitmap axis it lands on
             if (swapXY)
             {
-                flipY = !flipY;
+                flipBitmapY = !flipBitmapY;
                 yOffset = -yOffset;
             }
             else
             {
-                flipX = !flipX;
+                flipBitmapX = !flipBitmapX;
                 xOffset = -xOffset;
             }
         }
 
         XyOpts xyOpts = XyOpts.None;
 
-        if (flipX)
+        if (flipBitmapX)
         {
             xyOpts |= XyOpts.FlipX;
         }
 
-        if (flipY)
+        if (flipBitmapY)
         {
             xyOpts |= XyOpts.FlipY;
         }

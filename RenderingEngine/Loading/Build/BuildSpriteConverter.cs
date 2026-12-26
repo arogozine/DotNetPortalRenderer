@@ -28,7 +28,9 @@ internal static class BuildSpriteConverter
 
             // "This is the actor's current z coordinate in the map. Note that unless the sprite's cstat has bit 8 (128) set, this position refers to the base of the sprite, not the center."
             // https://wiki.eduke32.com/wiki/Z
-            int yRepeat = sprite.CStat.HasFlag(SpriteCStat.RealCentered) ? sprite.YRepeat >> 1 : sprite.YRepeat;
+            // a floor sprite has no vertical anchor, so RealCentered does not change it. Wall wins when both are set.
+            bool isFloor = (sprite.CStat & (SpriteCStat.Wall | SpriteCStat.Floor)) == SpriteCStat.Floor;
+            int yRepeat = sprite.CStat.HasFlag(SpriteCStat.RealCentered) && !isFloor ? sprite.YRepeat >> 1 : sprite.YRepeat;
             int xRepeat = sprite.XRepeat;
 
             float elevation = BuildMapConverter.DetermineZLocation(sprite.Z - sector.FloorZ);
@@ -69,8 +71,8 @@ internal static class BuildSpriteConverter
                         XScale = xScale,
                         YScale = yScale,
                         Alpha = alpha,
-                        XOffset = 0,
-                        YOffset = 0,
+                        XOffset = sprite.XOffset,
+                        YOffset = sprite.YOffset,
                         Palette = sprite.Pal,
                     },
                     SectorId = sprite.SectorNumber,
@@ -94,8 +96,8 @@ internal static class BuildSpriteConverter
                         XScale = xScale,
                         YScale = yScale,
                         Alpha = alpha,
-                        XOffset = 0,
-                        YOffset = 0,
+                        XOffset = sprite.XOffset,
+                        YOffset = sprite.YOffset,
                         Palette = sprite.Pal,
                     },
                     SectorId = sprite.SectorNumber,
@@ -119,8 +121,8 @@ internal static class BuildSpriteConverter
                         XScale = xScale,
                         YScale = yScale,
                         Alpha = alpha,
-                        XOffset = 0,
-                        YOffset = 0,
+                        XOffset = sprite.XOffset,
+                        YOffset = sprite.YOffset,
                         Palette = sprite.Pal
                     },
                     SectorId = sprite.SectorNumber,

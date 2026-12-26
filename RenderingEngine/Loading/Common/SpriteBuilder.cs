@@ -62,14 +62,28 @@ internal sealed class WallSpriteBuilder : SpriteBuilder
         float ry2 = y;
 
         (float sin, float cos) = MathF.SinCos(Angle);
+        (float xOffset, float yOffset) = texture.GetSpriteOffsets();
+
+        if (texture.RenderingOptions.IsFlippedX)
+        {
+            xOffset = -xOffset;
+        }
+
+        if (texture.RenderingOptions.IsFlippedY)
+        {
+            yOffset = -yOffset;
+        }
 
         (rx1, ry1) = Geometry2D.RotateVertex(rx1, ry1, sin, cos, x, y);
         (rx2, ry2) = Geometry2D.RotateVertex(rx2, ry2, sin, cos, x, y);
 
-        rx1 += x;
-        ry1 += y;
-        rx2 += x;
-        ry2 += y;
+        // the ends move along the sprite, the position stays
+        Vector2 shift = new Vector2(sin, cos) * xOffset;
+
+        rx1 += x + shift.X;
+        ry1 += y + shift.Y;
+        rx2 += x + shift.X;
+        ry2 += y + shift.Y;
 
         return new WallSprite
         {
@@ -79,7 +93,7 @@ internal sealed class WallSpriteBuilder : SpriteBuilder
             PointA = new Vector2(rx1, ry1),
             PointB = new Vector2(rx2, ry2),
             Angle = Angle,
-            Height = Height,
+            Height = Height + yOffset,
             Texture = texture,
             AnimationAngle = AnimationAngle,
             Facing = Facing,
@@ -107,15 +121,31 @@ internal sealed class FloorSpriteBuilder : SpriteBuilder
         float yTo = y - height * 0.5f;
         float yFrom = y + height * 0.5f;
 
+        (float xOffset, float yOffset) = texture.GetSpriteOffsets();
+
+        if (texture.RenderingOptions.IsFlippedX)
+        {
+            xOffset = -xOffset;
+        }
+
+        // flip Y does not mirror a floor sprite, it only negates this offset
+        if (texture.RenderingOptions.IsFlippedY)
+        {
+            yOffset = -yOffset;
+        }
+
+        // against the tile's right (sin, cos) and down (cos, -sin) directions
+        Vector2 shift = new(-(sin * xOffset) - (cos * yOffset), (sin * yOffset) - (cos * xOffset));
+
         return new FloorSprite
         {
             Id = Id,
             SectorId = SectorId,
             Location = Location,
-            PointA = Geometry2D.RotateVertexAroundPoint(xFrom, yFrom, sin, cos, x, y),
-            PointB = Geometry2D.RotateVertexAroundPoint(xTo, yFrom, sin, cos, x, y),
-            PointC = Geometry2D.RotateVertexAroundPoint(xFrom, yTo, sin, cos, x, y),
-            PointD = Geometry2D.RotateVertexAroundPoint(xTo, yTo, sin, cos, x, y),
+            PointA = Geometry2D.RotateVertexAroundPoint(xFrom, yFrom, sin, cos, x, y) + shift,
+            PointB = Geometry2D.RotateVertexAroundPoint(xTo, yFrom, sin, cos, x, y) + shift,
+            PointC = Geometry2D.RotateVertexAroundPoint(xFrom, yTo, sin, cos, x, y) + shift,
+            PointD = Geometry2D.RotateVertexAroundPoint(xTo, yTo, sin, cos, x, y) + shift,
             Angle = Angle,
             Height = Height,
             Texture = texture,

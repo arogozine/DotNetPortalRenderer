@@ -29,6 +29,7 @@ internal static class BuildMirrorPass
                 }
 
                 line.IsMirror = true;
+                line.IsOneWay = false;  // a mirror is seen through, into its own sector
                 line.SectorTo = sector.Id;
 
                 middleTexture.Texture = assets.GetTexture(mirrorTexture);

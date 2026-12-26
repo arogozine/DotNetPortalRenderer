@@ -189,6 +189,28 @@ public class MirroredSectorTableTests
         Assert.Null(first.Walls[0].Neighbor);
     }
 
+    // a one-way wall that can no longer lead on is a plain wall, which is only drawn once
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(16, true)]
+    public void Copy_OneWayPortalStaysOneWayOnlyWhileItLeadsOn(int capacity, bool leadsOn)
+    {
+        SectorDefinition room = CreateMapSector(0,
+            CreateLine(0, new Vector2(10, 0), new Vector2(10, 5), sectorTo: 0, mirror: true),
+            CreateLine(1, new Vector2(10, 5), new Vector2(0, 5)),
+            CreateLine(2, new Vector2(0, 5), new Vector2(0, 0), sectorTo: 1, oneWay: true),
+            CreateLine(3, new Vector2(0, 0), new Vector2(10, 0)));
+        (_, SectorDefinition next) = CreateRoomPair();
+        var table = new MirroredSectorTable(
+            [GameRenderStateLoader.ParseMapSector(room), GameRenderStateLoader.ParseMapSector(next)],
+            new WallFrameBuffer(), capacity);
+
+        RenderableSector copy = table.EnterNeighbor(table.Table[0].Walls[MirrorWallIndex])!;
+
+        Assert.Equal(leadsOn, copy.Walls[2].IsPortal);
+        Assert.Equal(leadsOn, copy.Walls[2].IsOneWay);
+    }
+
     [Fact]
     public void Copy_FloorAndCeilingTexturesMapBackToTheRealSector()
     {

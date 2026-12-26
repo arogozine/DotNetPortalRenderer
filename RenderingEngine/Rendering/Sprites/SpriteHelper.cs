@@ -120,6 +120,12 @@ internal sealed class SpriteHelper
         }
         else
         {
+            // a face sprite's offset follows the tile it shows. A wall sprite has its offset from loading.
+            if (sprite is RenderableBasicSprite)
+            {
+                yFloor += frame.Texture.GetSpriteOffsets().Y;
+            }
+
             _projection.CalculateSpritePlane(sprite, ref frame, yFloor, player.Yaw);
         }
     }

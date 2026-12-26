@@ -134,7 +134,8 @@ internal static class BuildMapConverter
                     LowerTexture = GetTextureInfo(in wall, in nextWall, false, assets),
                     UpperShade = wall.Shade,
                     LowerShade = nextWall.Shade,
-                    Traversable = !wall.CStat.HasFlag(WallCStat.BlockingWallClipmove)
+                    Traversable = !wall.CStat.HasFlag(WallCStat.BlockingWallClipmove),
+                    IsOneWay = wall.NextSector != -1 && wall.CStat.HasFlag(WallCStat.OneWayWall)
                 };
 
                 ij++;
@@ -273,12 +274,10 @@ internal static class BuildMapConverter
         (int xOffset, int yOffset) = CalculateOffset(in textureWall, textureName, assets);
         float alpha = textureWall.CStat.HasFlag(WallCStat.Transluscence) ? 0.5f : 1.0f;
 
-        if (!Unsafe.AreSame(in wall, in textureWall))
+        // swapped bottoms keep the x-flip of the drawn wall, which only picks the end U is measured from
+        if ((textureWall.CStat ^ wall.CStat).HasFlag(WallCStat.XFlipped))
         {
-            if ((textureWall.CStat ^ wall.CStat).HasFlag(WallCStat.XFlipped))
-            {
-                renderingOptions ^= TextureRenderingOptions.FlipX | TextureRenderingOptions.MirrorX;
-            }
+            renderingOptions ^= TextureRenderingOptions.MirrorX;
         }
 
         int scaleX = wall.XRepeat;

@@ -102,6 +102,8 @@ internal static class BuildOffsetPass
 
                         middleTextureInfo.YScale = middleYScale;
                         middleTextureInfo.XScale = middleXScale;
+
+                        AnchorPortalMiddle(middleTextureInfo, line.IsOneWay, sector, neighborSector);
                     }
                 }
                 else
@@ -142,6 +144,25 @@ internal static class BuildOffsetPass
         }
 
         return;
+
+        // YOffset is the texel at the sector's own ceiling, so move it from the height Build hangs the texture from
+        static void AnchorPortalMiddle(TextureInfoBuilder textureInfo, bool oneWay, SectorBuilder sector, SectorBuilder neighbor)
+        {
+            bool fromBottom = textureInfo.RenderingOptions.HasFlag(TextureRenderingOptions.FromSectorBottom);
+
+            int anchor = (oneWay, fromBottom) switch
+            {
+                (true, true) => sector.Ceiling,
+                (true, false) => neighbor.Ceiling,
+                (false, true) => Math.Max(sector.Floor, neighbor.Floor),
+                (false, false) => Math.Min(sector.Ceiling, neighbor.Ceiling)
+            };
+
+            float texelsPerUnit = textureInfo.YScale!.Value * textureInfo.Height;
+            int shift = float.ConvertToIntegerNative<int>(MathF.Floor((anchor - sector.Ceiling) * texelsPerUnit));
+
+            textureInfo.YOffset = SharedHelpers.EnsureOffsetIsPositive(textureInfo.Height, textureInfo.YOffset + shift);
+        }
 
         static float CalculateAngle(LineBuilder firstWall)  // exact angle instead of quadrant fix-ups
         {

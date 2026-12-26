@@ -50,8 +50,9 @@ internal static class BuildTextureImporter
 
                     textures.Add(name, new TextureInfo(tile.XSize, tile.YSize, texture)
                     {
-                        LeftOffset = tile.Properties.OffsetX,
-                        TopOffset = tile.Properties.OffsetY,
+                        // signed bytes in the ART file
+                        LeftOffset = (sbyte)tile.Properties.OffsetX,
+                        TopOffset = (sbyte)tile.Properties.OffsetY,
                     });
                 }
 

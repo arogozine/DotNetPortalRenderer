@@ -69,9 +69,14 @@ internal sealed class SpriteTransform
         {
             // a face sprite is turned to the camera, around its centre
             (float textureWidth, _) = frame.Texture.GetScaledDimensions();
+            (float xOffset, _) = frame.Texture.GetSpriteOffsets();
 
-            frame.R1 = new Vector2(frame.Rotated.X - textureWidth / 2, frame.Rotated.Y);
-            frame.R2 = new Vector2(frame.Rotated.X + textureWidth / 2, frame.Rotated.Y);
+            // the offset is part of the image, so it is mirrored with it
+            bool mirrored = frame.Texture.RenderingOptions.IsFlippedX ^ frame.Flipped;
+            float centre = frame.Rotated.X + (mirrored ? xOffset : -xOffset);
+
+            frame.R1 = new Vector2(centre - textureWidth / 2, frame.Rotated.Y);
+            frame.R2 = new Vector2(centre + textureWidth / 2, frame.Rotated.Y);
         }
 
         return placed;

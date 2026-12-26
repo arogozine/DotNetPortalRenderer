@@ -16,6 +16,7 @@ public sealed class LineDefinition
 
     public bool TwoSided { get; init; }
     public bool IsMirror { get; init; }
+    public bool IsOneWay { get; init; }  // two-sided, but drawn solid and not seen through
     public bool Traversable { get; init; }
 
     public required short UpperShade { get; init; }

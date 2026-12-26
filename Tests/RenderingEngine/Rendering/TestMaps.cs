@@ -91,6 +91,43 @@ internal static class TestMaps
             pillar ? [new(200, 160), new(200, 96), new(232, 96), new(232, 160)] : null),
         Sector(1, [new(512, 256), new(512, 0), new(256, 0), new(256, 64, 0), new(256, 192), new(256, 256)]));
 
+    // TwoRooms with a texture of zero texels across the doorway, either one-way or see-through
+    public static RenderableSector[] DoorwayRooms(bool oneWay)
+    {
+        SectorBuilder near = Sector(0, [new(256, 256), new(256, 192, 1, Grate: true), new(256, 64), new(256, 0), new(0, 0), new(0, 256)]);
+        near.Walls[1].MiddleTexture = Solid(default);
+        near.Walls[1].IsOneWay = oneWay;
+
+        return Map(near, Sector(1, [new(512, 256), new(512, 0), new(256, 0), new(256, 64, 0), new(256, 192), new(256, 256)]));
+    }
+
+    // TwoRooms with the given texture across the doorway, see-through
+    public static RenderableSector[] MaskedRooms(TextureInfoBuilder middle)
+    {
+        SectorBuilder near = Sector(0, [new(256, 256), new(256, 192, 1, Grate: true), new(256, 64), new(256, 0), new(0, 0), new(0, 256)]);
+        near.Walls[1].MiddleTexture = middle;
+
+        return Map(near, Sector(1, [new(512, 256), new(512, 0), new(256, 0), new(256, 64, 0), new(256, 192), new(256, 256)]));
+    }
+
+    // a one-way doorway into a room with a higher floor and a lower ceiling, so there are steps above and below it
+    public static RenderableSector[] SteppedOneWayRooms(BGRA upper, BGRA middle, BGRA lower)
+    {
+        SectorBuilder near = Sector(0, [new(256, 256), new(256, 192, 1), new(256, 64), new(256, 0), new(0, 0), new(0, 256)]);
+        near.Walls[1].UpperTexture = Solid(upper);
+        near.Walls[1].MiddleTexture = Solid(middle);
+        near.Walls[1].LowerTexture = Solid(lower);
+        near.Walls[1].IsOneWay = true;
+
+        SectorBuilder far = Sector(1, [new(512, 256), new(512, 0), new(256, 0), new(256, 64, 0), new(256, 192), new(256, 256)]);
+        far.Floor = 32;
+        far.Ceiling = 96;
+        far.Walls[3].UpperTexture = Solid(upper);
+        far.Walls[3].LowerTexture = Solid(lower);
+
+        return Map(near, far);
+    }
+
     public static RenderableSector[] RoomWithPillar() => Map(
         Sector(0,
             [new(512, 256), new(512, 0), new(0, 0), new(0, 256)],

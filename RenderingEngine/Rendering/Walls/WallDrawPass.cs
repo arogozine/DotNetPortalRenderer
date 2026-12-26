@@ -200,6 +200,29 @@ internal sealed unsafe class WallDrawPass : RenderPass
         return basicWall;
     }
 
+    // fills what the steps of a one-way wall leave open, and ends those columns
+    public void DrawOneWayWall(
+        RenderablePortalWall renderableWall,
+        bool usePrimaryTempBuckets)
+    {
+        RenderableWall wall = renderableWall.Wall;
+        GameTextureInfo textureInfo = wall.MiddleTexture!;
+
+        _walls.CalculateUpperTextureYIncrement(renderableWall, textureInfo, MemoryPoolBucket.PortalFromClamped);
+        _walls.CalculateTextureDistanceAndXPosition(renderableWall, textureInfo);
+
+        uint* fromClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalFromClamped);
+        uint* toClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalToClamped);
+
+        Span<ushort> repeatedCount = _walls.DetermineMaxHorizontalRenderingDistance(renderableWall, fromClamped, toClamped, usePrimaryTempBuckets);
+
+        DrawWallShared(renderableWall, textureInfo, repeatedCount, wall.Shade, fromClamped, toClamped);
+
+        int wallFromX = renderableWall.XLeft;
+        MemoryPool.GetBucket<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus)[wallFromX..(renderableWall.XRight + 1)]
+            .Fill(RenderColumnStatus.FinishedRendering);
+    }
+
     private void DrawUpperSkyboxPortalWall(
         PlayerFrame player,
         RenderablePortalWall renderableWall,

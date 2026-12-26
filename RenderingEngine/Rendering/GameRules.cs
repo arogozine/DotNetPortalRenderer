@@ -14,6 +14,9 @@ internal abstract unsafe class GameRules : RenderPass
     {
     }
 
+    // whether a transparent wall texture repeats vertically
+    public virtual bool TransparentWallsTile => false;
+
     public abstract (float xOffset, float yOffset, XyOpts Opts) DetermineOffsets(
         GameTextureInfo textureInfo);
 

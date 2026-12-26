@@ -17,6 +17,7 @@ internal sealed class LineBuilder
 
     public bool TwoSided { get; set; }
     public bool IsMirror { get; set; }
+    public bool IsOneWay { get; set; }
     public bool Traversable { get; set; }
 
     public required short UpperShade { get; set; }
@@ -33,6 +34,7 @@ internal sealed class LineBuilder
         LowerTexture = LowerTexture?.Build(),
         TwoSided = TwoSided,
         IsMirror = IsMirror,
+        IsOneWay = IsOneWay,
         Traversable = Traversable,
         UpperShade = UpperShade,
         LowerShade = LowerShade

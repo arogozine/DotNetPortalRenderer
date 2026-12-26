@@ -16,7 +16,7 @@ public class FlatTextureOrientationTests
     private static int Mod(int value, int length) => (value % length + length) % length;
 
     // Build: (u, v) = swap/flip(geometry) + panning, flips never negate the panning.
-    // The sampler's bitmap is the Build tile seen through the engine's mirrored world: column = floor(-u), row = floor(-v).
+    // The bitmap is the Build tile as stored: column = floor(u), row = floor(v).
     private static (int Row, int Col) BuildReference(TextureRenderingOptions options, float frameX, float frameY)
     {
         float geometryU = -frameX / TexelSize;
@@ -29,7 +29,7 @@ public class FlatTextureOrientationTests
         float u = flipX * (swap ? geometryV : geometryU) + XPan;
         float v = flipY * (swap ? geometryU : geometryV) + YPan;
 
-        return (Mod((int)MathF.Floor(-v), Height), Mod((int)MathF.Floor(-u), Width));
+        return (Mod((int)MathF.Floor(v), Height), Mod((int)MathF.Floor(u), Width));
     }
 
     // Mirrors the renderer: bitmap flips, transpose for SwapXY, offsets exchanged and added before the index is floored

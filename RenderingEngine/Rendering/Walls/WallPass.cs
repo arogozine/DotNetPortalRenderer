@@ -22,7 +22,8 @@ internal unsafe sealed class WallPass
         _context = context;
     }
 
-    internal void CalculateUpperTextureYIncrement(RenderablePortalWall portalWall, GameTextureInfo textureInfo)
+    internal void CalculateUpperTextureYIncrement(RenderablePortalWall portalWall, GameTextureInfo textureInfo,
+        MemoryPoolBucket topBucket = MemoryPoolBucket.WallStartClamped)
     {
         RenderableWall wall = portalWall.Wall;
         ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
@@ -32,7 +33,7 @@ internal unsafe sealed class WallPass
         int* textureYIncrement = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.TextureYIncrement);
         int* startingYTexturePosition = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.StartingYTexturePosition);
         int* ceil = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
-        int* wallStartSloped = _memoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallStartClamped);
+        int* wallStartSloped = _memoryPool.GetBucketPtr<int>(topBucket);
 
         (int textureHeight, float scaledTextureHeight) = CalculateScale(wall.Sector, textureInfo);
         int textureHeightShifted = textureHeight << 16;

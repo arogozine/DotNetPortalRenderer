@@ -38,6 +38,22 @@ internal static class ModelExtensions
             return (gameTextureInfo.Width * xScale, gameTextureInfo.Height * yScale);
         }
 
+        /// <summary>
+        /// how far a Build sprite's image is moved from its position, in map units: the sprite's offsets plus its tile's.
+        /// Positive X is to the left of an unflipped image and positive Y is up. Zero for Doom.
+        /// </summary>
+        public (float X, float Y) GetSpriteOffsets()
+        {
+            if (gameTextureInfo.Texture is not BuildTexture tile)
+            {
+                return default;
+            }
+
+            (float xScale, float yScale) = gameTextureInfo.GetScale();
+
+            return ((gameTextureInfo.XOffset + tile.LeftOffset) * xScale, (gameTextureInfo.YOffset + tile.TopOffset) * yScale);
+        }
+
         public (float XScale, float YScale) GetScale()
         {
             return (gameTextureInfo.XScale ?? 1f, gameTextureInfo.YScale ?? 1f);

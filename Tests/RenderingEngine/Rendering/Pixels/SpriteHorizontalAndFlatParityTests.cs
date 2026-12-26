@@ -216,10 +216,9 @@ public unsafe class SpriteHorizontalAndFlatParityTests
         {
             ICoreRenderer<DrawSimplePixel>.RenderFloorOrCeilingSprite(
                 incrPtr, repeatedPtr, screenPtr, texturePtr, 0, FlatLanes - 1, fromPtr, toPtr,
-                Width, cameraPosition: 40f, yOffset: 0, xOffset: 0, textureWidth: TextureSize,
-                textureHeightMask: TextureSize - 1, textureWidthMask: TextureSize - 1, rotated: false,
-                rSinV: Vector.Create(0f), rCosV: Vector.Create(1f), alignXV: Vector.Create(0f), alignYV: Vector.Create(0f),
-                xScaleV: Vector.Create(1f), yScaleV: Vector.Create(1f),
+                Width, cameraPosition: 40f, textureWidth: TextureSize, textureHeight: TextureSize,
+                spriteSinV: Vector.Create(0f), spriteCosV: Vector.Create(1f), originXV: Vector.Create(0f), originYV: Vector.Create(0f),
+                xScaleV: Vector.Create(0.5f), yScaleV: Vector.Create(0.5f),
                 pSinV: Vector.Create(0.3f), pCosV: Vector.Create(0.95f), pxV: Vector.Create(3f), pyV: Vector.Create(5f));
         }
 

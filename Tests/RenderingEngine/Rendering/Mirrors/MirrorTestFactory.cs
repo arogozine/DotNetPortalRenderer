@@ -9,7 +9,7 @@ namespace Tests.RenderingEngine.Rendering.Mirrors;
 // AI Assisted
 internal static class MirrorTestFactory
 {
-    public static LineDefinition CreateLine(int id, Vector2 a, Vector2 b, int? sectorTo = null, bool mirror = false) => new()
+    public static LineDefinition CreateLine(int id, Vector2 a, Vector2 b, int? sectorTo = null, bool mirror = false, bool oneWay = false) => new()
     {
         Id = id,
         PointA = new LineVector(id * 2, a),
@@ -20,7 +20,8 @@ internal static class MirrorTestFactory
         LowerTexture = null,
         UpperShade = 0,
         LowerShade = 0,
-        IsMirror = mirror
+        IsMirror = mirror,
+        IsOneWay = oneWay
     };
 
     public static SectorDefinition CreateMapSector(int id, MapSectorSettings settings, float? floorSlope, params LineDefinition[] lines)

@@ -544,7 +544,12 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
                     _wallDraw.DrawPortalWall(player, sectors, renderableWall, usePrimaryTempBuckets) :
                     _wallDraw.DrawBasicWall(player, renderableWall, usePrimaryTempBuckets);
 
-                leadsOn = wallDrawn && wall.IsPortal;
+                if (wall.IsOneWay)
+                {
+                    _wallDraw.DrawOneWayWall(renderableWall, usePrimaryTempBuckets);
+                }
+
+                leadsOn = wallDrawn && wall.IsPortal && !wall.IsOneWay;
 
                 if (leadsOn)
                 {

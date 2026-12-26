@@ -1,3 +1,4 @@
+using System.Numerics;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering.Memory;
@@ -13,6 +14,8 @@ internal sealed unsafe class BuildRules : GameRules
     public BuildRules(FrameResources resources) : base(resources)
     {
     }
+
+    public override bool TransparentWallsTile => true;
 
     public override (float xOffset, float yOffset, XyOpts Opts) DetermineOffsets(
         GameTextureInfo textureInfo)
@@ -89,12 +92,15 @@ internal sealed unsafe class BuildRules : GameRules
 
         int length = wallToX - wallFromX + 1;  // inclusive column count
 
+        // a flipped wall measures its texture from the other end
+        Vector2 textureOrigin = textureInfo.RenderingOptions.HasFlag(TextureRenderingOptions.MirrorX) ? wallFrame.R2 : wallFrame.R1;
+
         for (int x = wallFromX; x <= wallToX; x++, cameraRay += cameraWidthIncr, wallStartY += ceilDistIncr, wallEndY += floorDistIncr)
         {
             int floorEndY = windowBottom[x];
             int ceilingStartY = windowTop[x];
 
-            float distanceY = WallProjection.CalculateDistance(wallFrame.R1, cameraRay, t1, d2y, d2x);
+            float distanceY = WallProjection.CalculateDistance(textureOrigin, cameraRay, t1, d2y, d2x);
 
             float pixelsPerUnit = (wallEndY - wallStartY) * oneOverSectorHeight;
 

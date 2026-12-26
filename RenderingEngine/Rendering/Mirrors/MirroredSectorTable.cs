@@ -232,6 +232,7 @@ internal sealed class MirroredSectorTable
             LowerTexture = lowerTexture,
             TwoSided = line.TwoSided,
             IsMirror = line.IsMirror,
+            IsOneWay = line.IsOneWay && sectorTo is not null,
             Traversable = line.Traversable,
             UpperShade = line.UpperShade,
             LowerShade = line.LowerShade

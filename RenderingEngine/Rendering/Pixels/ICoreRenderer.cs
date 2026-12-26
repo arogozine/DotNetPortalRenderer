@@ -21,16 +21,12 @@ internal unsafe interface ICoreRenderer<T>
         int* toYPtr,
         int width,
         float cameraPosition,
-        int yOffset,
-        int xOffset,
         int textureWidth,
-        int textureHeightMask,
-        int textureWidthMask,
-        bool rotated,
-        Vector<float> rSinV,
-        Vector<float> rCosV,
-        Vector<float> alignXV,
-        Vector<float> alignYV,
+        int textureHeight,
+        Vector<float> spriteSinV,
+        Vector<float> spriteCosV,
+        Vector<float> originXV,
+        Vector<float> originYV,
         Vector<float> xScaleV,
         Vector<float> yScaleV,
         Vector<float> pSinV,
@@ -40,10 +36,8 @@ internal unsafe interface ICoreRenderer<T>
     )
     {
         Vector<int> textureWidthV = Vector.Create(textureWidth);
-        Vector<int> textureHeightMaskV = Vector.Create(textureHeightMask);
-        Vector<int> textureWidthMaskV = Vector.Create(textureWidthMask);
-        Vector<int> xOffSetV = Vector.Create(xOffset);
-        Vector<int> yOffSetV = Vector.Create(yOffset);
+        Vector<int> lastColumnV = Vector.Create(textureWidth - 1);
+        Vector<int> lastRowV = Vector.Create(textureHeight - 1);
         // Player height compared to ceiling/floor
         Vector<float> cameraPositionV = Vector.Create(cameraPosition);
         Vector<int> widthDiv2V = Vector.Create(width >> 1) - Vector.CreateSequence(0, 1);
@@ -231,25 +225,18 @@ internal unsafe interface ICoreRenderer<T>
 
             (xMapPos, yMapPos) = Geometry2D.RotateVertexBack(xMapPos, yMapPos, pSinV, pCosV, pxV, pyV);
 
-            if (rotated)
-            {
-                xMapPos -= alignXV;
-                yMapPos -= alignYV;
+            xMapPos -= originXV;
+            yMapPos -= originYV;
 
-                Vector<float> xMapPosSR = Vector.FusedMultiplyAdd(xMapPos, rCosV, -yMapPos * rSinV);
-                Vector<float> yMapPosSR = Vector.FusedMultiplyAdd(xMapPos, rSinV, yMapPos * rCosV);
+            // u runs along the sprite's right and v down the tile, whose top points where the sprite faces
+            Vector<float> u = Vector.FusedMultiplyAdd(xMapPos, spriteSinV, yMapPos * spriteCosV);
+            Vector<float> v = Vector.FusedMultiplyAdd(xMapPos, spriteCosV, -yMapPos * spriteSinV);
 
-                xMapPos = xMapPosSR;
-                yMapPos = yMapPosSR;
-            }
+            // clamped, not wrapped: tiles of any size, and rounding at an edge stays on that edge
+            Vector<int> column = Vector.ClampNative(Vector.ConvertToInt32Native(u * xScaleV), Vector<int>.Zero, lastColumnV);
+            Vector<int> row = Vector.ClampNative(Vector.ConvertToInt32Native(v * yScaleV), Vector<int>.Zero, lastRowV);
 
-            Vector<int> _y1 = Vector.ConvertToInt32Native(yMapPos * yScaleV);
-            Vector<int> _x1 = Vector.ConvertToInt32Native(xMapPos * xScaleV);
-
-            _y1 = (_y1 + yOffSetV) & textureHeightMaskV;
-            _x1 = (_x1 + xOffSetV) & textureWidthMaskV;
-
-            return _y1 * textureWidthV + _x1;
+            return row * textureWidthV + column;
         }
     }
 

@@ -22,6 +22,7 @@ public sealed class RenderableWall
     public short? LowerShade => Line.LowerShade;
     public bool TwoSided => Line.TwoSided;
     public bool IsMirror => Line.IsMirror;
+    public bool IsOneWay => Line.IsOneWay;
     public bool IsPortal => Neighbor.HasValue;
     public bool Traversable => Line.Traversable;
 

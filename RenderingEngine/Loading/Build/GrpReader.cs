@@ -131,7 +131,11 @@ internal static class GrpReader
 
         foreach ((string name, var info) in textures)
         {
-            assets.Add(name, new BuildTexture(name, info.Width, info.Height, info.Data, assets.Palettes));
+            assets.Add(name, new BuildTexture(name, info.Width, info.Height, info.Data, assets.Palettes)
+            {
+                LeftOffset = info.LeftOffset,
+                TopOffset = info.TopOffset
+            });
         }
     }
 
