@@ -1,13 +1,13 @@
 using System.Numerics;
-using System.Runtime.CompilerServices;
+using RenderingEngine.Rendering.Memory;
 
-namespace SoftwareRendererModels.RenderState;
+namespace RenderingEngine.Rendering.Sprites;
 
 /// <summary>
-/// The clipped and projected outline of one floor sprite in one view. Kept in <see cref="RenderingEngine.Rendering.Memory.SpriteFrameBuffer"/>, next to its <see cref="SpriteFrame"/>.
+/// The clipped and projected outline of one floor sprite in one view. Kept in <see cref="SpriteFrameBuffer"/>, next to its <see cref="SpriteFrame"/>.
 /// AI Assisted
 /// </summary>
-public struct FloorOutline
+internal struct FloorOutline
 {
     /// <summary>a rectangle clipped to the view can have at most this many corners</summary>
     public const int MaxPoints = 8;
@@ -22,7 +22,7 @@ public struct FloorOutline
 }
 
 [InlineArray(FloorOutline.MaxPoints)]
-public struct PointBuffer
+internal struct PointBuffer
 {
     private Vector2 _element;
 }

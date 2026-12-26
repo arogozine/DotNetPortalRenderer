@@ -1,10 +1,10 @@
-using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
+using SoftwareRendererModels.RenderState;
+using RenderingEngine.Rendering.Memory;
 
-namespace SoftwareRendererModels.RenderState;
+namespace RenderingEngine.Rendering.Walls;
 
 [DebuggerDisplay("Id = {Id}, XLeft = {XLeft}, XRight = {XRight}")]
-public sealed class RenderablePortalWall
+internal sealed class RenderablePortalWall
 {
     public int Id => Wall.Id;
     public RenderableWall Wall { get; private set; } = null!;

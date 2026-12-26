@@ -2,6 +2,7 @@ using RenderingEngine.Rendering.Memory;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering.Walls;
+using RenderingEngine.Rendering.Textures;
 
 namespace RenderingEngine.Rendering;
 

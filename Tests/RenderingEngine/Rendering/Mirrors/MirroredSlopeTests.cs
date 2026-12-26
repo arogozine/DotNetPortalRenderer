@@ -5,6 +5,7 @@ using System.Numerics;
 using RenderingEngine.Geometry;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Mirrors;
+using RenderingEngine.Rendering.Walls;
 using Tests.RenderingEngine.Rendering.Walls;
 
 namespace Tests.RenderingEngine.Rendering.Mirrors;

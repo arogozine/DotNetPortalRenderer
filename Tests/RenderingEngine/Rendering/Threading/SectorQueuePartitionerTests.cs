@@ -1,5 +1,6 @@
 ﻿using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering.Threading;
+using RenderingEngine.Rendering;
 using Tests.RenderingEngine.Rendering.Walls;
 
 namespace Tests.RenderingEngine.Rendering.Threading;

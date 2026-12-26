@@ -1,4 +1,5 @@
 using SoftwareRendererModels.RenderState;
+using RenderingEngine.Rendering.Sprites;
 
 namespace RenderingEngine.Rendering.Memory;
 
@@ -28,10 +29,20 @@ internal sealed class SpriteFrameBuffer
 
         if (!frame.Initialized)
         {
-            sprite.InitializeFrame(ref frame);
+            Initialize(ref frame, sprite);
         }
 
         return ref frame;
+    }
+
+    // the view starts with the sprite's own texture, width and ends
+    private static void Initialize(ref SpriteFrame frame, RenderableSprite sprite)
+    {
+        frame.Texture = sprite.Sprite.Texture;
+        frame.Length = sprite.Sprite.Length;
+        frame.PointA = sprite.PointA;
+        frame.PointB = sprite.PointB;
+        frame.Initialized = true;
     }
 
     /// <summary>the floor outline of a sprite in this view. Only floor sprites use it.</summary>

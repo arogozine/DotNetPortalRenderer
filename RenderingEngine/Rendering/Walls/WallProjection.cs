@@ -1,6 +1,7 @@
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using static RenderingEngine.Geometry.SlopeMath;
+using RenderingEngine.Rendering.Sprites;
 
 namespace RenderingEngine.Rendering.Walls;
 

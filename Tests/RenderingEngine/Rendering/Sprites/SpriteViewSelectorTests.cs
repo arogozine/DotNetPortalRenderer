@@ -1,5 +1,4 @@
 using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Sprites;
 

@@ -1,7 +1,7 @@
-﻿namespace SoftwareRendererModels.RenderState;
+﻿namespace RenderingEngine.Rendering.Memory;
 
 [Flags]
-public enum RenderColumnStatus
+internal enum RenderColumnStatus
 {
     Calculated = 1,
     CanRenderWall = 2,

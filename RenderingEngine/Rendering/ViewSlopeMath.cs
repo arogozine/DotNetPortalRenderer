@@ -2,6 +2,7 @@ using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Geometry;
 using RenderingEngine.Rendering.Memory;
+using RenderingEngine.Rendering.Walls;
 
 namespace RenderingEngine.Rendering;
 

@@ -1,5 +1,4 @@
 using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
 
 namespace RenderingEngine.Rendering.Textures;
 

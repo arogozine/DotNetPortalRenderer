@@ -1,12 +1,13 @@
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
-namespace SoftwareRendererModels.RenderState;
+namespace RenderingEngine.Rendering.Walls;
 
 // AI Assisted
 /// <summary>
 /// the per-view state of one wall. Stored by the renderer, not on <see cref="RenderableWall"/>, so walls can be shared between render threads.
 /// </summary>
-public struct WallFrame
+internal struct WallFrame
 {
     public bool Initialized;
 

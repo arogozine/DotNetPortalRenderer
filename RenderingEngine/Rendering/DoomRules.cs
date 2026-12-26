@@ -3,6 +3,7 @@ using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Pixels;
 using RenderingEngine.Rendering.Walls;
+using RenderingEngine.Rendering.Textures;
 
 namespace RenderingEngine.Rendering;
 

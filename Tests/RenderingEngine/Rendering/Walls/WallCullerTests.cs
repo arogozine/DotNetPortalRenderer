@@ -1,6 +1,8 @@
 ﻿using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
+using RenderingEngine.Rendering;
+using RenderingEngine.Rendering.Walls;
 
 namespace Tests.RenderingEngine.Rendering.Walls;
 

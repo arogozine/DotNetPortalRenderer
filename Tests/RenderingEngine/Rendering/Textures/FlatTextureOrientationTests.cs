@@ -1,5 +1,4 @@
 using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
 using RenderingEngine.Loading.Build;
 using RenderingEngine.Rendering.Textures;
 

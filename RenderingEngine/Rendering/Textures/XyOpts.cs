@@ -1,7 +1,7 @@
-﻿namespace SoftwareRendererModels.RenderState;
+﻿namespace RenderingEngine.Rendering.Textures;
 
 [Flags]
-public enum XyOpts : byte
+internal enum XyOpts : byte
 {
     None = 0,
     FlipX = 1,

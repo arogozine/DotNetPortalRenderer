@@ -5,6 +5,7 @@ using System.Numerics;
 using System.Runtime.Intrinsics;
 using RenderingEngine.Geometry;
 using RenderingEngine.Rendering.Memory;
+using RenderingEngine.Rendering.Textures;
 
 namespace RenderingEngine.Rendering.Flats;
 

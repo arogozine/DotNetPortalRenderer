@@ -1,4 +1,3 @@
-using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using Tooling;
 using RenderingEngine.Rendering.Memory;

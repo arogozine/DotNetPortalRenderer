@@ -1,9 +1,7 @@
-﻿using System.Diagnostics;
-
-namespace SoftwareRendererModels.RenderState;
+﻿namespace RenderingEngine.Rendering.Walls;
 
 [DebuggerDisplay("WallStartY = {WallStartY}, WallEndY = {WallEndY}")]
-public readonly ref struct RenderablePlaneInfo
+internal readonly ref struct RenderablePlaneInfo
 {
     public required float WallStartY { get; init; }
     public required float WallEndY { get; init; }

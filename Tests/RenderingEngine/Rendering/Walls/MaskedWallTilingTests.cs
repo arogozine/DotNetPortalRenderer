@@ -1,6 +1,5 @@
 using RenderingEngine.Loading.Common;
 using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
 using Xunit;
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;

@@ -1,11 +1,11 @@
-using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
+using SoftwareRendererModels.RenderState;
+using RenderingEngine.Rendering.Walls;
 
-namespace SoftwareRendererModels.RenderState;
+namespace RenderingEngine.Rendering;
 
 // AI Assisted
 [DebuggerDisplay("SectorId = {Sector.Id}")]
-public sealed class NeighborsToRender
+internal sealed class NeighborsToRender
 {
 
     /// <summary>

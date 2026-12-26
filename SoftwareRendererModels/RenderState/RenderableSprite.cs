@@ -22,7 +22,7 @@ public abstract class RenderableSprite
         }
     }
 
-    /// <summary>where this sprite's <see cref="SpriteFrame"/> is kept. Map sprites use their position in the map, mirrored copies use negative indices.</summary>
+    /// <summary>where this sprite's <c>SpriteFrame</c> is kept. Map sprites use their position in the map, mirrored copies use negative indices.</summary>
     public int Index { get; set; }
 
     public int Id => Sprite.Id;
@@ -54,15 +54,4 @@ public abstract class RenderableSprite
         Offset = source.Offset;
         SectorId = source.SectorId;
     }
-
-    // the view starts with the sprite's own texture, width and ends
-    public void InitializeFrame(ref SpriteFrame frame)
-    {
-        frame.Texture = Sprite.Texture;
-        frame.Length = Sprite.Length;
-        frame.PointA = PointA;
-        frame.PointB = PointB;
-        frame.Initialized = true;
-    }
-
 }

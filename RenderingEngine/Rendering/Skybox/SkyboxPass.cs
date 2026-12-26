@@ -2,6 +2,7 @@ using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Runtime.Intrinsics.X86;
 using RenderingEngine.Rendering.Memory;
+using RenderingEngine.Rendering.Walls;
 
 namespace RenderingEngine.Rendering.Skybox;
 

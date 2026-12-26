@@ -1,5 +1,3 @@
-using SoftwareRendererModels.RenderState;
-
 namespace RenderingEngine.Rendering.Memory;
 
 /// <summary>

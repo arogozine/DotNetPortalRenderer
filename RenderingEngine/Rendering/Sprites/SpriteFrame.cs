@@ -1,14 +1,15 @@
 using SoftwareRendererModels.FixedState;
 using System.Numerics;
+using RenderingEngine.Rendering.Memory;
 
-namespace SoftwareRendererModels.RenderState;
+namespace RenderingEngine.Rendering.Sprites;
 
 // AI Assisted
 /// <summary>
 /// the state of one sprite in one view. Filled in by the sprite stages, from view selection to layer clipping, and read by the sorter and the draw path.
-/// Kept in <see cref="RenderingEngine.Rendering.Memory.SpriteFrameBuffer"/>, not on the sprite, so the sprite can be shared.
+/// Kept in <see cref="SpriteFrameBuffer"/>, not on the sprite, so the sprite can be shared.
 /// </summary>
-public struct SpriteFrame
+internal struct SpriteFrame
 {
     public bool Initialized;
     public GameTextureInfo Texture;

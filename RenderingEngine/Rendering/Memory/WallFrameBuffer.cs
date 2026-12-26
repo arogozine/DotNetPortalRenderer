@@ -1,4 +1,5 @@
 using SoftwareRendererModels.RenderState;
+using RenderingEngine.Rendering.Walls;
 
 namespace RenderingEngine.Rendering.Memory;
 

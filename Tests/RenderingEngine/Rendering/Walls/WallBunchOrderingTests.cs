@@ -2,6 +2,7 @@ using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
+using RenderingEngine.Rendering;
 
 namespace Tests.RenderingEngine.Rendering.Walls;
 
