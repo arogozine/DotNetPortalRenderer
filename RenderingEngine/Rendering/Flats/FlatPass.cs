@@ -11,45 +11,28 @@ namespace RenderingEngine.Rendering.Flats;
 
 // AI Assisted
 // floors and ceilings
-internal sealed unsafe class FlatPass : RenderPass
+internal sealed unsafe class FlatPass
 {
+    private readonly int _pixelWidth;
+    private readonly void* _buffer;
+    private readonly float* _rowDistances;
+    private readonly WallFrameBuffer _wallFrames;
+    private readonly TextureStore _textures;
     private readonly ColumnWindow _window;
     private readonly WallRows _rows;
     private readonly GameRules _rules;
 
-    public FlatPass(FrameResources resources, GameRules rules) : base(resources)
+    public FlatPass(FrameResources resources, GameRules rules)
     {
+        _pixelWidth = resources.PixelWidth;
+        _buffer = resources.Buffer;
+        _rowDistances = resources.RowDistances;
+        _wallFrames = resources.WallFrames;
+        _textures = resources.Textures;
         _rules = rules;
         _window = resources.Columns.Window;
         _rows = resources.Columns.Rows;
     }
-
-    #region Shared Precalculated Vectors
-
-    private Vector<float> _pxV;
-    private Vector<float> _pyV;
-    private Vector<float> _pzV;
-    private Vector<float> _pSinV;
-    private Vector<float> _pCosV;
-
-    [SkipLocalsInit]
-    public void BeginFrame(PlayerFrame player)
-    {
-        float px = player.X;
-        float py = player.Y;
-        float pz = player.Z;
-        float pSin = player.Sin;
-        float pCos = player.Cos;
-
-        _pxV = Vector.Create(px);
-        _pyV = Vector.Create(py);
-        _pzV = Vector.Create(pz);
-
-        _pSinV = Vector.Create(pSin);
-        _pCosV = Vector.Create(pCos);
-    }
-
-    #endregion
 
     // wall aligned slopes measure texels along the slope, perpendicular to the first wall
     private static float SlopeTextureStretch(bool rotated, bool sloped, float? slope)
@@ -59,7 +42,7 @@ internal sealed unsafe class FlatPass : RenderPass
 
     [SkipLocalsInit]
     public void RenderCeilingVector(
-        PlayerFrame player,
+        in FrameContext frame,
         RenderableSector sector,
         int sectorFromX, int sectorToX,
         ColumnScratch scratch)
@@ -73,9 +56,9 @@ internal sealed unsafe class FlatPass : RenderPass
 
         bool rotated = sector.Settings.HasFlag(MapSectorSettings.RotateCeiling);
 
-        int width = PixelWidth;
+        int width = _pixelWidth;
 
-        float pz = player.Z;
+        float pz = frame.Eye.Z;
         float yCeil = sector.Ceiling - pz;
 
         GameTextureInfo ceilingTexture = sector.CeilingTexture;
@@ -126,8 +109,8 @@ internal sealed unsafe class FlatPass : RenderPass
             (textureHeightMask, textureWidthMask) = (textureWidthMask, textureHeightMask);
         }
 
-        ref uint ceilingTextureRef = ref Textures.GetBinaryRef<uint>(ceilingTexture.Texture, sector.CeilingTexture.Palette, sector.CeilingShade, transform);
-        uint* screenPtr = (uint*)Buffer;
+        ref uint ceilingTextureRef = ref _textures.GetBinaryRef<uint>(ceilingTexture.Texture, sector.CeilingTexture.Palette, sector.CeilingShade, transform);
+        uint* screenPtr = (uint*)_buffer;
 
         Span<ushort> repeatedCount = new(scratch.RunsPtr + sectorFromX, sectorToX - sectorFromX + 1);
         repeatedCount.Fill((ushort)repeatedCount.Length);
@@ -152,7 +135,7 @@ internal sealed unsafe class FlatPass : RenderPass
 
         fixed (uint* texturePtr = &ceilingTextureRef)
         {
-            RenderFloorOrCeilingColumn(repeatedCount, screenPtr, texturePtr, sectorFromX, sectorToX, wallStartClampedPtr, ceilingStart + sectorFromX, width,
+            RenderFloorOrCeilingColumn(in frame.EyeV, repeatedCount, screenPtr, texturePtr, sectorFromX, sectorToX, wallStartClampedPtr, ceilingStart + sectorFromX, width,
                 yCeil, yOffset, xOffset, textureWidth,
                 textureHeightMask, textureWidthMask, rotated, rSinV, rCosV, alignXV, alignYV, xyOpts, sector, sector.Settings.HasFlag(MapSectorSettings.SlopeCeiling) ? false : null,
                 SlopeTextureStretch(rotated, sector.Settings.HasFlag(MapSectorSettings.SlopeCeiling), sector.CeilingSlope));
@@ -161,7 +144,7 @@ internal sealed unsafe class FlatPass : RenderPass
 
     [SkipLocalsInit]
     public void RenderFloorVector(
-        PlayerFrame player,
+        in FrameContext frame,
         RenderableSector sector,
         int sectorFromX, int sectorToX,
         ColumnScratch scratch)
@@ -175,9 +158,9 @@ internal sealed unsafe class FlatPass : RenderPass
 
         bool rotated = sector.Settings.HasFlag(MapSectorSettings.RotateFloor);
         GameTextureInfo floorTexture = sector.FloorTexture;
-        int width = PixelWidth;
+        int width = _pixelWidth;
 
-        float yfloor = sector.Floor - player.Z;
+        float yfloor = sector.Floor - frame.Eye.Z;
 
         int textureWidth = floorTexture.Width;
 
@@ -211,8 +194,8 @@ internal sealed unsafe class FlatPass : RenderPass
             (textureHeightMask, textureWidthMask) = (textureWidthMask, textureHeightMask);
         }
 
-        ref uint floorTextureRef = ref Textures.GetBinaryRef<uint>(floorTexture.Texture, sector.FloorTexture.Palette, sector.FloorShade, transform);
-        uint* screenPtr = (uint*)Buffer;
+        ref uint floorTextureRef = ref _textures.GetBinaryRef<uint>(floorTexture.Texture, sector.FloorTexture.Palette, sector.FloorShade, transform);
+        uint* screenPtr = (uint*)_buffer;
 
         Unsafe.SkipInit(out Vector<float> rSinV);
         Unsafe.SkipInit(out Vector<float> rCosV);
@@ -252,7 +235,7 @@ internal sealed unsafe class FlatPass : RenderPass
 
         fixed (uint* texturePtr = &floorTextureRef)
         {
-            RenderFloorOrCeilingColumn(repeatedCount, screenPtr, texturePtr, sectorFromX, sectorToX, floorEnd + sectorFromX, wallEndClampedPtr, width,
+            RenderFloorOrCeilingColumn(in frame.EyeV, repeatedCount, screenPtr, texturePtr, sectorFromX, sectorToX, floorEnd + sectorFromX, wallEndClampedPtr, width,
                 yfloor, yOffset, xOffset, textureWidth,
                 textureHeightMask, textureWidthMask, rotated, rSinV, rCosV, alignWallXV, alignWallYV, xyOpts, sector, sector.Settings.HasFlag(MapSectorSettings.SlopeFloor) ? true : null,
                 SlopeTextureStretch(rotated, sector.Settings.HasFlag(MapSectorSettings.SlopeFloor), sector.FloorSlope));
@@ -261,6 +244,7 @@ internal sealed unsafe class FlatPass : RenderPass
 
     [SkipLocalsInit]
     private void RenderFloorOrCeilingColumn(
+        in EyeVectors eyeV,
         Span<ushort> repeatedCount,
         uint* screenPtr,
         uint* texturePtr,
@@ -297,11 +281,11 @@ internal sealed unsafe class FlatPass : RenderPass
         // Player height compared to ceiling/floor
         Vector<float> cameraPositionV = Vector.Create(cameraPosition);
         // Player Position
-        Vector<float> pSinV = this._pSinV;
-        Vector<float> pCosV = this._pCosV;
-        Vector<float> pxV = this._pxV;
-        Vector<float> pyV = this._pyV;
-        Vector<float> pzV = this._pzV;
+        Vector<float> pSinV = eyeV.Sin;
+        Vector<float> pCosV = eyeV.Cos;
+        Vector<float> pxV = eyeV.X;
+        Vector<float> pyV = eyeV.Y;
+        Vector<float> pzV = eyeV.Z;
 
         // textures are sampled in real map coordinates, so a mirrored view maps its coordinates back
         MirrorInfo? mirror = sector.Definition.Mirror;
@@ -322,7 +306,7 @@ internal sealed unsafe class FlatPass : RenderPass
         // For slopes
         Vector<float> nX, nY, nZ, pX, pY, pZ, dir_z;
 
-        float* incrCachePtr = RowDistances;
+        float* incrCachePtr = _rowDistances;
 
         CreateSlopeVectors();
 
@@ -561,8 +545,8 @@ internal sealed unsafe class FlatPass : RenderPass
         {
             if (slopeFloor is { } slopeFloorBoolean)
             {
-                (var planePoint, var planeNormal) = slopeFloorBoolean ? ViewSlopeMath.CalculatePlaneNormalFloor(sector, WallFrames)
-                    : ViewSlopeMath.CalculatePlaneNormalCeil(sector, WallFrames);
+                (var planePoint, var planeNormal) = slopeFloorBoolean ? ViewSlopeMath.CalculatePlaneNormalFloor(sector, _wallFrames)
+                    : ViewSlopeMath.CalculatePlaneNormalCeil(sector, _wallFrames);
 
                 // Convert scalar plane data into vectors
                 nX = Vector.Create(planeNormal.X);

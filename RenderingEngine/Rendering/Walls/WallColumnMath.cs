@@ -8,8 +8,8 @@ using RenderingEngine.Rendering.Memory;
 namespace RenderingEngine.Rendering.Walls;
 
 // AI Assisted
-// per-wall projection, texture and clamp calculations. The renderer owns one instance and passes in its column buffers and wall frames.
-internal unsafe sealed class WallPass
+// per-wall projection, texture and clamp calculations. The renderer owns one instance.
+internal unsafe sealed class WallColumnMath
 {
     private readonly int _pixelWidth;
     private readonly ColumnWindow _window;
@@ -18,14 +18,14 @@ internal unsafe sealed class WallPass
     private readonly float* _distancePtr;
     private readonly WallFrameBuffer _frames;
 
-    public WallPass(int pixelWidth, ColumnBuffers columns, WallFrameBuffer frames)
+    public WallColumnMath(FrameResources resources)
     {
-        _pixelWidth = pixelWidth;
-        _window = columns.Window;
-        _rows = columns.Rows;
-        _texels = columns.Texels;
-        _distancePtr = columns.DistancePtr;
-        _frames = frames;
+        _pixelWidth = resources.PixelWidth;
+        _window = resources.Columns.Window;
+        _rows = resources.Columns.Rows;
+        _texels = resources.Columns.Texels;
+        _distancePtr = resources.Columns.DistancePtr;
+        _frames = resources.WallFrames;
     }
 
     internal void CalculateUpperTextureYIncrement(RenderablePortalWall portalWall, GameTextureInfo textureInfo, int* topPtr)
@@ -1220,7 +1220,8 @@ internal unsafe sealed class WallPass
 
     #region Calculation Helpers
 
-    internal (bool RenderLower, bool RenderUpper, bool IsBasicWall) CalculateCanRenderPortalWall(ReadOnlySpan<RenderableSector> sectors, RenderableWall wall)
+    /// <summary>which steps of a portal wall to draw, and whether there is an opening between them</summary>
+    internal (bool RenderLower, bool RenderUpper, bool HasOpening) CalculateCanRenderPortalWall(ReadOnlySpan<RenderableSector> sectors, RenderableWall wall)
     {
         ref WallFrame wallFrame = ref _frames.For(wall);
         Debug.Assert(wall.Neighbor != null);
@@ -1229,7 +1230,7 @@ internal unsafe sealed class WallPass
         RenderableSector neighborSector = sectors[wall.Neighbor.Value];
         bool wallSloped = sector.Settings.Sloped || neighborSector.Settings.Sloped;
 
-        bool renderLower, renderUpper, basicWall;
+        bool renderLower, renderUpper, hasOpening;
         float sectorHeight, ceilOffset, floorOffset;
 
         if (wallSloped)
@@ -1244,15 +1245,15 @@ internal unsafe sealed class WallPass
 
             renderLower = floorOffset != 0;
             renderUpper = ceilOffset != 0;
-            basicWall = !(floorOffset == sectorHeight || sectorHeight == -ceilOffset);
+            hasOpening = !(floorOffset == sectorHeight || sectorHeight == -ceilOffset);
 
             (sectorHeight, ceilOffset, floorOffset) = PortalMath.CalculatePortalOffsets(floorZ_b, ceilingZ_b, p_floorZ_b, p_ceilingZ_b);
 
             renderLower |= floorOffset != 0;
             renderUpper |= ceilOffset != 0;
-            basicWall |= (floorOffset == sectorHeight || sectorHeight == -ceilOffset);
+            hasOpening |= (floorOffset == sectorHeight || sectorHeight == -ceilOffset);
 
-            return (renderLower, renderUpper, basicWall);
+            return (renderLower, renderUpper, hasOpening);
         }
         else
         {
@@ -1260,9 +1261,9 @@ internal unsafe sealed class WallPass
 
             renderLower = floorOffset != 0;
             renderUpper = ceilOffset != 0;
-            basicWall = !(floorOffset == sectorHeight || sectorHeight == -ceilOffset);
+            hasOpening = !(floorOffset == sectorHeight || sectorHeight == -ceilOffset);
 
-            return (renderLower, renderUpper, basicWall);
+            return (renderLower, renderUpper, hasOpening);
         }
     }
 

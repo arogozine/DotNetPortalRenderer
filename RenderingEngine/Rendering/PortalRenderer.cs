@@ -1,3 +1,4 @@
+using RenderingEngine.Snapshot;
 using Tooling;
 using System.Numerics;
 using SoftwareRendererModels.FixedState;
@@ -16,6 +17,8 @@ namespace RenderingEngine.Rendering;
 // AI Assisted
 internal unsafe abstract class PortalRenderer : IFrameRenderer
 {
+    #region Resources and lifetime
+
     private readonly int _pixelWidth;
     private readonly int _pixelHeight;
 
@@ -42,15 +45,14 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
     private readonly QuickArrayPool<RenderableWall> _parentWalls = new();
 
     // walls and flats
-    private readonly RenderWindowPass _window;
+    private readonly ColumnClaimPass _columnClaims;
     private readonly FlatPass _flats;
     private readonly SkyboxPass _skybox;
-    private readonly WallPass _walls;
+    private readonly WallColumnMath _wallMath;
     private readonly WallDrawPass _wallDraw;
 
     // sprites and transparent walls
-    private readonly SpriteHelper _spriteHelper;
-    private readonly SpriteClipper _spriteClipper;
+    private readonly SpriteCollector _spriteCollector;
     private readonly SpritePass _spritePass;
 
     // thread A is the calling thread, thread B is the worker
@@ -58,15 +60,8 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
     private readonly RenderThreadState _threadStateB;
     private readonly RenderWorker _worker;
 
-    // the player as seen by the renderer
-    private readonly PlayerFrame _eye = new();
-
-    // set to _eye by DrawFrame, for the worker to read while the frame is drawn
-    private PlayerFrame? _playerStateSnapshot;
-
-    // counts frames. Both threads pass it to their WallHelper, so that what is cached for a wall
-    // (WallFrame.CacheFrame) stays valid whichever thread touched the wall last.
-    private int _frame = -1;
+    // set by BeginFrame, before the worker is started. Both threads read it while the frame is drawn.
+    private FrameContext _frame;
 
     private readonly SectorQueuePartitioner _partitioner = new();
 
@@ -111,13 +106,6 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         _textures = textures;
         _pixelWidth = width;
         _pixelHeight = height;
-        _spriteClipper = new SpriteClipper(width, height, _spriteFrames);
-        _spriteHelper = new SpriteHelper(width, height, _spriteFrames, _spriteClipper);
-
-        _threadStateA = new RenderThreadState(width, new WallHelper(width, height, _wallFrames));
-        _threadStateB = new RenderThreadState(width, new WallHelper(width, height, _wallFrames));
-        _worker = new RenderWorker(RenderQueuedSectorsOnWorker);
-
         _columns = new ColumnBuffers(width);
         // a row more than is shown, so that there is room past the end of the last one
         _screenPool = AlignedMemoryPool.GeneratePool(width * (height + 1), 1);
@@ -125,7 +113,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         _columnAnglePool = AlignedMemoryPool.GeneratePool(width, 1);
         // the floor renderers load a vector of rows at a time, so there is room to read past the last one
         _rowDistancePool = AlignedMemoryPool.GeneratePool(height + Vector<float>.Count, 1);
-        _walls = new WallPass(width, _columns, _wallFrames);
+        _spriteCachePool = DynamicAlignedMemoryPool.GeneratePool(width, (int)SpriteCachePoolBucket.WindowBottom + 1);
 
         FrameResources resources = new()
         {
@@ -135,18 +123,25 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
             Columns = _columns,
             ColumnAngles = _columnAnglePool.GetBucketPtr<float>(0),
             RowDistances = _rowDistancePool.GetBucketPtr<float>(0),
-            SpriteCacheMemoryPool = DynamicAlignedMemoryPool.GeneratePool(width, (int)SpriteCachePoolBucket.WindowBottom + 1),
+            SpriteCacheMemoryPool = _spriteCachePool,
             WallFrames = _wallFrames,
             SpriteFrames = _spriteFrames,
             Textures = _textures
         };
         GameRules rules = createRules(resources);
-        _window = new RenderWindowPass(resources);
+        _columnClaims = new ColumnClaimPass(resources);
         _flats = new FlatPass(resources, rules);
         _skybox = new SkyboxPass(resources, rules);
-        _wallDraw = new WallDrawPass(resources, _walls, _skybox);
-        _spritePass = new SpritePass(resources, rules);
-        _spriteCachePool = resources.SpriteCacheMemoryPool;
+        _wallMath = new WallColumnMath(resources);
+        _wallDraw = new WallDrawPass(resources, _wallMath, _skybox);
+
+        SpriteClipper spriteClipper = new(resources);
+        _spriteCollector = new SpriteCollector(resources, spriteClipper);
+        _spritePass = new SpritePass(resources, rules, spriteClipper);
+
+        _threadStateA = new RenderThreadState(width, new WallSelector(resources));
+        _threadStateB = new RenderThreadState(width, new WallSelector(resources));
+        _worker = new RenderWorker(RenderQueuedSectorsOnWorker);
 
         GenerateAngleCache();
         GenerateCache();
@@ -193,20 +188,6 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         }
     }
 
-    [MemberNotNull(nameof(_playerStateSnapshot))]
-    public void* DrawFrame(PlayerFrame playerStateSnapshot)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-
-        playerStateSnapshot.CopyTo(_eye);
-        EyePlacement.KeepOffWalls(_eye, Sectors);
-        _playerStateSnapshot = _eye;
-
-        DrawScreen(_eye);
-
-        return this.Buffer;
-    }
-
     /// <summary>
     /// stops the worker and frees the native memory. Must not be called while a frame is being drawn,
     /// and <see cref="Buffer"/> is not valid afterwards.
@@ -230,12 +211,25 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         _spriteCachePool.Dispose();
     }
 
-    private void DrawScreen(PlayerFrame player)
+    #endregion
+
+    #region Frame
+
+    public void* DrawFrame(in Eye eye, float animationSeconds)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        DrawScreen(EyePlacement.KeepOffWalls(in eye, Sectors), animationSeconds);
+
+        return this.Buffer;
+    }
+
+    private void DrawScreen(in Eye eye, float animationSeconds)
     {
         try
         {
-            BeginFrame(player);
-            DrawSectors(player);
+            BeginFrame(in eye, animationSeconds);
+            DrawSectors(in _frame);
         }
         catch
         {
@@ -246,7 +240,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
     }
 
     // drops what the last frame left behind, whether it was completed or not
-    private void BeginFrame(PlayerFrame player)
+    private void BeginFrame(in Eye eye, float animationSeconds)
     {
         _sectorRenderQueue.Clear();
         _renderedSectors.Clear();
@@ -258,35 +252,39 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         _threadStateA.ResetFrame();
         _threadStateB.ResetFrame();
 
-        _frame++;
         _mirrors.BeginFrame();
-        _spriteHelper.ResetFrame();
-        _spritePass.BeginFrame(player);
-        _flats.BeginFrame(player);
+        _spriteCollector.ResetFrame();
+        _spritePass.BeginFrame();
 
         _columns.Reset(_pixelHeight);
+
+        _frame = new FrameContext(in eye, _frame.Frame + 1, animationSeconds, _mirrors.Table, Sprites, Sprites.Length);
     }
 
-    private void DrawSectors(PlayerFrame player)
+    #endregion
+
+    #region Traversal
+
+    private void DrawSectors(in FrameContext frame)
     {
         NeighborsToRender initialNeighbor = _neighbors.GetOrCreate();
-        initialNeighbor.Initialize(_mirrors.Table[player.Sector]);
+        initialNeighbor.Initialize(frame.Sectors[frame.Eye.Sector]);
         _sectorRenderQueue.Add(initialNeighbor);
 
-        _ = _renderedSectors.Add(player.Sector);
+        _ = _renderedSectors.Add(frame.Eye.Sector);
 
         int renderDepth = 0;
 
         do
         {
             // 1. Render the sectors of this depth, which returns the portals leading to the next one
-            List<RenderablePortalWall> neighborsForDepth = DrawScreenStep(player);
+            List<LeadingPortal> portalsForDepth = DrawScreenStep(in frame);
 
             // 2. Keep this depth's render window to clip its sprites with
             _spritePass.CacheWindowsForSpriteRendering(renderDepth);
 
             // 3. Queue the transparent walls. The queue is drawn in reverse, and each depth's go behind its sprites.
-            foreach (RenderablePortalWall renderableWall in neighborsForDepth)
+            foreach ((RenderablePortalWall renderableWall, _) in portalsForDepth)
             {
                 Debug.Assert(renderableWall.Wall.Neighbor != null);
 
@@ -298,41 +296,12 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
             }
 
             // 4. Enqueue the sectors behind the portals for the next depth
-            foreach (RenderablePortalWall renderableWall in neighborsForDepth)
+            foreach (LeadingPortal portal in portalsForDepth)
             {
-                RenderableWall neighborWall = renderableWall.Wall;
-
-                Debug.Assert(neighborWall.Neighbor != null);
-
-                // looking through a mirror leads into a copy of the sector
-                RenderableSector? neighborSector = _mirrors.EnterNeighbor(neighborWall);
-
-                if (neighborSector is null)
-                {
-                    // nothing to enter, so close its columns or the sprites behind it would be drawn over it
-                    LayerWalls.CloseInLastLayer(renderableWall.XLeft);
-                    continue;
-                }
-
-                var pool = _parentWalls.Request(renderableWall.ParentWalls.Count + 1);
-                renderableWall.ParentWalls.CopyTo(pool);
-                pool.AsSpan()[^1] = renderableWall.Wall;
-
-                // sprites of real sectors are only drawn for the real view. Mirrored copies get their own sprites.
-                if (neighborSector.Definition.Mirror is null)
-                {
-                    _ = _renderedSectors.Add(neighborSector.Id);
-                }
-
-                NeighborsToRender neighborToRender = _neighbors.GetOrCreate();
-                neighborToRender.Initialize(pool, renderableWall, neighborSector);
-
-                Debug.Assert(renderableWall.XLeft <= renderableWall.XRight);
-
-                _sectorRenderQueue.Add(neighborToRender);
+                EnqueueNeighbor(portal);
             }
 
-            if (_walls.NewDepth() == RenderColumnStatus.FinishedRendering)
+            if (_wallMath.NewDepth() == RenderColumnStatus.FinishedRendering)
             {
                 break;
             }
@@ -340,23 +309,53 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         while (_sectorRenderQueue.Count > 0 && ++renderDepth < EngineConstants.MaxRenderDepth);
 
         long spriteStageStart = Stopwatch.GetTimestamp();
-        RenderSpritesAndTransparentWalls(player);
+        RenderSpritesAndTransparentWalls(in frame);
         SpriteStageTicks = Stopwatch.GetTimestamp() - spriteStageStart;
     }
 
+    // queues the sector behind a portal, with the walls that were looked through to get there
+    private void EnqueueNeighbor(LeadingPortal portal)
+    {
+        (RenderablePortalWall renderableWall, NeighborsToRender from) = portal;
+
+        Debug.Assert(renderableWall.Wall.Neighbor != null);
+        Debug.Assert(renderableWall.XLeft <= renderableWall.XRight);
+
+        // looking through a mirror leads into a copy of the sector
+        RenderableSector? neighborSector = _mirrors.EnterNeighbor(renderableWall.Wall);
+
+        if (neighborSector is null)
+        {
+            // nothing to enter, so close its columns or the sprites behind it would be drawn over it
+            LayerWalls.CloseInLastLayer(renderableWall.XLeft);
+            return;
+        }
+
+        // the next depth does not render these again
+        ArraySegment<RenderableWall> parentWalls = _parentWalls.Request(from.ParentWalls.Count + 1);
+        from.ParentWalls.CopyTo(parentWalls);
+        parentWalls.AsSpan()[^1] = renderableWall.Wall;
+
+        // sprites of real sectors are only drawn for the real view. Mirrored copies get their own sprites.
+        if (neighborSector.Definition.Mirror is null)
+        {
+            _ = _renderedSectors.Add(neighborSector.Id);
+        }
+
+        NeighborsToRender neighborToRender = _neighbors.GetOrCreate();
+        neighborToRender.Initialize(parentWalls, renderableWall, neighborSector);
+        _sectorRenderQueue.Add(neighborToRender);
+    }
+
     /// <summary>
-    /// Draw all current sectors (one wall at a time) and return the next set of portal walls to draw.
+    /// Draw all current sectors (one wall at a time) and return the portals that lead to the next depth.
     /// Splits <see cref="_sectorRenderQueue"/> across thread A (this thread, inline) and thread B (the
     /// dedicated <see cref="RenderWorker"/>) via <see cref="PartitionSectorQueue"/>.
     /// </summary>
-    /// <param name="player">Player information</param>
-    /// <returns>Set of portal walls to render next</returns>
-    private List<RenderablePortalWall> DrawScreenStep(PlayerFrame player)
+    private List<LeadingPortal> DrawScreenStep(in FrameContext frame)
     {
-        ReadOnlySpan<RenderableSector> sectors = _mirrors.Table;
-
-        _threadStateA.NeighborsForDepth.Clear();
-        _threadStateB.NeighborsForDepth.Clear();
+        _threadStateA.PortalsForDepth.Clear();
+        _threadStateB.PortalsForDepth.Clear();
         _threadStateA.Walls.Clear();
         _threadStateB.Walls.Clear();
 
@@ -374,7 +373,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
             Span<NeighborsToRender> queueA = CollectionsMarshal.AsSpan(_threadStateA.SectorQueue);
             for (int s = 0; s < queueA.Length; s++)
             {
-                ProcessSectorEntry(queueA[s], player, sectors, _threadStateA);
+                ProcessSectorEntry(in frame, queueA[s], _threadStateA);
             }
         }
         finally
@@ -391,12 +390,12 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
             _worker.ThrowIfFailed();
         }
 
-        _threadStateA.NeighborsForDepth.AddRange(_threadStateB.NeighborsForDepth);
+        _threadStateA.PortalsForDepth.AddRange(_threadStateB.PortalsForDepth);
         LayerWalls.AddLayer(_threadStateA.Walls, _threadStateB.Walls);
 
         _sectorRenderQueue.Clear();
 
-        return _threadStateA.NeighborsForDepth;
+        return _threadStateA.PortalsForDepth;
     }
 
     private void PartitionSectorQueue()
@@ -428,14 +427,17 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
     // runs on the worker thread. Sectors in the second queue are rendered with their own thread state.
     private void RenderQueuedSectorsOnWorker()
     {
-        ReadOnlySpan<RenderableSector> sectors = _mirrors.Table;
         Span<NeighborsToRender> queueB = CollectionsMarshal.AsSpan(_threadStateB.SectorQueue);
 
         for (int s = 0; s < queueB.Length; s++)
         {
-            ProcessSectorEntry(queueB[s], _playerStateSnapshot!, sectors, _threadStateB);
+            ProcessSectorEntry(in _frame, queueB[s], _threadStateB);
         }
     }
+
+    #endregion
+
+    #region Sector
 
     /// <summary>
     /// Process one queued sector: cull/sort its walls, compute its render window, and draw its
@@ -445,24 +447,19 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
     /// It needs no lock because <see cref="SectorQueuePartitioner"/> keeps a sector object on one thread per depth,
     /// and a sector only writes the cached state of its own walls.
     /// </summary>
-    private void ProcessSectorEntry(
-        NeighborsToRender sectorInfo, PlayerFrame player,
-        ReadOnlySpan<RenderableSector> sectors, RenderThreadState state)
+    private void ProcessSectorEntry(in FrameContext frame, NeighborsToRender sectorInfo, RenderThreadState state)
     {
         RenderableSector sector = sectorInfo.Sector;
-        ReadOnlySpan<RenderableWall> parentWalls = sectorInfo.ParentWalls;
-        Span<RenderableWall> walls;
+        WallSelector wallSelector = state.WallSelector;
 
-        WallHelper wallHelper = state.WallHelper;
-
-        wallHelper.CalculateNeighborSlopeReferences(player, sectors, sector);
+        wallSelector.CalculateNeighborSlopeReferences(in frame, sector);
 
         // 1. Filter out walls outside the player's view and sort them closest to furthest
-        walls = wallHelper.DetermineWallsToRender(sector, parentWalls, sectorInfo, player, _frame);
+        Span<RenderableWall> walls = wallSelector.DetermineWallsToRender(in frame, sector, sectorInfo.ParentWalls, sectorInfo);
 
         // 2. Determine where ceiling, floor, and walls start and end
         (RenderColumnStatus sectorStatus, int sectorFromX, int sectorToX) =
-            _window.CalculateSectorWindow(sectorInfo, sectors, sector, state.RenderableWalls, state.PortalWalls, walls);
+            _columnClaims.CalculateSectorWindow(in frame, sectorInfo, sector, state.RenderableWalls, state.PortalWalls, walls);
 
         // 3. Nothing to render, bail early
         if (sectorStatus == default || state.RenderableWalls.Count == 0)
@@ -471,19 +468,18 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         }
 
         // 4. Render Floors, Ceilings, and Walls
-        RenderSector(player, sector, sectorFromX, sectorToX, sectorStatus, sectorInfo.ParentWalls, state);
+        RenderSector(in frame, sectorInfo, sectorFromX, sectorToX, sectorStatus, state);
     }
 
-    // the portals that lead on are added to the thread's neighbors for the next depth
+    // the portals that lead on are kept by the thread for the next depth
     private void RenderSector(
-        PlayerFrame player,
-        RenderableSector sector,
+        in FrameContext frame,
+        NeighborsToRender sectorInfo,
         int sectorFromX, int sectorToX,
         RenderColumnStatus sectorStatus,
-        ArraySegment<RenderableWall> parentWalls,
         RenderThreadState state)
     {
-        ReadOnlySpan<RenderableSector> sectors = _mirrors.Table;
+        RenderableSector sector = sectorInfo.Sector;
         List<RenderablePortalWall> renderableWalls = state.RenderableWalls;
         ColumnScratch scratch = state.Scratch;
 
@@ -491,11 +487,11 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         {
             if (sector.FloorTexture.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox))
             {
-                _skybox.RenderSkyboxFloorVector(player, sector, sectorFromX, sectorToX, scratch);
+                _skybox.RenderSkyboxFloorVector(in frame, sector, sectorFromX, sectorToX, scratch);
             }
             else
             {
-                _flats.RenderFloorVector(player, sector, sectorFromX, sectorToX, scratch);
+                _flats.RenderFloorVector(in frame, sector, sectorFromX, sectorToX, scratch);
             }
         }
 
@@ -503,11 +499,11 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         {
             if (sector.CeilingTexture.RenderingOptions.HasFlag(TextureRenderingOptions.Skybox))
             {
-                _skybox.RenderSkyboxVector(player, sector, sectorFromX, sectorToX, scratch);
+                _skybox.RenderSkyboxVector(in frame, sector, sectorFromX, sectorToX, scratch);
             }
             else
             {
-                _flats.RenderCeilingVector(player, sector, sectorFromX, sectorToX, scratch);
+                _flats.RenderCeilingVector(in frame, sector, sectorFromX, sectorToX, scratch);
             }
         }
 
@@ -516,68 +512,55 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         for (int s = 0; s < renderableWalls.Count; s++)
         {
             RenderablePortalWall renderableWall = renderableWalls[s];
-            bool leadsOn = false;
+            bool leadsOn = canRenderWalls && renderableWall.RenderColumnStatus.HasFlag(RenderColumnStatus.CanRenderWall) &&
+                _wallDraw.DrawWall(in frame, renderableWall, scratch);
 
-            if (canRenderWalls && renderableWall.RenderColumnStatus.HasFlag(RenderColumnStatus.CanRenderWall))
+            if (leadsOn)
             {
-                RenderableWall wall = renderableWall.Wall;
-
-                bool wallDrawn = wall.IsPortal ?
-                    _wallDraw.DrawPortalWall(player, sectors, renderableWall, scratch) :
-                    _wallDraw.DrawBasicWall(player, renderableWall, scratch);
-
-                if (wall.IsOneWay)
-                {
-                    _wallDraw.DrawOneWayWall(renderableWall, scratch);
-                }
-
-                leadsOn = wallDrawn && wall.IsPortal && !wall.IsOneWay;
-
-                if (leadsOn)
-                {
-                    renderableWall.ParentWalls = parentWalls;  // so the next depth does not render them again
-                    state.NeighborsForDepth.Add(renderableWall);
-                }
+                state.PortalsForDepth.Add(new LeadingPortal(renderableWall, sectorInfo));
             }
 
             RecordWall(state.Walls, renderableWall, leadsOn);
         }
 
-        _walls.CalculateNewFloorCeiling(sectorFromX, sectorToX);
+        _wallMath.CalculateNewFloorCeiling(sectorFromX, sectorToX);
     }
 
     // a wall that does not lead on hides what is behind it
     private void RecordWall(List<LayerWall> layerWalls, RenderablePortalWall renderableWall, bool leadsOn)
     {
         RenderableWall wall = renderableWall.Wall;
-        ref readonly WallFrame frame = ref _wallFrames.For(wall);
+        ref readonly WallFrame wallFrame = ref _wallFrames.For(wall);
 
-        layerWalls.Add(LayerWall.FromLine(renderableWall.XLeft, renderableWall.XRight, frame.R1, frame.R2, !leadsOn,
+        layerWalls.Add(LayerWall.FromLine(renderableWall.XLeft, renderableWall.XRight, wallFrame.R1, wallFrame.R2, !leadsOn,
             wall.Sector.Definition.MirrorViewId));
     }
 
-    private void RenderSpritesAndTransparentWalls(PlayerFrame player)
+    #endregion
+
+    #region Sprites and transparent walls
+
+    private void RenderSpritesAndTransparentWalls(in FrameContext frame)
     {
-        CollectSprites(player);
-        DrawBackToFront();
+        CollectSprites(in frame);
+        DrawBackToFront(in frame);
     }
 
     // the sprites of the real view, then those of each mirrored view, which are copies
-    private void CollectSprites(PlayerFrame player)
+    private void CollectSprites(in FrameContext frame)
     {
-        _spriteHelper.BeginFrame(LayerWalls, player.Yaw);
-        _ = _spriteHelper.AddView(player, Sprites, Sectors, _renderedSectors, null);
+        _spriteCollector.BeginFrame(LayerWalls, frame.Eye.Yaw);
+        _ = _spriteCollector.AddView(in frame, _renderedSectors, null);
 
         for (int v = 0; v < _mirrors.FrameViews.Count; v++)
         {
-            _ = _spriteHelper.AddView(player, Sprites, Sectors, _mirrors.FrameSectorIds[v], _mirrors.FrameViews[v]);
+            _ = _spriteCollector.AddView(in frame, _mirrors.FrameSectorIds[v], _mirrors.FrameViews[v]);
         }
     }
 
     // far to near: the transparent walls of each depth, then its sprites
-    private void DrawBackToFront()
+    private void DrawBackToFront(in FrameContext frame)
     {
-        ReadOnlySpan<RenderableSector> sectors = _mirrors.Table;
         ReadOnlySpan<TransparentWall> walls = CollectionsMarshal.AsSpan(_transparentWalls);
         int w = walls.Length - 1;
         ColumnScratch scratch = _threadStateA.Scratch;  // drawn on the calling thread
@@ -586,13 +569,15 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         {
             while (w >= 0 && walls[w].Depth == depth)
             {
-                _spritePass.DrawTransparentWall(sectors, walls[w--], scratch);
+                _spritePass.DrawTransparentWall(in frame, walls[w--], scratch);
             }
 
-            foreach (RenderableSprite sprite in _spriteHelper.Layer(depth))
+            foreach (RenderableSprite sprite in _spriteCollector.Layer(depth))
             {
-                _spritePass.DrawSprite(sectors, sprite, depth, _spriteClipper, scratch);
+                _spritePass.DrawSprite(in frame, sprite, depth, scratch);
             }
         }
     }
+
+    #endregion
 }

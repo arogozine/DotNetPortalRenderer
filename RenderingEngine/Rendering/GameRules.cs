@@ -1,8 +1,8 @@
 using RenderingEngine.Rendering.Memory;
 using SoftwareRendererModels.FixedState;
-using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering.Walls;
 using RenderingEngine.Rendering.Textures;
+using Tooling;
 
 namespace RenderingEngine.Rendering;
 
@@ -10,14 +10,22 @@ namespace RenderingEngine.Rendering;
 /// <summary>
 /// the parts of drawing that differ between Doom and Build
 /// </summary>
-internal abstract unsafe class GameRules : RenderPass
+internal abstract unsafe class GameRules
 {
+    protected readonly int PixelWidth;
+    protected readonly int PixelHeight;
+    protected readonly DynamicAlignedMemoryPool SpriteCacheMemoryPool;
+    protected readonly WallFrameBuffer WallFrames;
     protected readonly ColumnWindow Window;
     protected readonly TexelColumns Texels;
     protected readonly float* ColumnAnglesPtr;
 
-    protected GameRules(FrameResources resources) : base(resources)
+    protected GameRules(FrameResources resources)
     {
+        PixelWidth = resources.PixelWidth;
+        PixelHeight = resources.PixelHeight;
+        SpriteCacheMemoryPool = resources.SpriteCacheMemoryPool;
+        WallFrames = resources.WallFrames;
         Window = resources.Columns.Window;
         Texels = resources.Columns.Texels;
         ColumnAnglesPtr = resources.ColumnAngles;
@@ -29,7 +37,7 @@ internal abstract unsafe class GameRules : RenderPass
     public abstract (float xOffset, float yOffset, XyOpts Opts) DetermineOffsets(
         GameTextureInfo textureInfo);
 
-    public abstract void RenderSkyboxShared(PlayerFrame player,
+    public abstract void RenderSkyboxShared(in FrameContext frame,
         RenderColumnStatus renderColumnStatus,
         uint* screenPtr,
         uint* texturePtr,
@@ -42,7 +50,7 @@ internal abstract unsafe class GameRules : RenderPass
         ushort* runsPtr);
 
     public abstract TexturedSpans CalculateTransparentWall(
-        ReadOnlySpan<RenderableSector> sectors,
+        in FrameContext frame,
         TransparentWall renderableWall,
         ushort* runsPtr);
 }

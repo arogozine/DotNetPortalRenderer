@@ -1,3 +1,4 @@
+using RenderingEngine.Rendering.Textures;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Runtime.Intrinsics.X86;
@@ -8,21 +9,27 @@ namespace RenderingEngine.Rendering.Skybox;
 
 // AI Assisted
 // skies of ceilings, floors and walls
-internal sealed unsafe class SkyboxPass : RenderPass
+internal sealed unsafe class SkyboxPass
 {
+    private readonly int _pixelWidth;
+    private readonly void* _buffer;
+    private readonly TextureStore _textures;
     private readonly ColumnWindow _window;
     private readonly WallRows _rows;
     private readonly GameRules _rules;
 
-    public SkyboxPass(FrameResources resources, GameRules rules) : base(resources)
+    public SkyboxPass(FrameResources resources, GameRules rules)
     {
+        _pixelWidth = resources.PixelWidth;
+        _buffer = resources.Buffer;
+        _textures = resources.Textures;
         _rules = rules;
         _window = resources.Columns.Window;
         _rows = resources.Columns.Rows;
     }
 
     public void RenderSkyboxVector(
-        PlayerFrame player,
+        in FrameContext frame,
         RenderableSector sector,
         int sectorFromX, int sectorToX,
         ColumnScratch scratch)
@@ -30,9 +37,9 @@ internal sealed unsafe class SkyboxPass : RenderPass
         GameTextureInfo textureInfo = sector.CeilingTexture;
         GameTexture texture = textureInfo.Texture;
 
-        ref uint ceilingTextureRef = ref Textures.GetBinaryRef<uint>(texture, textureInfo.Palette, sector.CeilingShade, TextureTransform.Normal);
+        ref uint ceilingTextureRef = ref _textures.GetBinaryRef<uint>(texture, textureInfo.Palette, sector.CeilingShade, TextureTransform.Normal);
 
-        uint* screenPtr = (uint*)Buffer;
+        uint* screenPtr = (uint*)_buffer;
         
         int* wallStartPtr = _rows.TopPtr;
         int* ceilingStartPtr = _window.CeilingStartPtr;
@@ -40,17 +47,17 @@ internal sealed unsafe class SkyboxPass : RenderPass
 
         fixed (uint* texturePtr = &ceilingTextureRef)
         {
-            _rules.RenderSkyboxShared(player, RenderColumnStatus.Calculated | RenderColumnStatus.CanRenderCeiling,
+            _rules.RenderSkyboxShared(in frame, RenderColumnStatus.Calculated | RenderColumnStatus.CanRenderCeiling,
                 screenPtr, texturePtr, sectorFromX, sectorToX,
                 ceilingStartPtr, wallStartPtr,
                 ceilingStartPtr, floorEndPtr,
-                PixelWidth,
+                _pixelWidth,
                 texture.Width, texture.Height, scratch.RunsPtr);
         }
     }
 
     public void RenderSkyboxFloorVector(
-        PlayerFrame player,
+        in FrameContext frame,
         RenderableSector sector,
         int sectorFromX, int sectorToX,
         ColumnScratch scratch)
@@ -58,9 +65,9 @@ internal sealed unsafe class SkyboxPass : RenderPass
         GameTextureInfo textureInfo = sector.FloorTexture;
         GameTexture texture = textureInfo.Texture;
 
-        ref uint floorTextureRef = ref Textures.GetBinaryRef<uint>(texture, textureInfo.Palette, sector.FloorShade, TextureTransform.Normal);
+        ref uint floorTextureRef = ref _textures.GetBinaryRef<uint>(texture, textureInfo.Palette, sector.FloorShade, TextureTransform.Normal);
 
-        uint* screenPtr = (uint*)Buffer;
+        uint* screenPtr = (uint*)_buffer;
         
         int* wallEndPtr = _rows.BottomPtr;
         int* ceilingStartPtr = _window.CeilingStartPtr;
@@ -73,17 +80,17 @@ internal sealed unsafe class SkyboxPass : RenderPass
                 Sse.Prefetch2(texturePtr);
             }
 
-            _rules.RenderSkyboxShared(player, RenderColumnStatus.Calculated | RenderColumnStatus.CanRenderFloor,
+            _rules.RenderSkyboxShared(in frame, RenderColumnStatus.Calculated | RenderColumnStatus.CanRenderFloor,
                 screenPtr, texturePtr, sectorFromX, sectorToX,
                 wallEndPtr, floorEndPtr,
                 ceilingStartPtr, floorEndPtr,
-                PixelWidth,
+                _pixelWidth,
                 texture.Width, texture.Height, scratch.RunsPtr);
         }
     }
 
-    public bool DrawBasicSkyboxWall(
-        PlayerFrame player,
+    public void DrawBasicSkyboxWall(
+        in FrameContext frame,
         RenderablePortalWall renderableWall,
         ColumnScratch scratch)
     {
@@ -92,18 +99,16 @@ internal sealed unsafe class SkyboxPass : RenderPass
 
         RenderableWall wall = renderableWall.Wall;
         Debug.Assert(wall.MiddleTexture != null);
-        DrawBasicSkyboxWall(player, renderableWall, wallStartPtr, wallEndPtr, wall.MiddleTexture, scratch);
+        DrawBasicSkyboxWall(in frame, renderableWall, wallStartPtr, wallEndPtr, wall.MiddleTexture, scratch);
 
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
         Span<RenderColumnStatus> status = _window.Status;
         status[wallFromX..(wallToX + 1)].Fill(RenderColumnStatus.FinishedRendering);
-
-        return true;
     }
 
     public void DrawBasicSkyboxWall(
-        PlayerFrame player,
+        in FrameContext frame,
         RenderablePortalWall renderableWall,
         int* wallStartPtr, int* wallEndPtr,
         GameTextureInfo wallTexture,
@@ -112,20 +117,20 @@ internal sealed unsafe class SkyboxPass : RenderPass
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
 
-        ref uint wallTextureRef = ref Textures.GetBinaryRef<uint>(wallTexture.Texture, wallTexture.Palette, renderableWall.Wall.Shade ?? byte.MaxValue, TextureTransform.Normal);
+        ref uint wallTextureRef = ref _textures.GetBinaryRef<uint>(wallTexture.Texture, wallTexture.Palette, renderableWall.Wall.Shade ?? byte.MaxValue, TextureTransform.Normal);
 
-        uint* screenPtr = (uint*)Buffer;
+        uint* screenPtr = (uint*)_buffer;
 
         int* ceilingStartPtr = _window.CeilingStartPtr;
         int* floorEndPtr = _window.FloorEndPtr;
 
         fixed (uint* texturePtr = &wallTextureRef)
         {
-            _rules.RenderSkyboxShared(player, RenderColumnStatus.Calculated | RenderColumnStatus.CanRenderWall,
+            _rules.RenderSkyboxShared(in frame, RenderColumnStatus.Calculated | RenderColumnStatus.CanRenderWall,
                 screenPtr, texturePtr, wallFromX, wallToX,
                 wallStartPtr, wallEndPtr,
                 ceilingStartPtr, floorEndPtr,
-                PixelWidth,
+                _pixelWidth,
                 wallTexture.Width, wallTexture.Height, scratch.RunsPtr);
         }
     }

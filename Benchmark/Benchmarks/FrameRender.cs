@@ -1,8 +1,8 @@
+using RenderingEngine.Snapshot;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Jobs;
 using RenderingEngine;
 using RenderingEngine.Rendering;
-using SoftwareRendererModels.RenderState;
 using Loading;
 using RenderingEngine.Rendering.Textures;
 
@@ -20,7 +20,7 @@ public unsafe class FrameRender
     private const int Frames = (SpriteViewpoints + 1) * AngleSteps;
 
     private IFrameRenderer _renderer = null!;
-    private PlayerFrame[] _views = null!;
+    private Eye[] _views = null!;
 
     [Params("MAP01", "MAP10", "E1L1")]
     public string Map { get; set; } = null!;
@@ -48,14 +48,14 @@ public unsafe class FrameRender
     [Benchmark(OperationsPerInvoke = Frames)]
     public void RenderViews()
     {
-        foreach (PlayerFrame view in _views)
+        foreach (Eye view in _views)
         {
-            _ = _renderer.DrawFrame(view);
+            _ = _renderer.DrawFrame(in view, animationSeconds: 0f);
         }
     }
 
     // the player spawn and the places in front of the first sprites, turning a full circle at each
-    private static PlayerFrame[] CreateViews(GameSession session)
+    private static Eye[] CreateViews(GameSession session)
     {
         (float spawnX, float spawnY, float z) = session.Player.Where;
 
@@ -70,7 +70,7 @@ public unsafe class FrameRender
             float angle = MathF.Tau * step / AngleSteps;
             (float sin, float cos) = MathF.SinCos(angle);
 
-            return new PlayerFrame { Sin = sin, Cos = cos, X = place.X, Y = place.Y, Z = z, Sector = place.Sector, Angle = angle };
+            return new Eye { Sin = sin, Cos = cos, X = place.X, Y = place.Y, Z = z, Sector = place.Sector, Angle = angle };
         })).ToArray();
     }
 }

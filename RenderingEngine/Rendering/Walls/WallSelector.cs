@@ -1,4 +1,5 @@
-﻿using SoftwareRendererModels.FixedState;
+﻿using RenderingEngine.Snapshot;
+using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.Geometry;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
@@ -11,7 +12,7 @@ namespace RenderingEngine.Rendering.Walls;
 /// <summary>
 /// determines which walls of a sector can be seen, closest first
 /// </summary>
-internal sealed class WallHelper
+internal sealed class WallSelector
 {
     private readonly WallFrameBuffer _frames;
     private readonly WallPlaneProjection _projection;
@@ -19,20 +20,21 @@ internal sealed class WallHelper
     private readonly WallOrdering _ordering;
     private readonly QuickArrayPool<RenderableWall> _rotatedWalls = new();  // reused from one frame to the next
 
-    public WallHelper(int width, int height, WallFrameBuffer frames)
+    public WallSelector(FrameResources resources)
     {
-        _frames = frames;
-        _projection = new WallPlaneProjection(width, height, frames);
-        _culler = new WallCuller(width, frames);
-        _ordering = new WallOrdering(frames);
+        _frames = resources.WallFrames;
+        _projection = new WallPlaneProjection(resources.PixelWidth, resources.PixelHeight, _frames);
+        _culler = new WallCuller(resources.PixelWidth, _frames);
+        _ordering = new WallOrdering(_frames);
     }
 
-    // the walls returned by this helper are not valid afterwards
+    // the walls it returned are not valid afterwards
     public void ResetFrame() => _rotatedWalls.ClearAndOptimize();
 
-    public Span<RenderableWall> DetermineWallsToRender(RenderableSector sector, ReadOnlySpan<RenderableWall> portalWallsToOcclude, NeighborsToRender sectorInfo, PlayerFrame player, int frame)
+    public Span<RenderableWall> DetermineWallsToRender(in FrameContext frame, RenderableSector sector,
+        ReadOnlySpan<RenderableWall> portalWallsToOcclude, NeighborsToRender sectorInfo)
     {
-        Span<RenderableWall> rotatedWalls = CalculateRotatedWallsRelativeToPlayer(sector, player, frame);
+        Span<RenderableWall> rotatedWalls = CalculateRotatedWallsRelativeToPlayer(in frame, sector);
 
         rotatedWalls = _culler.CullWallsOutsideOfWindow(rotatedWalls, sectorInfo);
 
@@ -60,7 +62,7 @@ internal sealed class WallHelper
     /// rotates each wall of the sector relative to the player, then keeps the walls that are in front of the player and
     /// cross the view. Each wall's frame is looked up once for all of these steps. Order is kept.
     /// </summary>
-    public Span<RenderableWall> CalculateRotatedWallsRelativeToPlayer(RenderableSector sector, PlayerFrame player, int frame)
+    public Span<RenderableWall> CalculateRotatedWallsRelativeToPlayer(in FrameContext frame, RenderableSector sector)
     {
         ReadOnlySpan<RenderableWall> walls = sector.Walls;
         Span<RenderableWall> rotatedWalls = _rotatedWalls.Request(walls.Length);
@@ -71,14 +73,14 @@ internal sealed class WallHelper
             RenderableWall wall = walls[i];
             ref WallFrame wallFrame = ref _frames.For(wall);
 
-            RotateWallIfNeeded(wall, ref wallFrame, frame, player);
+            RotateWallIfNeeded(wall, ref wallFrame, frame.Frame, in frame.Eye);
 
             if (WallCuller.IsBehindPlayer(wall, in wallFrame))
             {
                 continue;
             }
 
-            CalculateWallPlaneIfNeeded(wall, ref wallFrame, frame, player);
+            CalculateWallPlaneIfNeeded(wall, ref wallFrame, frame.Frame, in frame.Eye);
 
             if (!WallCuller.IsInView(in wallFrame))
             {
@@ -92,7 +94,7 @@ internal sealed class WallHelper
         return rotatedWalls[..count];
     }
 
-    private static void RotateWallIfNeeded(RenderableWall wall, ref WallFrame wallFrame, int frame, PlayerFrame player)
+    private static void RotateWallIfNeeded(RenderableWall wall, ref WallFrame wallFrame, int frame, in Eye eye)
     {
         if (wallFrame.HasCachedState(frame, WallCacheState.Rotated))
         {
@@ -102,15 +104,15 @@ internal sealed class WallHelper
         wallFrame.R1 = wall.PointA;
         wallFrame.R2 = wall.PointB;
 
-        RotateFrame(ref wallFrame, player.Sin, player.Cos, player.X, player.Y);
+        RotateFrame(ref wallFrame, eye.Sin, eye.Cos, eye.X, eye.Y);
         wallFrame.SetCachedState(frame, WallCacheState.Rotated);
     }
 
-    private void CalculateWallPlaneIfNeeded(RenderableWall wall, ref WallFrame wallFrame, int frame, PlayerFrame player)
+    private void CalculateWallPlaneIfNeeded(RenderableWall wall, ref WallFrame wallFrame, int frame, in Eye eye)
     {
         if (!wallFrame.HasCachedState(frame, WallCacheState.PlaneCalculated))
         {
-            _projection.CalculateWallPlane(wall, ref wallFrame, player.Z, player.Yaw);
+            _projection.CalculateWallPlane(wall, ref wallFrame, eye.Z, eye.Yaw);
 
             wallFrame.SetCachedState(frame, WallCacheState.PlaneCalculated);
         }
@@ -121,14 +123,12 @@ internal sealed class WallHelper
     /// reference line in the space this sector renders in
     /// The slope math reads these copies instead of the neighbor's own rotated walls.
     /// </summary>
-    public void CalculateNeighborSlopeReferences(PlayerFrame player,
-        ReadOnlySpan<RenderableSector> sectors,
-        RenderableSector sector)
+    public void CalculateNeighborSlopeReferences(in FrameContext frame, RenderableSector sector)
     {
-        float pSin = player.Sin;
-        float pCos = player.Cos;
-        float px = player.X;
-        float py = player.Y;
+        float pSin = frame.Eye.Sin;
+        float pCos = frame.Eye.Cos;
+        float px = frame.Eye.X;
+        float py = frame.Eye.Y;
 
         bool sectorIsSloped = sector.Settings.Sloped;
 
@@ -142,7 +142,7 @@ internal sealed class WallHelper
                 continue;
             }
 
-            RenderableSector n = sectors[wall.Neighbor!.Value];
+            RenderableSector n = frame.Sectors[wall.Neighbor!.Value];
 
             if (!sectorIsSloped && !n.Settings.Sloped)
             {

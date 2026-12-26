@@ -1,4 +1,5 @@
-﻿using Tooling;
+﻿using RenderingEngine.Snapshot;
+using Tooling;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering;
@@ -11,8 +12,8 @@ namespace RenderingEngine;
 /// runs a renderer on its own thread, one frame per request. No wait in this class is unbounded, and a
 /// renderer that keeps failing stops the thread instead of taking down the process.
 /// Single use: create a new instance to start again. All public members are called from the same thread.
-/// The caller and the render thread take turns: <see cref="RequestNextFrame"/> hands the snapshot to the render thread, and it is
-/// the caller's again once <see cref="WaitForRenderedFrame"/> has returned.
+/// The caller and the render thread take turns: <see cref="RequestNextFrame"/> hands the eye to the render thread, and the next
+/// one can be handed over once <see cref="WaitForRenderedFrame"/> has returned.
 /// </summary>
 internal sealed unsafe class GameRenderingThread : IDisposable
 {
@@ -30,7 +31,8 @@ internal sealed unsafe class GameRenderingThread : IDisposable
     private readonly SemaphoreSlim _completed = new(0);
 
     // owned by the caller between a completion and the next request, and by the render thread in between
-    private readonly PlayerFrame _snapshot = new();
+    private Eye _eye;
+    private float _animationSeconds;
 
     // keeps the frame buffer alive for as long as this instance
     private IFrameRenderer? _renderer;
@@ -56,7 +58,7 @@ internal sealed unsafe class GameRenderingThread : IDisposable
     /// <summary>
     /// Creates the renderer, starts the thread and requests the first frame
     /// </summary>
-    public void StartTheGameLoop(int width, int height, PlayerFrame player)
+    public void StartTheGameLoop(int width, int height, in Eye eye, float animationSeconds)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
@@ -73,21 +75,21 @@ internal sealed unsafe class GameRenderingThread : IDisposable
             Priority = ThreadPriority.AboveNormal
         };
 
-        RequestNextFrame(player);
+        RequestNextFrame(in eye, animationSeconds);
         _thread.Start();
     }
 
     /// <summary>
-    /// Copies <paramref name="player"/>, so the caller is free to change it afterwards.
-    /// Call it again only after <see cref="WaitForRenderedFrame"/>, because the render thread owns the copy until then.
+    /// Call it again only after <see cref="WaitForRenderedFrame"/>, because the render thread reads the copied values until then.
     /// </summary>
-    public void RequestNextFrame(PlayerFrame player)
+    public void RequestNextFrame(in Eye eye, float animationSeconds)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         Debug.Assert(!_frameInFlight, "A frame was requested before the previous one was waited for.");
 
         _frameInFlight = true;
-        player.CopyTo(_snapshot);
+        _eye = eye;
+        _animationSeconds = animationSeconds;
         _ = _requested.Release();
     }
 
@@ -169,7 +171,7 @@ internal sealed unsafe class GameRenderingThread : IDisposable
 
                 try
                 {
-                    _ = renderer.DrawFrame(_snapshot);
+                    _ = renderer.DrawFrame(in _eye, _animationSeconds);
                     consecutiveFailures = 0;
                 }
                 catch (Exception ex)

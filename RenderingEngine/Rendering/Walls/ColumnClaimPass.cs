@@ -9,20 +9,24 @@ namespace RenderingEngine.Rendering.Walls;
 /// <summary>
 /// decides which columns of a sector's window each wall claims. Safe to call from both render threads.
 /// </summary>
-internal sealed class RenderWindowPass : RenderPass
+internal sealed class ColumnClaimPass
 {
+    private readonly int _pixelWidth;
+    private readonly WallFrameBuffer _wallFrames;
     private readonly ColumnWindow _window;
     private readonly WallRows _rows;
 
-    public RenderWindowPass(FrameResources resources) : base(resources)
+    public ColumnClaimPass(FrameResources resources)
     {
+        _pixelWidth = resources.PixelWidth;
+        _wallFrames = resources.WallFrames;
         _window = resources.Columns.Window;
         _rows = resources.Columns.Rows;
     }
 
     public (RenderColumnStatus Status, int SectorFromX, int SectorToX) CalculateSectorWindow(
+        in FrameContext frame,
         NeighborsToRender sectorInfo,
-        ReadOnlySpan<RenderableSector> sectors,
         RenderableSector sector,
         List<RenderablePortalWall> renderableWalls,
         DynamicObjectPool<RenderablePortalWall> portalWalls,
@@ -42,7 +46,7 @@ internal sealed class RenderWindowPass : RenderPass
         if (sectorInfo.RenderableWall is { } renderableWall)
         {
             sectorFromX = renderableWall.XLeft;
-            sectorToX = Math.Min(renderableWall.XRight, PixelWidth - 1);
+            sectorToX = Math.Min(renderableWall.XRight, _pixelWidth - 1);
 
             if (sectorFromX > sectorToX)
             {
@@ -52,14 +56,14 @@ internal sealed class RenderWindowPass : RenderPass
         else
         {
             // first sector
-            (sectorFromX, sectorToX) = (0, PixelWidth - 1);
+            (sectorFromX, sectorToX) = (0, _pixelWidth - 1);
         }
 
         for (int s = 0; s < walls.Length; s++)
         {
             RenderableWall wall = walls[s];
 
-            RenderColumnStatus status = ClaimWallColumns(wall, sector, sectors, sectorFromX, sectorToX, renderableWalls, portalWalls);
+            RenderColumnStatus status = ClaimWallColumns(wall, sector, frame.Sectors, sectorFromX, sectorToX, renderableWalls, portalWalls);
             sectorStatus |= status;
         }
 
@@ -74,7 +78,7 @@ internal sealed class RenderWindowPass : RenderPass
         List<RenderablePortalWall> renderableWalls,
         DynamicObjectPool<RenderablePortalWall> portalWalls)
     {
-        ref readonly WallFrame wallFrame = ref WallFrames.For(wall);
+        ref readonly WallFrame wallFrame = ref _wallFrames.For(wall);
         int wallXLeft = wallFrame.XLeft;
         Debug.Assert(wall is not null);
 
@@ -125,7 +129,7 @@ internal sealed class RenderWindowPass : RenderPass
         int runStart = -1;
 
         (float sectorHeight, float ceilOffset, float floorOffset) = wall.IsPortal
-            ? WallPass.CalculatePortalOffsets(sectors, wall)
+            ? WallColumnMath.CalculatePortalOffsets(sectors, wall)
             : default;
 
         for (int x = wallFromX; x <= wallToX; x++)
@@ -176,7 +180,7 @@ internal sealed class RenderWindowPass : RenderPass
             wallStartClamped[x] = upperWallIsSkybox ? wallEndYClampedInt : wallStartYClampedInt;
             wallEndClamped[x] = wallEndYClampedInt;
 
-            status |= WallPass.RecalculateRenderWindow(x, true, renderStatus, ceilingStart, floorEnd, wallStartClamped, wallEndClamped);
+            status |= WallColumnMath.RecalculateRenderWindow(x, true, renderStatus, ceilingStart, floorEnd, wallStartClamped, wallEndClamped);
 
             edges.Advance(sloped);
         }
@@ -204,7 +208,7 @@ internal sealed class RenderWindowPass : RenderPass
         int sectorFromX, int sectorToX,
         RenderableWall wall)
     {
-        ref readonly WallFrame wallFrame = ref WallFrames.For(wall);
+        ref readonly WallFrame wallFrame = ref _wallFrames.For(wall);
         // clamp to sector window
         int wallFromX = Math.Max(sectorFromX, wallFrame.XLeft);
         int wallToX = Math.Min(sectorToX, wallFrame.XRight);

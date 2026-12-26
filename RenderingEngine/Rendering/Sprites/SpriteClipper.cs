@@ -42,12 +42,12 @@ internal sealed class SpriteClipper
 
     private readonly HashSet<int> _ancestorViews = [];
 
-    public SpriteClipper(int width, int height, SpriteFrameBuffer frames)
+    public SpriteClipper(FrameResources resources)
     {
-        _width = width;
-        _height = height;
-        _frames = frames;
-        _reached = new float[width];
+        _width = resources.PixelWidth;
+        _height = resources.PixelHeight;
+        _frames = resources.SpriteFrames;
+        _reached = new float[_width];
     }
 
     /// <summary>upright sprites: the layer of each column, from the left edge. <see cref="Hidden"/> where it is not seen.</summary>

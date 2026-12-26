@@ -1,4 +1,4 @@
-using SoftwareRendererModels.RenderState;
+using RenderingEngine.Snapshot;
 using RenderingEngine;
 using RenderingEngine.Rendering;
 
@@ -12,24 +12,24 @@ public unsafe class GameRenderingThreadTests
 
     private sealed class FakeRenderer : IFrameRenderer
     {
-        public Func<PlayerFrame, bool> OnDraw { get; init; } = static _ => true;
+        public Func<Eye, bool> OnDraw { get; init; } = static _ => true;
         public ManualResetEventSlim Disposed { get; } = new();
         public void* Buffer => (void*)1;
 
-        public void* DrawFrame(PlayerFrame playerStateSnapshot)
+        public void* DrawFrame(in Eye eye, float animationSeconds)
         {
-            _ = OnDraw(playerStateSnapshot);
+            _ = OnDraw(eye);
             return Buffer;
         }
 
         public void Dispose() => Disposed.Set();
     }
 
-    private static GameRenderingThread Start(FakeRenderer renderer, PlayerFrame? player = null,
+    private static GameRenderingThread Start(FakeRenderer renderer, Eye? player = null,
         TimeSpan? frameTimeout = null, TimeSpan? stopTimeout = null)
     {
         var thread = new GameRenderingThread((_, _) => renderer, frameTimeout ?? Long, stopTimeout ?? Long);
-        thread.StartTheGameLoop(1, 1, player ?? new PlayerFrame());
+        thread.StartTheGameLoop(1, 1, player ?? new Eye(), 0f);
         return thread;
     }
 
@@ -47,10 +47,10 @@ public unsafe class GameRenderingThreadTests
                 return true;
             }
         };
-        var player = new PlayerFrame { X = 1f };
+        var player = new Eye { X = 1f };
 
         using GameRenderingThread thread = Start(renderer, player);
-        player.X = 2f;
+        player = player with { X = 2f };
         release.Set();
 
         Assert.NotEqual(nint.Zero, thread.WaitForRenderedFrame());
@@ -63,15 +63,15 @@ public unsafe class GameRenderingThreadTests
         const int frames = 500;
         var seen = new List<float>();
         var renderer = new FakeRenderer { OnDraw = p => { seen.Add(p.X); return true; } };
-        var player = new PlayerFrame { X = 0f };
+        var player = new Eye { X = 0f };
         using GameRenderingThread thread = Start(renderer, player);
 
         for (int i = 1; i <= frames; i++)
         {
             Assert.NotEqual(nint.Zero, thread.WaitForRenderedFrame());
 
-            player.X = i;
-            thread.RequestNextFrame(player);
+            player = player with { X = i };
+            thread.RequestNextFrame(player, 0f);
         }
 
         Assert.NotEqual(nint.Zero, thread.WaitForRenderedFrame());
@@ -110,7 +110,7 @@ public unsafe class GameRenderingThreadTests
 
         Assert.NotEqual(nint.Zero, thread.WaitForRenderedFrame());
 
-        thread.RequestNextFrame(new PlayerFrame());
+        thread.RequestNextFrame(new Eye(), 0f);
 
         Assert.NotEqual(nint.Zero, thread.WaitForRenderedFrame());
         Assert.Equal(2, draws);
@@ -125,7 +125,7 @@ public unsafe class GameRenderingThreadTests
         for (int i = 1; i < GameRenderingThread.MaxConsecutiveFailures; i++)
         {
             _ = thread.WaitForRenderedFrame();
-            thread.RequestNextFrame(new PlayerFrame());
+            thread.RequestNextFrame(new Eye(), 0f);
         }
 
         Assert.Equal(nint.Zero, thread.WaitForRenderedFrame());

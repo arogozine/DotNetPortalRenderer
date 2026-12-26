@@ -1,7 +1,9 @@
+using RenderingEngine.Snapshot;
 using BenchmarkDotNet.Attributes;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
+using RenderingEngine.Rendering;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Mirrors;
 using RenderingEngine.Rendering.Sprites;
@@ -17,12 +19,11 @@ public class SpriteFrameUpdate
 {
     private const int SpriteCount = 512;
 
-    private SpriteFrameBuffer _spriteFrames = null!;
-    private SpriteHelper _helper = null!;
+    private SpriteCollector _collector = null!;
     private readonly LayerWalls _layers = new();
     private RenderableSprite[] _sprites = null!;
     private RenderableSector[] _sectors = null!;
-    private PlayerFrame _player = null!;
+    private FrameContext _frame;
     private MirrorView _view = null!;
     private HashSet<int> _viewSectorIds = null!;
 
@@ -34,8 +35,8 @@ public class SpriteFrameUpdate
     public void Setup()
     {
         var random = new Random(42);
-        _spriteFrames = new SpriteFrameBuffer();
-        _helper = new SpriteHelper(640, 400, _spriteFrames, new SpriteClipper(640, 400, _spriteFrames));
+        FrameResources resources = CalculationResources.Create(640, 400);
+        _collector = new SpriteCollector(resources, new SpriteClipper(resources));
         _layers.AddLayer([LayerWall.FromLine(320, 639, new Vector2(-1000, 150), new Vector2(1000, 150), solid: true, viewId: 0)], []);
 
         var texture = new DoomTexture("SPRITE", 32, 32, new BGRA[32 * 32]);
@@ -57,7 +58,8 @@ public class SpriteFrameUpdate
             Walls = [],
         }];
 
-        _player = new PlayerFrame { Sin = 0f, Cos = 1f, X = 0f, Y = 0f, Z = 0f };
+        Eye eye = new() { Sin = 0f, Cos = 1f, X = 0f, Y = 0f, Z = 0f };
+        _frame = new FrameContext(in eye, 1, 0f, _sectors, _sprites, _sprites.Length);
         _view = new MirrorView(1, null, MirrorView.CreateReflection(new Vector2(-200, 0), new Vector2(-200, 5), Matrix3x2.Identity));
         _viewSectorIds = [0];
     }
@@ -65,16 +67,16 @@ public class SpriteFrameUpdate
     [Benchmark]
     public int PlayerView()
     {
-        _helper.BeginFrame(_layers, _player.Yaw);
-        return _helper.AddView(_player, _sprites, _sectors, _viewSectorIds, null).Length;
+        _collector.BeginFrame(_layers, _frame.Eye.Yaw);
+        return _collector.AddView(in _frame, _viewSectorIds, null).Length;
     }
 
     [Benchmark]
     public int MirroredView()
     {
-        _helper.ResetFrame();
-        _helper.BeginFrame(_layers, _player.Yaw);
-        return _helper.AddView(_player, _sprites, _sectors, _viewSectorIds, _view).Length;
+        _collector.ResetFrame();
+        _collector.BeginFrame(_layers, _frame.Eye.Yaw);
+        return _collector.AddView(in _frame, _viewSectorIds, _view).Length;
     }
 
     private static SpriteDefinition[] CreateDefinitions(Random random, DoomTexture texture, bool animated)

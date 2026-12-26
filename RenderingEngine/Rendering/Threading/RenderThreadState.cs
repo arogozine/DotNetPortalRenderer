@@ -14,31 +14,31 @@ internal sealed unsafe class RenderThreadState : IDisposable
 {
     private readonly AlignedMemoryPool _scratchPool;
 
-    public RenderThreadState(int width, WallHelper wallHelper)
+    public RenderThreadState(int width, WallSelector wallSelector)
     {
         // as with the row distances, there is room to read a vector past the last column
         _scratchPool = AlignedMemoryPool.GeneratePool(width + Vector<int>.Count, 3);
         Scratch = new ColumnScratch(_scratchPool.GetBucketPtr<int>(0), _scratchPool.GetBucketPtr<int>(1),
             _scratchPool.GetBucketPtr<ushort>(2));
-        WallHelper = wallHelper;
+        WallSelector = wallSelector;
     }
 
     public ColumnScratch Scratch { get; }
 
-    public WallHelper WallHelper { get; }
+    public WallSelector WallSelector { get; }
 
     // what this thread creates while drawing a frame. The other thread reads it until the frame ends.
     public readonly DynamicObjectPool<RenderablePortalWall> PortalWalls = new(static w => w.Reset());
 
     public readonly List<NeighborsToRender> SectorQueue = [];
     public readonly List<RenderablePortalWall> RenderableWalls = [];
-    public readonly List<RenderablePortalWall> NeighborsForDepth = [];
+    public readonly List<LeadingPortal> PortalsForDepth = [];
     public readonly List<LayerWall> Walls = [];
 
     public void ResetFrame()
     {
         PortalWalls.Reset();
-        WallHelper.ResetFrame();
+        WallSelector.ResetFrame();
     }
 
     public void Dispose() => _scratchPool.Dispose();

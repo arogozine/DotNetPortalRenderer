@@ -1,5 +1,5 @@
-﻿using RenderingEngine;
-using SoftwareRendererModels.RenderState;
+﻿using RenderingEngine.Snapshot;
+using RenderingEngine;
 using System.Security.Cryptography;
 using RenderingEngine.Rendering;
 using Loading;
@@ -35,10 +35,10 @@ internal static unsafe class FrameHash
 
                 foreach (float animation in new[] { 0f, 0.7f })
                 {
-                    var frame = new PlayerFrame
+                    var eye = new Eye
                     {
                         Sin = sin, Cos = cos, X = x, Y = y, Z = z, Sector = sector,
-                        Angle = angle, Yaw = 0f, AnimationSeconds = animation
+                        Angle = angle, Yaw = 0f
                     };
 
                     string view = $"{label} angle={step} anim={animation:F1}";
@@ -48,7 +48,7 @@ internal static unsafe class FrameHash
 
                     try
                     {
-                        _ = renderer.DrawFrame(frame);
+                        _ = renderer.DrawFrame(in eye, animation);
                     }
                     catch (ArgumentOutOfRangeException exception)
                     {

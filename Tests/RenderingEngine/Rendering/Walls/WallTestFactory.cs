@@ -1,4 +1,5 @@
-﻿using SoftwareRendererModels.Geometry;
+﻿using RenderingEngine.Snapshot;
+using SoftwareRendererModels.Geometry;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
@@ -38,7 +39,7 @@ internal static class WallTestFactory
         return wall;
     }
 
-    public static PlayerFrame CreatePlayer() => RenderTestHelpers.PlayerAt(0f, 0f, 0f);
+    public static Eye CreatePlayer() => RenderTestHelpers.PlayerAt(0f, 0f, 0f);
 
     public static RenderableWall CreateWall(RenderableSector sector, int id, Vector2 pointA, Vector2 pointB, int? sectorTo = null, bool mirror = false, int? index = null)
     {
@@ -81,5 +82,5 @@ internal static class WallTestFactory
         return wall;
     }
 
-    public static WallHelper CreateHelper(WallFrameBuffer walls) => new(Width, Height, walls);
+    public static WallSelector CreateHelper(WallFrameBuffer walls) => new(RenderTestHelpers.ResourcesWithoutBuffers(Width, Height, walls));
 }

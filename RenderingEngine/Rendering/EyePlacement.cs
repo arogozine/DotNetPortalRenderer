@@ -1,3 +1,4 @@
+using RenderingEngine.Snapshot;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 
@@ -16,7 +17,8 @@ internal static class EyePlacement
     // below this two walls are taken to be parallel
     private const float ParallelEpsilon = 1e-3f;
 
-    public static void KeepOffWalls(PlayerFrame eye, ReadOnlySpan<RenderableSector> sectors)
+    /// <returns>the eye moved off the walls. <paramref name="eye"/> stays as it is.</returns>
+    public static Eye KeepOffWalls(in Eye eye, ReadOnlySpan<RenderableSector> sectors)
     {
         Vector2 position = new(eye.X, eye.Y);
         bool pushed = false;
@@ -64,7 +66,6 @@ internal static class EyePlacement
             pushedInward = inward;
         }
 
-        eye.X = position.X;
-        eye.Y = position.Y;
+        return eye with { X = position.X, Y = position.Y };
     }
 }

@@ -1,3 +1,4 @@
+using RenderingEngine.Rendering.Textures;
 using RenderingEngine.Rendering.Skybox;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
@@ -8,21 +9,54 @@ namespace RenderingEngine.Rendering.Walls;
 
 // AI Assisted
 // draws solid and portal walls
-internal sealed unsafe class WallDrawPass : RenderPass
+internal sealed unsafe class WallDrawPass
 {
+    private readonly int _pixelWidth;
+    private readonly void* _buffer;
+    private readonly TextureStore _textures;
     private readonly ColumnWindow _window;
     private readonly WallRows _rows;
     private readonly TexelColumns _texels;
-    private readonly WallPass _walls;
+    private readonly WallColumnMath _wallMath;
     private readonly SkyboxPass _skybox;
 
-    public WallDrawPass(FrameResources resources, WallPass walls, SkyboxPass skybox) : base(resources)
+    public WallDrawPass(FrameResources resources, WallColumnMath wallMath, SkyboxPass skybox)
     {
-        _walls = walls;
+        _pixelWidth = resources.PixelWidth;
+        _buffer = resources.Buffer;
+        _textures = resources.Textures;
+        _wallMath = wallMath;
         _skybox = skybox;
         _window = resources.Columns.Window;
         _rows = resources.Columns.Rows;
         _texels = resources.Columns.Texels;
+    }
+
+    /// <returns>whether the wall leads on: the sector behind it is seen, and is drawn at the next depth</returns>
+    public bool DrawWall(
+        in FrameContext frame,
+        RenderablePortalWall renderableWall,
+        ColumnScratch scratch)
+    {
+        RenderableWall wall = renderableWall.Wall;
+        bool hasOpening = false;
+
+        if (wall.IsPortal)
+        {
+            hasOpening = DrawPortalWall(in frame, renderableWall, scratch);
+        }
+        else
+        {
+            DrawBasicWall(in frame, renderableWall, scratch);
+        }
+
+        if (wall.IsOneWay)
+        {
+            DrawOneWayWall(renderableWall, scratch);
+            return false;
+        }
+
+        return hasOpening;
     }
 
     private void DrawWallShared(
@@ -33,7 +67,7 @@ internal sealed unsafe class WallDrawPass : RenderPass
         int* topPtr,
         int* bottomPtr)
     {
-        ref uint wallTextureRef = ref Textures.GetBinaryRef<uint>(textureInfo.Texture, textureInfo.Palette, shade ?? default,
+        ref uint wallTextureRef = ref _textures.GetBinaryRef<uint>(textureInfo.Texture, textureInfo.Palette, shade ?? default,
             SpanDrawer.ColumnTransform(textureInfo.RenderingOptions));
 
         _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCount);
@@ -43,13 +77,13 @@ internal sealed unsafe class WallDrawPass : RenderPass
         {
             TexturedSpans spans = _texels.Spans(topPtr, bottomPtr, repeatedCountPtr, renderableWall.XLeft, renderableWall.XRight);
 
-            SpanDrawer.DrawColumns<DrawSimplePixel>(in spans, wallTexturePtr, (uint*)Buffer, PixelWidth,
+            SpanDrawer.DrawColumns<DrawSimplePixel>(in spans, wallTexturePtr, (uint*)_buffer, _pixelWidth,
                 textureInfo.Height, !textureInfo.YUntiled);
         }
     }
 
-    public bool DrawBasicWall(
-        PlayerFrame player,
+    private void DrawBasicWall(
+        in FrameContext frame,
         RenderablePortalWall renderableWall,
         ColumnScratch scratch)
     {
@@ -61,11 +95,12 @@ internal sealed unsafe class WallDrawPass : RenderPass
 
         if (textureInfo.RenderingOptions.IsSkybox)
         {
-            return _skybox.DrawBasicSkyboxWall(player, renderableWall, scratch);
+            _skybox.DrawBasicSkyboxWall(in frame, renderableWall, scratch);
+            return;
         }
 
         // Precalculate render window and texture positions
-        _walls.PrecalculateBasicWallDistance(renderableWall);
+        _wallMath.PrecalculateBasicWallDistance(renderableWall);
 
         ref RenderColumnStatus statusRef = ref *_window.StatusPtr;
         int wallFromX = renderableWall.XLeft;
@@ -92,20 +127,18 @@ internal sealed unsafe class WallDrawPass : RenderPass
         int* bottomPtr = _rows.BottomPtr;
 
         DrawWallShared(renderableWall, wall.MiddleTexture!, repeatedCount, wall.Shade, topPtr, bottomPtr);
-
-        return true;
     }
 
-    public bool DrawPortalWall(
-        PlayerFrame player,
-        ReadOnlySpan<RenderableSector> sectors,
+    /// <returns>whether the steps leave an opening to see through</returns>
+    private bool DrawPortalWall(
+        in FrameContext frame,
         RenderablePortalWall renderableWall,
         ColumnScratch scratch)
     {
-        (bool renderLower, bool renderUpper, bool basicWall) = _walls.CalculateCanRenderPortalWall(sectors, renderableWall.Wall);
+        (bool renderLower, bool renderUpper, bool hasOpening) = _wallMath.CalculateCanRenderPortalWall(frame.Sectors, renderableWall.Wall);
 
-        _walls.CalculateWallClamp(renderableWall);
-        _walls.CalculatePortalClamp(renderableWall);
+        _wallMath.CalculateWallClamp(renderableWall);
+        _wallMath.CalculatePortalClamp(renderableWall);
 
         // ceiling and floor of the sector are the same
         // so no wall is drawn
@@ -123,13 +156,13 @@ internal sealed unsafe class WallDrawPass : RenderPass
             if (lowerTexture.RenderingOptions.IsSkybox)
             {
                 // the upper texture takes its positions from the distances
-                if (renderUpper) { _walls.CalculateDistance(renderableWall); }
-                DrawLowerSkyboxPortalWall(player, renderableWall, scratch);
+                if (renderUpper) { _wallMath.CalculateDistance(renderableWall); }
+                DrawLowerSkyboxPortalWall(in frame, renderableWall, scratch);
             }
             else
             {
-                _walls.CalculateLowerTextureYIncrement(renderableWall, lowerTexture, sectors);
-                _walls.CalculateTextureDistanceAndXPosition(renderableWall, lowerTexture);
+                _wallMath.CalculateLowerTextureYIncrement(renderableWall, lowerTexture, frame.Sectors);
+                _wallMath.CalculateTextureDistanceAndXPosition(renderableWall, lowerTexture);
                 DrawLowerPortalWall(renderableWall, scratch);
             }
         }
@@ -140,19 +173,19 @@ internal sealed unsafe class WallDrawPass : RenderPass
 
             if (upperTexture.RenderingOptions.IsSkybox)
             {
-                DrawUpperSkyboxPortalWall(player, renderableWall, scratch);
+                DrawUpperSkyboxPortalWall(in frame, renderableWall, scratch);
             }
             else
             {
-                _walls.CalculateUpperTextureYIncrement(renderableWall, upperTexture, _rows.TopPtr);
+                _wallMath.CalculateUpperTextureYIncrement(renderableWall, upperTexture, _rows.TopPtr);
 
                 if (renderLower)
                 {
-                    _walls.CalculateTextureXPositionFromDistance(renderableWall, upperTexture);
+                    _wallMath.CalculateTextureXPositionFromDistance(renderableWall, upperTexture);
                 }
                 else
                 {
-                    _walls.CalculateTextureDistanceAndXPosition(renderableWall, upperTexture);
+                    _wallMath.CalculateTextureDistanceAndXPosition(renderableWall, upperTexture);
                 }
 
                 DrawUpperPortalWall(renderableWall, scratch);
@@ -162,24 +195,24 @@ internal sealed unsafe class WallDrawPass : RenderPass
 
         // if sector height matches top or bottom offset only top or bottom texture was drawn
         // no middle texture is possible, thus we can treat this as basic wall
-        return basicWall;
+        return hasOpening;
     }
 
     // fills what the steps of a one-way wall leave open, and ends those columns
-    public void DrawOneWayWall(
+    private void DrawOneWayWall(
         RenderablePortalWall renderableWall,
         ColumnScratch scratch)
     {
         RenderableWall wall = renderableWall.Wall;
         GameTextureInfo textureInfo = wall.MiddleTexture!;
 
-        _walls.CalculateUpperTextureYIncrement(renderableWall, textureInfo, _rows.PortalTopPtr);
-        _walls.CalculateTextureDistanceAndXPosition(renderableWall, textureInfo);
+        _wallMath.CalculateUpperTextureYIncrement(renderableWall, textureInfo, _rows.PortalTopPtr);
+        _wallMath.CalculateTextureDistanceAndXPosition(renderableWall, textureInfo);
 
         int* topPtr = _rows.PortalTopPtr;
         int* bottomPtr = _rows.PortalBottomPtr;
 
-        Span<ushort> repeatedCount = _walls.DetermineMaxHorizontalRenderingDistance(renderableWall, topPtr, bottomPtr, scratch.RunsPtr);
+        Span<ushort> repeatedCount = _wallMath.DetermineMaxHorizontalRenderingDistance(renderableWall, topPtr, bottomPtr, scratch.RunsPtr);
 
         DrawWallShared(renderableWall, textureInfo, repeatedCount, wall.Shade, topPtr, bottomPtr);
 
@@ -189,7 +222,7 @@ internal sealed unsafe class WallDrawPass : RenderPass
     }
 
     private void DrawUpperSkyboxPortalWall(
-        PlayerFrame player,
+        in FrameContext frame,
         RenderablePortalWall renderableWall,
         ColumnScratch scratch)
     {
@@ -198,11 +231,11 @@ internal sealed unsafe class WallDrawPass : RenderPass
         RenderableWall wall = renderableWall.Wall;
 
         Debug.Assert(wall.UpperTexture is not null);
-        _skybox.DrawBasicSkyboxWall(player, renderableWall, wallStartClampedPtr, wallEndClampedPtr, wall.UpperTexture, scratch);
+        _skybox.DrawBasicSkyboxWall(in frame, renderableWall, wallStartClampedPtr, wallEndClampedPtr, wall.UpperTexture, scratch);
     }
 
     private void DrawLowerSkyboxPortalWall(
-            PlayerFrame player,
+            in FrameContext frame,
             RenderablePortalWall renderableWall,
             ColumnScratch scratch)
     {
@@ -211,7 +244,7 @@ internal sealed unsafe class WallDrawPass : RenderPass
         RenderableWall wall = renderableWall.Wall;
 
         Debug.Assert(wall.LowerTexture is not null);
-        _skybox.DrawBasicSkyboxWall(player, renderableWall, wallStartClampedPtr, wallEndClampedPtr, wall.LowerTexture, scratch);
+        _skybox.DrawBasicSkyboxWall(in frame, renderableWall, wallStartClampedPtr, wallEndClampedPtr, wall.LowerTexture, scratch);
     }
 
     private void DrawUpperPortalWall(
@@ -226,7 +259,7 @@ internal sealed unsafe class WallDrawPass : RenderPass
         int* topPtr = _rows.TopPtr;
         int* bottomPtr = _rows.PortalTopPtr;
 
-        Span<ushort> repeatedCount = _walls.DetermineMaxHorizontalRenderingDistance(renderableWall, topPtr, bottomPtr, scratch.RunsPtr);
+        Span<ushort> repeatedCount = _wallMath.DetermineMaxHorizontalRenderingDistance(renderableWall, topPtr, bottomPtr, scratch.RunsPtr);
 
         DrawWallShared(renderableWall, upperTexture, repeatedCount, wall.Shade, topPtr, bottomPtr);
     }
@@ -243,7 +276,7 @@ internal sealed unsafe class WallDrawPass : RenderPass
         int* topPtr = _rows.PortalBottomPtr;
         int* bottomPtr = _rows.BottomPtr;
 
-        Span<ushort> repeatedCount = _walls.DetermineMaxHorizontalRenderingDistance(renderableWall, topPtr, bottomPtr, scratch.RunsPtr);
+        Span<ushort> repeatedCount = _wallMath.DetermineMaxHorizontalRenderingDistance(renderableWall, topPtr, bottomPtr, scratch.RunsPtr);
 
         DrawWallShared(renderableWall, lowerTexture, repeatedCount, wall.LowerShade, topPtr, bottomPtr);
     }

@@ -1,3 +1,4 @@
+using RenderingEngine.Snapshot;
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using SoftwareRendererModels.RenderState;
 using System.Collections;
@@ -16,7 +17,7 @@ public unsafe class PortalRendererLifetimeTests
     private const int Width = 320;
     private const int Height = 200;
 
-    private static readonly PlayerFrame Player = PlayerAt(64f, 128f);
+    private static readonly Eye Player = PlayerAt(64f, 128f);
 
     private static T Field<T>(object instance, string name)
     {

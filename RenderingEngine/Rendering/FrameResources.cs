@@ -23,31 +23,3 @@ internal sealed unsafe class FrameResources
     public required SpriteFrameBuffer SpriteFrames { get; init; }
     public required TextureStore Textures { get; init; }
 }
-
-// AI Assisted
-/// <summary>
-/// base of the passes. Holds the frame resources in fields, so that hot loops reach them directly.
-/// </summary>
-internal abstract unsafe class RenderPass
-{
-    protected readonly int PixelWidth;
-    protected readonly int PixelHeight;
-    protected readonly void* Buffer;
-    protected readonly float* RowDistances;
-    protected readonly DynamicAlignedMemoryPool SpriteCacheMemoryPool;
-    protected readonly WallFrameBuffer WallFrames;
-    protected readonly SpriteFrameBuffer SpriteFrames;
-    protected readonly TextureStore Textures;
-
-    protected RenderPass(FrameResources resources)
-    {
-        PixelWidth = resources.PixelWidth;
-        PixelHeight = resources.PixelHeight;
-        Buffer = resources.Buffer;
-        RowDistances = resources.RowDistances;
-        SpriteCacheMemoryPool = resources.SpriteCacheMemoryPool;
-        WallFrames = resources.WallFrames;
-        SpriteFrames = resources.SpriteFrames;
-        Textures = resources.Textures;
-    }
-}

@@ -35,7 +35,7 @@ internal sealed unsafe class BuildRules : GameRules
     }
 
     public override TexturedSpans CalculateTransparentWall(
-        ReadOnlySpan<RenderableSector> sectors,
+        in FrameContext frame,
         TransparentWall renderableWall,
         ushort* runsPtr)
     {
@@ -60,7 +60,7 @@ internal sealed unsafe class BuildRules : GameRules
         float wallEndY = yPlaneInfo.WallEndY;
         float floorDistIncr = yPlaneInfo.FloorDistIncr;
 
-        (float sectorHeight, float ceilOffset, float floorOffset) = WallPass.CalculatePortalOffsets(sectors, renderableWall.Wall);
+        (float sectorHeight, float ceilOffset, float floorOffset) = WallColumnMath.CalculatePortalOffsets(frame.Sectors, renderableWall.Wall);
         float oneOverSectorHeight = 1f / sectorHeight;
 
         GameTextureInfo? textureInfo = wall.MiddleTexture;
@@ -142,7 +142,7 @@ internal sealed unsafe class BuildRules : GameRules
         return Texels.Spans(spanTopPtr, spanBottomPtr, repeatedCountPtr, wallFromX, wallToX);
     }
 
-    public override void RenderSkyboxShared(PlayerFrame player,
+    public override void RenderSkyboxShared(in FrameContext frame,
         RenderColumnStatus renderColumnStatus,
         uint* screenPtr,
         uint* texturePtr,
@@ -166,11 +166,11 @@ internal sealed unsafe class BuildRules : GameRules
 
             if (isPowerOfTwo)
             {
-                CoreRendererForPowTextures<DrawSimplePixel>.RenderSkybox(player, 1, repeatedCountPtr, ColumnAnglesPtr, screenPtr, texturePtr, sectorFromX, sectorToX, fromYPtr, toYPtr, ceilingStartPtr, floorEndPtr, width, textureWidth, yTextureIncr);
+                CoreRendererForPowTextures<DrawSimplePixel>.RenderSkybox(frame.Eye.Angle, 1, repeatedCountPtr, ColumnAnglesPtr, screenPtr, texturePtr, sectorFromX, sectorToX, fromYPtr, toYPtr, ceilingStartPtr, floorEndPtr, width, textureWidth, yTextureIncr);
             }
             else
             {
-                CoreRendererForOddTextures<DrawSimplePixel>.RenderSkybox(player, 1, repeatedCountPtr, ColumnAnglesPtr, screenPtr, texturePtr, sectorFromX, sectorToX, fromYPtr, toYPtr, ceilingStartPtr, floorEndPtr, width, textureWidth, yTextureIncr);
+                CoreRendererForOddTextures<DrawSimplePixel>.RenderSkybox(frame.Eye.Angle, 1, repeatedCountPtr, ColumnAnglesPtr, screenPtr, texturePtr, sectorFromX, sectorToX, fromYPtr, toYPtr, ceilingStartPtr, floorEndPtr, width, textureWidth, yTextureIncr);
             }
         }
 

@@ -1,4 +1,5 @@
-﻿using SoftwareRendererModels.RenderState;
+﻿using RenderingEngine.Snapshot;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering;
@@ -11,7 +12,7 @@ public class WallOcclusionTests
     private const int ParentWallId = 1;
 
     // faces +Y, so world and rotated coordinates are identical
-    private static readonly PlayerFrame Player = new() { Sin = 1f, Cos = 0f, X = 0f, Y = 0f, Z = 0f };
+    private static readonly Eye Player = new() { Sin = 1f, Cos = 0f, X = 0f, Y = 0f, Z = 0f };
 
     private static int[] Visible(int sectorViewId, params RenderableWall[] parents)
     {
@@ -23,7 +24,7 @@ public class WallOcclusionTests
         entry.Initialize(sector);
 
         return WallTestFactory.CreateHelper(new WallFrameBuffer())
-            .DetermineWallsToRender(sector, parents, entry, Player, frame: 1)
+            .DetermineWallsToRender(RenderTestHelpers.FrameOf(Player), sector, parents, entry)
             .ToArray().Select(w => w.Id).Order().ToArray();
     }
 

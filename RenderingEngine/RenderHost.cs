@@ -31,7 +31,7 @@ public sealed class RenderHost : IDisposable
         }
 
         _thread = new GameRenderingThread(_session.ResourceType, _session.Map, _textures);
-        _thread.StartTheGameLoop(width, height, _session.CaptureSnapshot());
+        _thread.StartTheGameLoop(width, height, _session.CaptureEye(), _session.AnimationSeconds);
     }
 
     public void Stop()
@@ -47,7 +47,7 @@ public sealed class RenderHost : IDisposable
 
     public void RequestNextFrame()
     {
-        _thread?.RequestNextFrame(_session.CaptureSnapshot());
+        _thread?.RequestNextFrame(_session.CaptureEye(), _session.AnimationSeconds);
     }
 
     /// <summary>

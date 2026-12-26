@@ -1,3 +1,4 @@
+using RenderingEngine.Snapshot;
 using static Tests.RenderingEngine.Rendering.Mirrors.MirrorTestFactory;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
@@ -114,15 +115,15 @@ public class SpriteSectorVisibilityTests
     public void Place_MovedSprite_MatchesASpritePlacedThere(int kind)
     {
         Vector2 offset = new(3, 1);
-        PlayerFrame player = RenderTestHelpers.PlayerAt(-5f, 5f, 0f);
+        Eye player = RenderTestHelpers.PlayerAt(-5f, 5f, 0f);
         RenderableSprite moved = Create(kind, default);
         RenderableSprite placed = Create(kind, offset);
         SpriteFrameBuffer other = new();
 
-        _ = new SpriteTransform(_spriteFrames).Place(moved, new SpriteCamera(player));
+        _ = new SpriteTransform(_spriteFrames).Place(moved, new SpriteCamera(player, 0f));
         moved.MoveTo(moved.Location + offset, 0);
-        _ = new SpriteTransform(_spriteFrames).Place(moved, new SpriteCamera(player));
-        _ = new SpriteTransform(other).Place(placed, new SpriteCamera(player));
+        _ = new SpriteTransform(_spriteFrames).Place(moved, new SpriteCamera(player, 0f));
+        _ = new SpriteTransform(other).Place(placed, new SpriteCamera(player, 0f));
 
         SpriteFrame actual = _spriteFrames.For(moved);
         SpriteFrame expected = other.For(placed);

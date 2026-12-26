@@ -1,4 +1,5 @@
-﻿using static Tests.RenderingEngine.Rendering.Mirrors.MirrorTestFactory;
+﻿using RenderingEngine.Snapshot;
+using static Tests.RenderingEngine.Rendering.Mirrors.MirrorTestFactory;
 using SoftwareRendererModels.Geometry;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
@@ -53,9 +54,9 @@ public class MirroredSlopeTests
                 MirrorTestFactory.CreateLine(6, new Vector2(-5, 0), new Vector2(0, 0)),
                 MirrorTestFactory.CreateLine(7, new Vector2(0, 0), new Vector2(0, 5), sectorTo: 0)));
         sectors[1] = sloped;
-        PlayerFrame player = new() { Sin = 0.6f, Cos = 0.8f, X = 1f, Y = 2f, Z = 0f };
+        Eye player = new() { Sin = 0.6f, Cos = 0.8f, X = 1f, Y = 2f, Z = 0f };
 
-        WallTestFactory.CreateHelper(wallFrames).CalculateNeighborSlopeReferences(player, sectors, sector);
+        WallTestFactory.CreateHelper(wallFrames).CalculateNeighborSlopeReferences(RenderTestHelpers.FrameOf(player, sectors), sector);
 
         WallFrame doorway = wallFrames.For(sector.Walls[2]);
         Assert.Equal(Geometry2D.RotateVertex(sloped.Walls[0].PointA, player.Sin, player.Cos, player.X, player.Y), doorway.NeighborSlopeRef1);
@@ -69,7 +70,7 @@ public class MirroredSlopeTests
         MirroredSectorTable table = CreateRoomPairTable(MapSectorSettings.None, null, wallFrames);
         RenderableSector[] sectors = table.Table[..2]!;
 
-        WallTestFactory.CreateHelper(wallFrames).CalculateNeighborSlopeReferences(WallTestFactory.CreatePlayer(), sectors, sectors[0]);
+        WallTestFactory.CreateHelper(wallFrames).CalculateNeighborSlopeReferences(RenderTestHelpers.FrameOf(WallTestFactory.CreatePlayer(), sectors), sectors[0]);
 
         Assert.Equal(Vector2.Zero, wallFrames.For(sectors[0].Walls[2]).NeighborSlopeRef1);
         Assert.Equal(Vector2.Zero, wallFrames.For(sectors[0].Walls[2]).NeighborSlopeRef2);

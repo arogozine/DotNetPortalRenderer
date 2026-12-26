@@ -1,3 +1,4 @@
+using RenderingEngine.Snapshot;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering.Memory;
@@ -10,7 +11,7 @@ namespace RenderingEngine.Rendering.Sprites;
 /// determines which sprites each portal layer draws, and in which order.
 /// AI Assisted.
 /// </summary>
-internal sealed class SpriteHelper
+internal sealed class SpriteCollector
 {
     private readonly SpriteFrameBuffer _frames;
     private readonly SpriteTransform _transform;
@@ -23,13 +24,13 @@ internal sealed class SpriteHelper
     private readonly SpriteLayers _layers = new();
     private readonly List<RenderableSprite> _visible = [];
 
-    public SpriteHelper(int width, int height, SpriteFrameBuffer frames, SpriteClipper clipper)
+    public SpriteCollector(FrameResources resources, SpriteClipper clipper)
     {
-        _frames = frames;
-        _transform = new SpriteTransform(frames);
-        _culler = new SpriteCuller(width, height);
+        _frames = resources.SpriteFrames;
+        _transform = new SpriteTransform(_frames);
+        _culler = new SpriteCuller(resources.PixelWidth, resources.PixelHeight);
         _visibility = new SpriteSectorVisibility(_frames);
-        _projection = new SpriteProjection(width, height);
+        _projection = new SpriteProjection(resources.PixelWidth, resources.PixelHeight);
         _clipper = clipper;
         _sorter = new SpriteDepthSorter(_frames);
     }
@@ -53,8 +54,7 @@ internal sealed class SpriteHelper
     /// <param name="viewSectorIds">ids of the sectors that were drawn in the view</param>
     /// <param name="view">a mirrored view, whose sprites are copies. Null for the player's own view.</param>
     /// <returns>the sprites of the view that can be seen, in drawing order. Valid until the next call.</returns>
-    public ReadOnlySpan<RenderableSprite> AddView(PlayerFrame player, ReadOnlySpan<RenderableSprite> sprites,
-        ReadOnlySpan<RenderableSector> sectors, IReadOnlySet<int> viewSectorIds, MirrorView? view)
+    public ReadOnlySpan<RenderableSprite> AddView(in FrameContext frame, IReadOnlySet<int> viewSectorIds, MirrorView? view)
     {
         _visible.Clear();
 
@@ -63,11 +63,12 @@ internal sealed class SpriteHelper
             return [];
         }
 
-        SpriteCamera camera = new(player, view);
+        ReadOnlySpan<RenderableSector> sectors = frame.Sectors;
+        SpriteCamera camera = new(in frame.Eye, frame.AnimationSeconds, view);
         SpriteSectorVisibility.Bounds bounds = SpriteSectorVisibility.BoundsOf(sectors, viewSectorIds);
         _clipper.BeginView(view);
 
-        foreach (RenderableSprite sprite in sprites)
+        foreach (RenderableSprite sprite in frame.Sprites.AsSpan(0, frame.SpriteCount))
         {
             // what only needs the map goes first, so that nothing is prepared for most of the sprites
             if (sprite.SectorId < 0 ||
@@ -78,18 +79,18 @@ internal sealed class SpriteHelper
             }
 
             RenderableSprite placed = _transform.Place(sprite, in camera);
-            ref SpriteFrame frame = ref _frames.For(placed);
+            ref SpriteFrame spriteFrame = ref _frames.For(placed);
 
             // following the portals costs more than the view cone, so it comes second
-            if (!SpriteCuller.IsInView(placed, in frame, in camera) ||
+            if (!SpriteCuller.IsInView(placed, in spriteFrame, in camera) ||
                 !_visibility.IsVisible(placed, sectors, viewSectorIds, camera.BillboardAxis))
             {
                 continue;
             }
 
-            Project(placed, ref frame, sectors[placed.SectorId], player);
+            Project(placed, ref spriteFrame, sectors[placed.SectorId], in frame.Eye);
 
-            if (!_culler.IsOnScreen(placed, in frame))
+            if (!_culler.IsOnScreen(placed, in spriteFrame))
             {
                 continue;
             }
@@ -106,20 +107,20 @@ internal sealed class SpriteHelper
 
         foreach (RenderableSprite sprite in visible)
         {
-            ref readonly SpriteFrame frame = ref _frames.For(sprite);
-            _layers.Add(sprite, frame.NearLayer, frame.FarLayer);
+            ref readonly SpriteFrame spriteFrame = ref _frames.For(sprite);
+            _layers.Add(sprite, spriteFrame.NearLayer, spriteFrame.FarLayer);
         }
 
         return visible;
     }
 
-    private void Project(RenderableSprite sprite, ref SpriteFrame frame, RenderableSector sector, PlayerFrame player)
+    private void Project(RenderableSprite sprite, ref SpriteFrame frame, RenderableSector sector, in Eye eye)
     {
-        float yFloor = sector.Floor - player.Z + sprite.Height;
+        float yFloor = sector.Floor - eye.Z + sprite.Height;
 
         if (sprite is RenderableFloorSprite floorSprite)
         {
-            _projection.CalculateFloorPlane(floorSprite, ref frame, ref _frames.Outline(floorSprite), yFloor, player.Yaw);
+            _projection.CalculateFloorPlane(floorSprite, ref frame, ref _frames.Outline(floorSprite), yFloor, eye.Yaw);
         }
         else
         {
@@ -129,7 +130,7 @@ internal sealed class SpriteHelper
                 yFloor += frame.Texture.GetSpriteOffsets().Y;
             }
 
-            _projection.CalculateSpritePlane(sprite, ref frame, yFloor, player.Yaw);
+            _projection.CalculateSpritePlane(sprite, ref frame, yFloor, eye.Yaw);
         }
     }
 }

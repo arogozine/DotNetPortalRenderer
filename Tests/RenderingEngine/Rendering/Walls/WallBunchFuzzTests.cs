@@ -115,7 +115,7 @@ public class WallBunchFuzzTests
                 var entry = new NeighborsToRender();
                 entry.Initialize(sector);
                 RenderableWall[] ordered = WallTestFactory.CreateHelper(wallFrames)
-                    .DetermineWallsToRender(sector, [], entry, player, frame: 1).ToArray();
+                    .DetermineWallsToRender(RenderTestHelpers.FrameOf(player), sector, [], entry).ToArray();
                 bool violated = false;
                 for (int i = 0; i < ordered.Length && !violated; i++)
                 {

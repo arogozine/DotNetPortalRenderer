@@ -1,4 +1,5 @@
-﻿using SoftwareRendererModels.RenderState;
+﻿using RenderingEngine.Snapshot;
+using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering;
@@ -10,7 +11,7 @@ namespace Tests.RenderingEngine.Rendering.Walls;
 public class WallCullerTests
 {
     // faces +Y, so a point is (side, depth)
-    private static readonly PlayerFrame Player = new() { Sin = 1f, Cos = 0f, X = 0f, Y = 0f, Z = 0f };
+    private static readonly Eye Player = new() { Sin = 1f, Cos = 0f, X = 0f, Y = 0f, Z = 0f };
 
     private static RenderableSector Sector(params (Vector2 A, Vector2 B, int? SectorTo)[] walls)
     {
@@ -33,7 +34,7 @@ public class WallCullerTests
         }
 
         return WallTestFactory.CreateHelper(new WallFrameBuffer())
-            .DetermineWallsToRender(sector, [], entry, Player, frame: 1)
+            .DetermineWallsToRender(RenderTestHelpers.FrameOf(Player), sector, [], entry)
             .ToArray().Select(w => w.Id).Order().ToArray();
     }
 

@@ -1,8 +1,9 @@
+using RenderingEngine.Snapshot;
 using BenchmarkDotNet.Attributes;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
-using RenderingEngine.Rendering.Memory;
+using RenderingEngine.Rendering;
 using RenderingEngine.Rendering.Walls;
 
 namespace Benchmark.Benchmarks;
@@ -15,15 +16,15 @@ public class WallFrameUpdate
     private const int SectorCount = 8;
     private const int WallsPerSector = 64;
 
-    private WallHelper _helper = null!;
+    private WallSelector _selector = null!;
     private RenderableSector[] _sectors = null!;
-    private PlayerFrame _player = null!;
+    private Eye _eye;
     private int _frame;
 
     [GlobalSetup]
     public void Setup()
     {
-        _helper = new WallHelper(640, 400, new WallFrameBuffer());
+        _selector = new WallSelector(CalculationResources.Create(640, 400));
 
         List<SectorDefinition> definitions = new(SectorCount);
 
@@ -34,20 +35,21 @@ public class WallFrameUpdate
 
         _sectors = RenderableMap.CreateSectors(definitions);
 
-        _player = new PlayerFrame { Sin = 0f, Cos = 1f, X = 0f, Y = 0f, Z = 0f };
+        _eye = new Eye { Sin = 0f, Cos = 1f, X = 0f, Y = 0f, Z = 0f };
     }
 
     [Benchmark]
     public int RotateAndPlanWalls()
     {
-        _helper.ResetFrame();
+        _selector.ResetFrame();
         _frame++;
 
+        FrameContext frame = new(in _eye, _frame, 0f, _sectors, [], 0);
         int visible = 0;
 
         foreach (RenderableSector sector in _sectors)
         {
-            visible += _helper.CalculateRotatedWallsRelativeToPlayer(sector, _player, _frame).Length;
+            visible += _selector.CalculateRotatedWallsRelativeToPlayer(in frame, sector).Length;
         }
 
         return visible;

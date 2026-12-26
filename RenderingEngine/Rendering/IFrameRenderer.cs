@@ -1,4 +1,4 @@
-using SoftwareRendererModels.RenderState;
+using RenderingEngine.Snapshot;
 
 namespace RenderingEngine.Rendering;
 
@@ -7,5 +7,5 @@ internal unsafe interface IFrameRenderer : IDisposable
 {
     void* Buffer { get; }
 
-    void* DrawFrame(PlayerFrame playerStateSnapshot);
+    void* DrawFrame(in Eye eye, float animationSeconds);
 }

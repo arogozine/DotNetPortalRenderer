@@ -1,6 +1,6 @@
+using RenderingEngine.Snapshot;
 using SoftwareRendererModels.FixedState;
 using RenderingEngine;
-using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering;
 using System.Diagnostics;
 using Loading;
@@ -24,12 +24,13 @@ internal static unsafe class PerfRun
     private const int Width = 640;
     private const int Height = 400;
     private const int AngleSteps = 16;
+    private const float AnimationSeconds = 0.7f;
 
     private sealed class MapRun
     {
         public required string Map { get; init; }
         public required PortalRenderer Renderer { get; init; }
-        public required PlayerFrame[] Views { get; init; }
+        public required Eye[] Views { get; init; }
         public required double[] FrameRounds { get; init; }
         public required double[] SpriteRounds { get; init; }
         // [view][round]
@@ -71,16 +72,16 @@ internal static unsafe class PerfRun
         var session = new GameSession(GameLoader.Load(arguments));
         PortalRenderer renderer = PortalRenderer.Create(session.ResourceType, session.Map, new TextureStore(), Width, Height);
 
-        PlayerFrame[] views = Viewpoints.Of(session)
+        Eye[] views = Viewpoints.Of(session)
             .SelectMany(static place => Enumerable.Range(0, AngleSteps).Select(step =>
             {
                 float angle = MathF.Tau * step / AngleSteps;
                 (float sin, float cos) = MathF.SinCos(angle);
 
-                return new PlayerFrame
+                return new Eye
                 {
                     Sin = sin, Cos = cos, X = place.X, Y = place.Y, Z = place.Z, Sector = place.Sector,
-                    Angle = angle, Yaw = 0f, AnimationSeconds = 0.7f
+                    Angle = angle, Yaw = 0f
                 };
             }))
             .Where(view => CanDraw(renderer, view))
@@ -98,11 +99,11 @@ internal static unsafe class PerfRun
     }
 
     // the frame hashes report the views that fail, here they are left out
-    private static bool CanDraw(PortalRenderer renderer, PlayerFrame view)
+    private static bool CanDraw(PortalRenderer renderer, Eye view)
     {
         try
         {
-            _ = renderer.DrawFrame(view);
+            _ = renderer.DrawFrame(in view, AnimationSeconds);
             return true;
         }
         catch (ArgumentOutOfRangeException)
@@ -120,7 +121,7 @@ internal static unsafe class PerfRun
         for (int i = 0; i < run.Views.Length; i++)
         {
             long start = Stopwatch.GetTimestamp();
-            _ = run.Renderer.DrawFrame(run.Views[i]);
+            _ = run.Renderer.DrawFrame(in run.Views[i], AnimationSeconds);
             frameTicks += Stopwatch.GetTimestamp() - start;
             spriteTicks += run.Renderer.SpriteStageTicks;
 

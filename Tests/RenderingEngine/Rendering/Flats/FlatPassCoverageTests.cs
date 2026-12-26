@@ -87,23 +87,21 @@ public unsafe class FlatPassCoverageTests
             var screen = new Span<uint>(resources.Buffer, Width * Height);
             screen.Fill(Untouched);
 
-            using var thread = new RenderThreadState(Width, new WallHelper(Width, Height, resources.WallFrames));
+            using var thread = new RenderThreadState(Width, new WallSelector(resources));
             var flats = new FlatPass(resources, new DoomRules(resources));
-            var player = PlayerAt(64f, 64f);
-            flats.BeginFrame(player);
-
             RenderableSector sector = CreateSector();
+            FrameContext frame = FrameOf(PlayerAt(64f, 64f), [sector]);
             int step = oneColumnAtATime ? 1 : Width;
 
             for (int x = 0; x < Width; x += step)
             {
                 if (floor)
                 {
-                    flats.RenderFloorVector(player, sector, x, x + step - 1, thread.Scratch);
+                    flats.RenderFloorVector(in frame, sector, x, x + step - 1, thread.Scratch);
                 }
                 else
                 {
-                    flats.RenderCeilingVector(player, sector, x, x + step - 1, thread.Scratch);
+                    flats.RenderCeilingVector(in frame, sector, x, x + step - 1, thread.Scratch);
                 }
             }
 

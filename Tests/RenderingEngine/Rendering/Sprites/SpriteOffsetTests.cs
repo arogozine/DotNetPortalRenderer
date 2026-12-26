@@ -1,3 +1,4 @@
+using RenderingEngine.Snapshot;
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
 using SoftwareRendererModels.FixedState;
@@ -105,12 +106,12 @@ public unsafe class SpriteOffsetTests
     {
         var spriteFrames = new SpriteFrameBuffer();
         var transform = new SpriteTransform(spriteFrames);
-        PlayerFrame player = WallTestFactory.CreatePlayer();
+        Eye player = WallTestFactory.CreatePlayer();
         RenderableSprite sprite = TestSprites.Parse(Build<SpriteBuilder>(true, 0f, TextureRenderingOptions.None), 0);
         var mirror = new MirrorView(1, null, MirrorView.CreateReflection(new Vector2(300, 0), new Vector2(300, 5), Matrix3x2.Identity));
 
-        float direct = Offset(transform.Place(sprite, new SpriteCamera(player, null)));
-        float mirrored = Offset(transform.Place(sprite, new SpriteCamera(player, mirror)));
+        float direct = Offset(transform.Place(sprite, new SpriteCamera(player, 0f, null)));
+        float mirrored = Offset(transform.Place(sprite, new SpriteCamera(player, 0f, mirror)));
 
         Assert.Equal(-OffsetX, direct, 3);
         Assert.Equal(OffsetX, mirrored, 3);

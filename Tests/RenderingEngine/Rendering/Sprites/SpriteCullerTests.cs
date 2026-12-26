@@ -1,3 +1,4 @@
+using RenderingEngine.Snapshot;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
@@ -11,10 +12,10 @@ namespace Tests.RenderingEngine.Rendering.Sprites;
 public class SpriteCullerTests
 {
     // sin 0, cos 1: a map point (x, y) is seen with depth x
-    private static readonly PlayerFrame Player = WallTestFactory.CreatePlayer();
+    private static readonly Eye Player = WallTestFactory.CreatePlayer();
 
     private static bool IsBehind(RenderableSprite sprite, MirrorView? view = null) =>
-        SpriteCuller.IsBehind(sprite, new SpriteCamera(Player, view));
+        SpriteCuller.IsBehind(sprite, new SpriteCamera(Player, 0f, view));
 
     private static RenderableBasicSprite Basic(float x) => TestSprites.Basic(new Vector2(x, 0));
 
@@ -62,7 +63,7 @@ public class SpriteCullerTests
             : null;
         SpriteFrame frame = new() { R1 = new Vector2(side, 4), R2 = new Vector2(-side, 4) };
 
-        Assert.Equal(expected, SpriteCuller.IsInView(Wall(4, 4), in frame, new SpriteCamera(Player, view)));
+        Assert.Equal(expected, SpriteCuller.IsInView(Wall(4, 4), in frame, new SpriteCamera(Player, 0f, view)));
     }
 
     [Theory]

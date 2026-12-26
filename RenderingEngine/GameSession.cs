@@ -1,3 +1,4 @@
+using RenderingEngine.Snapshot;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering.Textures;
@@ -11,7 +12,6 @@ namespace RenderingEngine;
 /// </summary>
 public sealed class GameSession
 {
-    private readonly PlayerFrame _playerSnapshot = new();
     private readonly TimeProvider _time;
     private readonly long _animationStartTimestamp;
 
@@ -42,25 +42,25 @@ public sealed class GameSession
         PlayerController.Apply(input, Player, Map, scale);
     }
 
-    /// <summary>
-    /// The player as the renderer sees it. The same instance is refilled by every call.
-    /// </summary>
-    internal PlayerFrame CaptureSnapshot()
+    /// <summary>how long the animations have been running</summary>
+    internal float AnimationSeconds => (float)_time.GetElapsedTime(_animationStartTimestamp).TotalSeconds;
+
+    /// <summary>the player as the renderer sees it</summary>
+    internal Eye CaptureEye()
     {
         (float x, float y, float z) = Player.Where;
         (float sin, float cos) = MathF.SinCos(Player.Angle);
 
-        _playerSnapshot.Sin = sin;
-        _playerSnapshot.Cos = cos;
-        _playerSnapshot.X = x;
-        _playerSnapshot.Y = y;
-        _playerSnapshot.Z = z;
-        _playerSnapshot.Velocity = Player.Velocity;
-        _playerSnapshot.Angle = Player.Angle;
-        _playerSnapshot.Sector = Player.Sector;
-        _playerSnapshot.Yaw = Player.Yaw;
-        _playerSnapshot.AnimationSeconds = (float)_time.GetElapsedTime(_animationStartTimestamp).TotalSeconds;
-
-        return _playerSnapshot;
+        return new Eye
+        {
+            Sector = Player.Sector,
+            Angle = Player.Angle,
+            Sin = sin,
+            Cos = cos,
+            X = x,
+            Y = y,
+            Z = z,
+            Yaw = Player.Yaw
+        };
     }
 }

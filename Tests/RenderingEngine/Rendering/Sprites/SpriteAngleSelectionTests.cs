@@ -1,3 +1,4 @@
+using RenderingEngine.Snapshot;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
@@ -37,20 +38,20 @@ public class SpriteAngleSelectionTests
         TestSprites.Basic(location, index: ++_nextIndex, texture: TestSprites.Info(frames[0][0].Texture), facing: facing,
             animation: new GameSpriteAnimation { AnimationToAngleToTexture = frames, FrameSeconds = 1f });
 
-    private static PlayerFrame PlayerAt(float x, float y, float animationSeconds = 0f) =>
-        RenderTestHelpers.PlayerAt(x, y, 0f, animationSeconds: animationSeconds);
+    private static Eye PlayerAt(float x, float y) =>
+        RenderTestHelpers.PlayerAt(x, y, 0f);
 
-    private void Rotate(RenderableSprite sprite, PlayerFrame player)
+    private void Rotate(RenderableSprite sprite, Eye player, float animationSeconds = 0f)
     {
         var transform = new SpriteTransform(_spriteFrames);
-        _ = transform.Place(sprite, new SpriteCamera(player));
+        _ = transform.Place(sprite, new SpriteCamera(player, animationSeconds));
     }
 
     // the player stands 10 units from the sprite, at the given counter-clockwise angle from the +X axis
-    private static PlayerFrame PlayerAround(Vector2 sprite, float degrees, float animationSeconds = 0f)
+    private static Eye PlayerAround(Vector2 sprite, float degrees)
     {
         (float sin, float cos) = MathF.SinCos(degrees * MathF.PI / 180f);
-        return PlayerAt(sprite.X + 10 * cos, sprite.Y + 10 * sin, animationSeconds);
+        return PlayerAt(sprite.X + 10 * cos, sprite.Y + 10 * sin);
     }
 
     [Fact]
@@ -211,13 +212,13 @@ public class SpriteAngleSelectionTests
         Vector2 location = new(0, 0);
         RenderableBasicSprite sprite = AnimatedSprite(location, 0f, FiveViewSprite(frameOne), FiveViewSprite(frameTwo));
 
-        Rotate(sprite, PlayerAround(location, 0f, animationSeconds: 0.5f));
+        Rotate(sprite, PlayerAround(location, 0f), animationSeconds: 0.5f);
         Assert.Same(frameOne[0], F(sprite).Texture.Texture);
 
-        Rotate(sprite, PlayerAround(location, 0f, animationSeconds: 1.5f));
+        Rotate(sprite, PlayerAround(location, 0f), animationSeconds: 1.5f);
         Assert.Same(frameTwo[0], F(sprite).Texture.Texture);
 
-        Rotate(sprite, PlayerAround(location, 0f, animationSeconds: 2.5f));
+        Rotate(sprite, PlayerAround(location, 0f), animationSeconds: 2.5f);
         Assert.Same(frameOne[0], F(sprite).Texture.Texture);
     }
 

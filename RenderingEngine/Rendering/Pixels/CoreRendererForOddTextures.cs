@@ -1,5 +1,4 @@
-﻿using SoftwareRendererModels.RenderState;
-using System.Numerics;
+﻿using System.Numerics;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 using Tooling;
@@ -16,7 +15,7 @@ namespace RenderingEngine.Rendering.Pixels;
 internal static unsafe class CoreRendererForOddTextures<T>
     where T : IDrawPixel
 {
-    public static void RenderSkybox(PlayerFrame player,
+    public static void RenderSkybox(float viewAngle,
         int repeatCount,
         ushort* repeatedCount,
         float* angleCachePtr,
@@ -38,7 +37,6 @@ internal static unsafe class CoreRendererForOddTextures<T>
         }
 
         const float oneOverTwoPi = 1f / (2 * MathF.PI);
-        float viewAngle = player.Angle;
         float textureWidth4 = textureWidth * repeatCount * oneOverTwoPi;
 
         Vector<float> textureWidth4V = Vector.Create(textureWidth4);

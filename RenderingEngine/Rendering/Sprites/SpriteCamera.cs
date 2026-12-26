@@ -1,5 +1,5 @@
+using RenderingEngine.Snapshot;
 using SoftwareRendererModels.Geometry;
-using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Rendering.Mirrors;
 
@@ -14,11 +14,11 @@ internal readonly struct SpriteCamera
     private readonly float _x;
     private readonly float _y;
 
-    public SpriteCamera(PlayerFrame player, MirrorView? view = null)
+    public SpriteCamera(in Eye eye, float animationSeconds, MirrorView? view = null)
     {
-        (_sin, _cos, _x, _y) = (player.Sin, player.Cos, player.X, player.Y);
+        (_sin, _cos, _x, _y) = (eye.Sin, eye.Cos, eye.X, eye.Y);
         View = view;
-        AnimationSeconds = player.AnimationSeconds;
+        AnimationSeconds = animationSeconds;
 
         Vector2 position = new(_x, _y);
         Vector2 screenRight = new(_sin, -_cos);

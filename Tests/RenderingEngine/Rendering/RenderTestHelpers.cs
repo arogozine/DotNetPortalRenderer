@@ -1,13 +1,15 @@
+using RenderingEngine.Snapshot;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using Loading.Common;
 using RenderingEngine.Rendering;
+using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Textures;
 
 namespace Tests.RenderingEngine.Rendering;
 
 // AI Assisted
-internal static class RenderTestHelpers
+internal static unsafe class RenderTestHelpers
 {
     public static TextureInfoBuilder Solid(BGRA color) => new()
     {
@@ -22,8 +24,30 @@ internal static class RenderTestHelpers
     };
 
     /// <summary>the eye of a player. By default it looks along +X from the first sector.</summary>
-    public static PlayerFrame PlayerAt(float x, float y, float z = 41f, float sin = 0f, float cos = 1f, float animationSeconds = 0f) =>
-        new() { Sector = 0, Sin = sin, Cos = cos, X = x, Y = y, Z = z, AnimationSeconds = animationSeconds };
+    public static Eye PlayerAt(float x, float y, float z = 41f, float sin = 0f, float cos = 1f) =>
+        new() { Sector = 0, Sin = sin, Cos = cos, X = x, Y = y, Z = z };
+
+    /// <summary>the input of a frame, for code that is tested without a renderer</summary>
+    public static FrameContext FrameOf(Eye eye, RenderableSector[]? sectors = null, RenderableSprite[]? sprites = null) =>
+        new(in eye, frame: 1, animationSeconds: 0f, sectors ?? [], sprites ?? [], sprites?.Length ?? 0);
+
+    /// <summary>resources without anything to draw into, for code that only calculates</summary>
+    public static FrameResources ResourcesWithoutBuffers(int width, int height, WallFrameBuffer? walls = null, SpriteFrameBuffer? sprites = null) => new()
+    {
+        PixelWidth = width,
+        PixelHeight = height,
+        Buffer = null,
+        Columns = null!,
+        ColumnAngles = null,
+        RowDistances = null,
+        SpriteCacheMemoryPool = null!,
+        WallFrames = walls ?? new WallFrameBuffer(),
+        SpriteFrames = sprites ?? new SpriteFrameBuffer(),
+        Textures = null!
+    };
+
+    /// <summary>draws a frame at the start of the animations</summary>
+    public static void* DrawFrame(this PortalRenderer renderer, Eye eye) => renderer.DrawFrame(in eye, animationSeconds: 0f);
 
     public static DoomRenderer CreateDoomRenderer(int width, int height, RenderableSector[] sectors, RenderableSprite[]? sprites = null, TextureStore? textures = null) =>
         new(width, height, textures ?? new TextureStore()) { Sprites = sprites ?? [], Sectors = sectors };

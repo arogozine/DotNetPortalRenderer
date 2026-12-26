@@ -1,3 +1,4 @@
+using RenderingEngine.Snapshot;
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
 using SoftwareRendererModels.FixedState;
@@ -46,7 +47,7 @@ public class EyePlacementTests
         {
             var eye = PlayerAt(start.X, start.Y);
 
-            EyePlacement.KeepOffWalls(eye, [sector]);
+            eye = EyePlacement.KeepOffWalls(eye, [sector]);
 
             Vector2 position = new(eye.X, eye.Y);
 
@@ -59,5 +60,19 @@ public class EyePlacementTests
                     $"eye {position} from {start} is {Vector2.Dot(position - wall.PointA, inward)} inside wall {wall.PointA} {wall.PointB}");
             }
         }
+    }
+
+    [Fact]
+    public void KeepOffWalls_EyeOnAWall_ReturnsAMovedEyeAndKeepsTheOneItWasGiven()
+    {
+        RenderableSector sector = CreateWedge(30f, 0);
+        Eye given = PlayerAt(128f, 0f) with { Angle = 1f, Yaw = 2f };
+        Eye before = given;
+
+        Eye moved = EyePlacement.KeepOffWalls(in given, [sector]);
+
+        Assert.Equal(before, given);
+        Assert.NotEqual(given.Y, moved.Y);
+        Assert.Equal(given, moved with { X = given.X, Y = given.Y });
     }
 }

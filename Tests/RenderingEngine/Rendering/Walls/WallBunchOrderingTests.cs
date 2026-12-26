@@ -34,7 +34,7 @@ public class WallBunchOrderingTests
         entry.Initialize(sector);
 
         RenderableWall[] ordered = WallTestFactory.CreateHelper(new WallFrameBuffer())
-            .DetermineWallsToRender(sector, [], entry, PlayerAt(0f, 0f, 0f, sin: 1f, cos: 0f), frame: 1)
+            .DetermineWallsToRender(RenderTestHelpers.FrameOf(PlayerAt(0f, 0f, 0f, sin: 1f, cos: 0f)), sector, [], entry)
             .ToArray();
 
         int nearIndex = IndexOf(ordered, near);

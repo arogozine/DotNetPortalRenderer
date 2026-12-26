@@ -1,4 +1,3 @@
-using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Rendering.Pixels;
 
@@ -47,7 +46,7 @@ public unsafe class SkyboxVectorScalarParityTests
             repeatedCount[i] = grouped ? (ushort)(i == 0 ? laneCount : 0) : (ushort)1;
         }
 
-        PlayerFrame player = new() { Angle = 0.2f };
+        const float viewAngle = 0.2f;
 
         fixed (uint* screenPtr = screen)
         fixed (uint* texturePtr = texture)
@@ -61,12 +60,12 @@ public unsafe class SkyboxVectorScalarParityTests
             switch (kind)
             {
                 case Kind.Pow:
-                    CoreRendererForPowTextures<DrawSimplePixel>.RenderSkybox(player, 1, repeatedCountPtr, angleCachePtr,
+                    CoreRendererForPowTextures<DrawSimplePixel>.RenderSkybox(viewAngle, 1, repeatedCountPtr, angleCachePtr,
                         screenPtr, texturePtr, 0, laneCount - 1, fromYPtr, toYPtr, ceilingStartPtr, floorEndPtr,
                         Width, textureWidth, 1f);
                     break;
                 default:
-                    CoreRendererForOddTextures<DrawSimplePixel>.RenderSkybox(player, 1, repeatedCountPtr, angleCachePtr,
+                    CoreRendererForOddTextures<DrawSimplePixel>.RenderSkybox(viewAngle, 1, repeatedCountPtr, angleCachePtr,
                         screenPtr, texturePtr, 0, laneCount - 1, fromYPtr, toYPtr, ceilingStartPtr, floorEndPtr,
                         Width, textureWidth, 1f);
                     break;
