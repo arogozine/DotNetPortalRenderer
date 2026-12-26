@@ -7,7 +7,7 @@ namespace RenderingEngine;
 
 // AI Assisted
 /// <summary>
-/// a loaded map and the player in it. All members are called from the same thread.
+/// a loaded map, its current state and the player in it. All members are called from the same thread.
 /// </summary>
 public sealed class GameSession
 {
@@ -15,6 +15,7 @@ public sealed class GameSession
     private readonly long _animationStartTimestamp;
 
     public MapData Map { get; }
+    public WorldState World { get; }
     public PlayerState Player { get; }
     public GameResourceType ResourceType { get; }
 
@@ -28,6 +29,7 @@ public sealed class GameSession
 
         ResourceType = game.ResourceType;
         Map = game.Map;
+        World = new WorldState(game.Map);
         Player = new PlayerState
         {
             Angle = start.ViewAngle,
@@ -38,14 +40,18 @@ public sealed class GameSession
 
     public void Update(in PlayerInput input, float scale)
     {
-        PlayerController.Apply(input, Player, Map, scale);
+        PlayerController.Apply(input, Player, Map, World, scale);
     }
 
-    /// <summary>how long the animations have been running</summary>
-    internal float AnimationSeconds => (float)_time.GetElapsedTime(_animationStartTimestamp).TotalSeconds;
+    /// <summary>copies what the next frame shows</summary>
+    internal void CaptureInto(FrameSnapshot snapshot)
+    {
+        snapshot.Eye = CaptureEye();
+        snapshot.AnimationSeconds = (float)_time.GetElapsedTime(_animationStartTimestamp).TotalSeconds;
+        snapshot.CopyStates(World.Sectors, World.Sprites);
+    }
 
-    /// <summary>the player as the renderer sees it</summary>
-    internal Eye CaptureEye()
+    private Eye CaptureEye()
     {
         (float x, float y, float z) = Player.Where;
         (float sin, float cos) = MathF.SinCos(Player.Angle);

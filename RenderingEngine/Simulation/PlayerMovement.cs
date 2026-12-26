@@ -9,10 +9,9 @@ namespace RenderingEngine.Simulation;
 // AI Assisted
 internal static class PlayerMovement
 {
-    public static void MovePlayer(PlayerState player, MapData map, float dx, float dy)
+    public static void MovePlayer(PlayerState player, MapData map, WorldState world, float dx, float dy)
     {
         MapSector[] sectors = map.Sectors;
-        ReadOnlySpan<SectorState> states = map.InitialSectors;
 
         int oldSectorId = player.Sector;
         int? sectorId = GetNewSector(player, sectors, dx, dy);
@@ -28,7 +27,7 @@ internal static class PlayerMovement
         x += dx;
         y += dy;
 
-        if (FindFloorSprite(x, y, z, map) is { } spriteZ)
+        if (FindFloorSprite(x, y, z, map, world) is { } spriteZ)
         {
             player.Sector = sectorId.Value;
             player.Where = (x, y, spriteZ + MapConstants.PlayerHeight);
@@ -39,14 +38,14 @@ internal static class PlayerMovement
         if (oldSectorId == sectorId.Value)
         {
             MapSector sector = sectors[player.Sector];
-            z = SnapPlayerZ(x, y, z, sector, in states[sector.StateId]);
+            z = SnapPlayerZ(x, y, z, sector, in world.Sector(sector.StateId));
         }
         else
         {
             player.Sector = sectorId.Value;
             MapSector newSector = sectors[sectorId.Value];
 
-            (z, _) = SlopeMath.CalculateZAtPoint(newSector, in states[newSector.StateId], new Vector2(x, y));
+            (z, _) = SlopeMath.CalculateZAtPoint(newSector, in world.Sector(newSector.StateId), new Vector2(x, y));
             z += MapConstants.PlayerHeight;
         }
 
@@ -54,19 +53,19 @@ internal static class PlayerMovement
     }
 
     /// <summary>the height of the first floor sprite that is under the player, if there is one</summary>
-    private static float? FindFloorSprite(float x, float y, float z, MapData map)
+    private static float? FindFloorSprite(float x, float y, float z, MapData map, WorldState world)
     {
         Vector2 location = new(x, y);
 
-        ReadOnlySpan<SpriteState> sprites = map.InitialSprites;
+        ReadOnlySpan<SpriteState> sprites = world.Sprites;
 
         for (int i = 0; i < sprites.Length; i++)
         {
             ref readonly SpriteState sprite = ref sprites[i];
 
-            if (sprite is { Visible: true, Sprite: MapFloorSprite floorSprite })
+            if (sprite is { Visible: true, SectorId: >= 0, Sprite: MapFloorSprite floorSprite })
             {
-                float spriteZ = map.InitialSectors[map.Sectors[sprite.SectorId].StateId].Floor + sprite.Height;
+                float spriteZ = world.Sector(map.Sectors[sprite.SectorId].StateId).Floor + sprite.Height;
 
                 if (z >= spriteZ && Geometry2D.IsPointInPolygon(floorSprite, sprite.Offset, location))
                 {
@@ -82,12 +81,10 @@ internal static class PlayerMovement
     {
         (float sectorFloor, _) = SlopeMath.CalculateZAtPoint(sector, in state, new Vector2(x, y));
 
-        if (z < sectorFloor || state.Settings.Sloped)
-        {
-            return MapConstants.PlayerHeight + sectorFloor;
-        }
+        float standing = sectorFloor + MapConstants.PlayerHeight;
 
-        return z;
+        // a floor that was raised lifts the player
+        return z < standing || state.Settings.Sloped ? standing : z;
     }
 
     public static int? GetNewSector(PlayerState player, ReadOnlySpan<MapSector> sectors, float dx, float dy)

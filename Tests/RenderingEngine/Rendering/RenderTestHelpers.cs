@@ -5,6 +5,7 @@ using Loading.Common;
 using RenderingEngine.Rendering;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Textures;
+using RenderingEngine.Simulation;
 
 namespace Tests.RenderingEngine.Rendering;
 
@@ -46,8 +47,16 @@ internal static unsafe class RenderTestHelpers
         Textures = null!
     };
 
-    /// <summary>draws a frame at the start of the animations</summary>
-    public static void* DrawFrame(this PortalRenderer renderer, Eye eye) => renderer.DrawFrame(in eye, animationSeconds: 0f);
+    /// <summary>draws a frame of the map as it was loaded, at the start of the animations</summary>
+    public static void* DrawFrame(this PortalRenderer renderer, Eye eye) => renderer.DrawFrame(eye, new WorldState(renderer.Map));
+
+    public static void* DrawFrame(this PortalRenderer renderer, Eye eye, WorldState world)
+    {
+        var snapshot = new FrameSnapshot { Eye = eye };
+        snapshot.CopyStates(world.Sectors, world.Sprites);
+
+        return renderer.DrawFrame(snapshot);
+    }
 
     public static DoomRenderer CreateDoomRenderer(int width, int height, MapData map, SpriteState[]? sprites = null, TextureStore? textures = null) =>
         new(width, height, textures ?? new TextureStore()) { Map = map.WithSprites(sprites ?? []) };

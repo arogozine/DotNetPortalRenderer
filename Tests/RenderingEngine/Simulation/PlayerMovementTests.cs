@@ -33,11 +33,11 @@ public class PlayerMovementTests
         return Map(west, east).WithSprites(sprites);
     }
 
-    private static PlayerState Move(MapData map, float x, float dx, float z = PlayerHeight, int sector = 0)
+    private static PlayerState Move(MapData map, float x, float dx, float z = PlayerHeight, int sector = 0, WorldState? world = null)
     {
         var player = new PlayerState { Where = (x, 128f, z), Sector = sector };
 
-        PlayerMovement.MovePlayer(player, map, dx, 0f);
+        PlayerMovement.MovePlayer(player, map, world ?? new WorldState(map), dx, 0f);
 
         return player;
     }
@@ -86,14 +86,14 @@ public class PlayerMovementTests
     }
 
     [Theory]
-    [InlineData(PlayerHeight, 24f + 32f + PlayerHeight)]  // the sprite is a floor for a player above it
-    [InlineData(40f, 40f)]                                // and nothing for one below
-    public void MovePlayer_OntoAFloorSprite_StandsOnItWhenAboveIt(float z, float expected)
+    [InlineData(32f, 24f + 32f + PlayerHeight)]  // the sprite is a floor for a player above it
+    [InlineData(100f, 24f + PlayerHeight)]       // and nothing for one below
+    public void MovePlayer_OntoAFloorSprite_StandsOnItWhenAboveIt(float height, float expected)
     {
         TestSprite platform = TestSprites.Floor(
-            new Vector2(300, 100), new Vector2(300, 160), new Vector2(360, 100), new Vector2(360, 160), sector: 1, height: 32f);
+            new Vector2(300, 100), new Vector2(300, 160), new Vector2(360, 100), new Vector2(360, 160), sector: 1, height: height);
 
-        PlayerState player = Move(CreateRooms(eastFloor: 24, sprites: platform), x: 290f, dx: 20f, z: z, sector: 1);
+        PlayerState player = Move(CreateRooms(eastFloor: 24, sprites: platform), x: 290f, dx: 20f, z: 24f + PlayerHeight, sector: 1);
 
         Assert.Equal(expected, player.Where.Z);
     }
@@ -107,5 +107,34 @@ public class PlayerMovementTests
         PlayerState player = Move(CreateRooms(sprites: platform with { Visible = false }), x: 290f, dx: 20f, sector: 1);
 
         Assert.Equal(PlayerHeight, player.Where.Z);
+    }
+
+    // raised to below and above the eye
+    [Theory]
+    [InlineData(0f, 24f)]
+    [InlineData(0f, 100f)]
+    [InlineData(5f, 24f)]
+    public void MovePlayer_AfterTheFloorWasRaised_StandsOnIt(float dx, float floor)
+    {
+        MapData map = CreateRooms();
+        var world = new WorldState(map);
+        world.SetSector(0, world.Sector(0) with { Floor = floor });
+
+        Assert.Equal(floor + PlayerHeight, Move(map, x: 100f, dx, world: world).Where.Z);
+    }
+
+    [Theory]
+    [InlineData(1, 32f + PlayerHeight)]
+    [InlineData(-1, PlayerHeight)]  // outside the map, so it has no floor to be above
+    public void MovePlayer_AfterAFloorSpriteWasMovedUnderThePlayer_StandsOnIt(int sectorId, float expected)
+    {
+        MapData map = CreateRooms(sprites: TestSprites.Floor(
+            new Vector2(440, 100), new Vector2(440, 160), new Vector2(500, 100), new Vector2(500, 160), sector: 1, height: 32f));
+        var world = new WorldState(map);
+        Assert.Equal(PlayerHeight, Move(map, x: 320f, dx: 5f, sector: 1, world: world).Where.Z);
+
+        world.SetSprite(0, world.Sprites[0] with { Location = new Vector2(330, 130), SectorId = sectorId });
+
+        Assert.Equal(expected, Move(map, x: 320f, dx: 5f, sector: 1, world: world).Where.Z);
     }
 }

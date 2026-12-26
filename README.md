@@ -53,7 +53,7 @@ The solution contains 10 projects:
 The core rendering happens in `GameSession`, `RenderHost` and `GameRenderingThread`:
 
 1. **GameSession** (`RenderingEngine/GameSession.cs`) and **RenderHost** (`RenderingEngine/RenderHost.cs`)
-   - `GameSession` holds the loaded map and player, and applies `PlayerInput` through `PlayerController`
+   - `GameSession` holds the loaded map, its current state (`WorldState`) and the player, and applies `PlayerInput` through `PlayerController`
    - `RenderHost` starts, stops and restarts the `GameRenderingThread`
    - The application translates keys into `PlayerInput`
 

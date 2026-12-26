@@ -213,20 +213,20 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
 
     #region Frame
 
-    public void* DrawFrame(in Eye eye, float animationSeconds)
+    public void* DrawFrame(FrameSnapshot snapshot)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
-        DrawScreen(EyePlacement.KeepOffWalls(in eye, Map.Sectors), animationSeconds);
+        DrawScreen(EyePlacement.KeepOffWalls(in snapshot.Eye, Map.Sectors), snapshot);
 
         return this.Buffer;
     }
 
-    private void DrawScreen(in Eye eye, float animationSeconds)
+    private void DrawScreen(in Eye eye, FrameSnapshot snapshot)
     {
         try
         {
-            BeginFrame(in eye, animationSeconds);
+            BeginFrame(in eye, snapshot);
             DrawSectors(in _frame);
         }
         catch
@@ -238,7 +238,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
     }
 
     // drops what the last frame left behind, whether it was completed or not
-    private void BeginFrame(in Eye eye, float animationSeconds)
+    private void BeginFrame(in Eye eye, FrameSnapshot snapshot)
     {
         _sectorRenderQueue.Clear();
         _renderedSectors.Clear();
@@ -256,9 +256,8 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
 
         _columns.Reset(_pixelHeight);
 
-        SectorTable sectors = new(_mirrors.Table, Map.InitialSectors, _mirrors.Mirrors);
-        SpriteState[] sprites = Map.InitialSprites;
-        _frame = new FrameContext(in eye, _frame.Frame + 1, animationSeconds, in sectors, sprites, sprites.Length);
+        SectorTable sectors = new(_mirrors.Table, snapshot.Sectors, _mirrors.Mirrors);
+        _frame = new FrameContext(in eye, _frame.Frame + 1, snapshot.AnimationSeconds, in sectors, snapshot.Sprites, snapshot.SpriteCount);
     }
 
     #endregion

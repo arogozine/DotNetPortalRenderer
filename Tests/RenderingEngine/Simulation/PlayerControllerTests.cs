@@ -18,7 +18,9 @@ public class PlayerControllerTests
     {
         var player = new PlayerState { Where = (x, 500f, 41f), Angle = 0f, Sector = 0 };
 
-        PlayerController.Apply(input, player, CreateSquareRoom(), 1f);
+        MapData map = CreateSquareRoom();
+
+        PlayerController.Apply(input, player, map, new WorldState(map), 1f);
 
         return player;
     }

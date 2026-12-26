@@ -1,6 +1,5 @@
 ﻿using RenderingEngine.Snapshot;
 using Tooling;
-using SoftwareRendererModels.Map;
 using RenderingEngine.Rendering;
 using RenderingEngine.Rendering.Textures;
 
@@ -11,8 +10,8 @@ namespace RenderingEngine;
 /// runs a renderer on its own thread, one frame per request. No wait in this class is unbounded, and a
 /// renderer that keeps failing stops the thread instead of taking down the process.
 /// Single use: create a new instance to start again. All public members are called from the same thread.
-/// The caller and the render thread take turns: <see cref="RequestNextFrame"/> hands the eye to the render thread, and the next
-/// one can be handed over once <see cref="WaitForRenderedFrame"/> has returned.
+/// The caller and the render thread take turns: <see cref="RequestNextFrame"/> hands a copy of the session's state to the render thread,
+/// and the next one can be handed over once <see cref="WaitForRenderedFrame"/> has returned.
 /// </summary>
 internal sealed unsafe class GameRenderingThread : IDisposable
 {
@@ -22,6 +21,7 @@ internal sealed unsafe class GameRenderingThread : IDisposable
     private static readonly TimeSpan DefaultStopTimeout = TimeSpan.FromSeconds(5);
 
     private readonly Func<int, int, IFrameRenderer> _createRenderer;
+    private readonly GameSession _session;  // only read on the caller's thread
     private readonly TimeSpan _frameTimeout;
     private readonly TimeSpan _stopTimeout;
 
@@ -30,8 +30,7 @@ internal sealed unsafe class GameRenderingThread : IDisposable
     private readonly SemaphoreSlim _completed = new(0);
 
     // owned by the caller between a completion and the next request, and by the render thread in between
-    private Eye _eye;
-    private float _animationSeconds;
+    private readonly FrameSnapshot _snapshot = new();
 
     // keeps the frame buffer alive for as long as this instance
     private IFrameRenderer? _renderer;
@@ -42,14 +41,15 @@ internal sealed unsafe class GameRenderingThread : IDisposable
     private bool _frameInFlight;
     private bool _disposed;
 
-    public GameRenderingThread(GameResourceType gameResourceType, MapData map, TextureStore textures)
-        : this((width, height) => PortalRenderer.Create(gameResourceType, map, textures, width, height), DefaultFrameTimeout, DefaultStopTimeout)
+    public GameRenderingThread(GameSession session, TextureStore textures)
+        : this((width, height) => PortalRenderer.Create(session.ResourceType, session.Map, textures, width, height), session, DefaultFrameTimeout, DefaultStopTimeout)
     {
     }
 
-    internal GameRenderingThread(Func<int, int, IFrameRenderer> createRenderer, TimeSpan frameTimeout, TimeSpan stopTimeout)
+    internal GameRenderingThread(Func<int, int, IFrameRenderer> createRenderer, GameSession session, TimeSpan frameTimeout, TimeSpan stopTimeout)
     {
         _createRenderer = createRenderer;
+        _session = session;
         _frameTimeout = frameTimeout;
         _stopTimeout = stopTimeout;
     }
@@ -57,7 +57,7 @@ internal sealed unsafe class GameRenderingThread : IDisposable
     /// <summary>
     /// Creates the renderer, starts the thread and requests the first frame
     /// </summary>
-    public void StartTheGameLoop(int width, int height, in Eye eye, float animationSeconds)
+    public void StartTheGameLoop(int width, int height)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
@@ -74,21 +74,21 @@ internal sealed unsafe class GameRenderingThread : IDisposable
             Priority = ThreadPriority.AboveNormal
         };
 
-        RequestNextFrame(in eye, animationSeconds);
+        RequestNextFrame();
         _thread.Start();
     }
 
     /// <summary>
+    /// Requests a frame of the session as it is now. The session can change right after.
     /// Call it again only after <see cref="WaitForRenderedFrame"/>, because the render thread reads the copied values until then.
     /// </summary>
-    public void RequestNextFrame(in Eye eye, float animationSeconds)
+    public void RequestNextFrame()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         Debug.Assert(!_frameInFlight, "A frame was requested before the previous one was waited for.");
 
         _frameInFlight = true;
-        _eye = eye;
-        _animationSeconds = animationSeconds;
+        _session.CaptureInto(_snapshot);
         _ = _requested.Release();
     }
 
@@ -170,7 +170,7 @@ internal sealed unsafe class GameRenderingThread : IDisposable
 
                 try
                 {
-                    _ = renderer.DrawFrame(in _eye, _animationSeconds);
+                    _ = renderer.DrawFrame(_snapshot);
                     consecutiveFailures = 0;
                 }
                 catch (Exception ex)

@@ -7,5 +7,6 @@ internal unsafe interface IFrameRenderer : IDisposable
 {
     void* Buffer { get; }
 
-    void* DrawFrame(in Eye eye, float animationSeconds);
+    /// <param name="snapshot">must not change until the frame is drawn</param>
+    void* DrawFrame(FrameSnapshot snapshot);
 }

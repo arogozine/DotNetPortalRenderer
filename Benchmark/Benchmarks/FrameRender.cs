@@ -20,6 +20,7 @@ public unsafe class FrameRender
     private const int Frames = (SpriteViewpoints + 1) * AngleSteps;
 
     private IFrameRenderer _renderer = null!;
+    private readonly FrameSnapshot _snapshot = new();
     private Eye[] _views = null!;
 
     [Params("MAP01", "MAP10", "E1L1")]
@@ -34,6 +35,8 @@ public unsafe class FrameRender
 
         var session = new GameSession(GameLoader.Load(new Arguments { IWad = isDoom ? path : null, PWad = null, DukePath = isDoom ? null : path, Map = Map }));
         _renderer = PortalRenderer.Create(session.ResourceType, session.Map, new TextureStore(), Width, Height);
+        session.CaptureInto(_snapshot);
+        _snapshot.AnimationSeconds = 0f;
         _views = CreateViews(session);
 
         RenderViews();
@@ -50,7 +53,8 @@ public unsafe class FrameRender
     {
         foreach (Eye view in _views)
         {
-            _ = _renderer.DrawFrame(in view, animationSeconds: 0f);
+            _snapshot.Eye = view;
+            _ = _renderer.DrawFrame(_snapshot);
         }
     }
 

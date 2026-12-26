@@ -24,6 +24,8 @@ internal static unsafe class FrameHash
 
         var session = new GameSession(GameLoader.Load(arguments));
         using PortalRenderer renderer = PortalRenderer.Create(session.ResourceType, session.Map, new TextureStore(), Width, Height);
+        var snapshot = new FrameSnapshot();
+        session.CaptureInto(snapshot);
 
         var lines = new List<string>();
         foreach ((float x, float y, float z, int sector, string label) in Viewpoints.Of(session))
@@ -35,7 +37,8 @@ internal static unsafe class FrameHash
 
                 foreach (float animation in new[] { 0f, 0.7f })
                 {
-                    var eye = new Eye
+                    snapshot.AnimationSeconds = animation;
+                    snapshot.Eye = new Eye
                     {
                         Sin = sin, Cos = cos, X = x, Y = y, Z = z, Sector = sector,
                         Angle = angle, Yaw = 0f
@@ -48,7 +51,7 @@ internal static unsafe class FrameHash
 
                     try
                     {
-                        _ = renderer.DrawFrame(in eye, animation);
+                        _ = renderer.DrawFrame(snapshot);
                     }
                     catch (ArgumentOutOfRangeException exception)
                     {

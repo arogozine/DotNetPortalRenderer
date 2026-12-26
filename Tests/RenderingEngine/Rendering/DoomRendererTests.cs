@@ -4,6 +4,7 @@ using SoftwareRendererModels.Assets;
 using SoftwareRendererModels.Map;
 using System.Numerics;
 using Loading.Common;
+using RenderingEngine.Simulation;
 
 namespace Tests.RenderingEngine.Rendering;
 
@@ -78,12 +79,14 @@ public unsafe class DoomRendererTests
         MapData map = Map(room);
         using var renderer = CreateDoomRenderer(width, height, map);
 
+        var world = new WorldState(map);
+
         uint lit = MiddlePixel();
-        map.InitialSectors[0] = map.InitialSectors[0] with { WallShade = 64 };
+        world.SetSector(0, world.Sector(0) with { WallShade = 64 });
         uint dark = MiddlePixel();
 
         Assert.Equal(changes, lit != dark);
 
-        uint MiddlePixel() => ((uint*)renderer.DrawFrame(PlayerAt(Size / 2, Size / 2)))[(height / 2 * width) + (width / 2)];
+        uint MiddlePixel() => ((uint*)renderer.DrawFrame(PlayerAt(Size / 2, Size / 2), world))[(height / 2 * width) + (width / 2)];
     }
 }

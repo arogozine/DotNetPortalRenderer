@@ -29,6 +29,7 @@ internal static unsafe class PerfRun
     {
         public required string Map { get; init; }
         public required PortalRenderer Renderer { get; init; }
+        public required FrameSnapshot Snapshot { get; init; }
         public required Eye[] Views { get; init; }
         public required double[] FrameRounds { get; init; }
         public required double[] SpriteRounds { get; init; }
@@ -70,6 +71,9 @@ internal static unsafe class PerfRun
     {
         var session = new GameSession(GameLoader.Load(arguments));
         PortalRenderer renderer = PortalRenderer.Create(session.ResourceType, session.Map, new TextureStore(), Width, Height);
+        var snapshot = new FrameSnapshot();
+        session.CaptureInto(snapshot);
+        snapshot.AnimationSeconds = AnimationSeconds;
 
         Eye[] views = Viewpoints.Of(session)
             .SelectMany(static place => Enumerable.Range(0, AngleSteps).Select(step =>
@@ -83,13 +87,14 @@ internal static unsafe class PerfRun
                     Angle = angle, Yaw = 0f
                 };
             }))
-            .Where(view => CanDraw(renderer, view))
+            .Where(view => CanDraw(renderer, snapshot, view))
             .ToArray();
 
         return new MapRun
         {
             Map = arguments.Map,
             Renderer = renderer,
+            Snapshot = snapshot,
             Views = views,
             FrameRounds = new double[rounds],
             SpriteRounds = new double[rounds],
@@ -98,11 +103,13 @@ internal static unsafe class PerfRun
     }
 
     // the frame hashes report the views that fail, here they are left out
-    private static bool CanDraw(PortalRenderer renderer, Eye view)
+    private static bool CanDraw(PortalRenderer renderer, FrameSnapshot snapshot, Eye view)
     {
+        snapshot.Eye = view;
+
         try
         {
-            _ = renderer.DrawFrame(in view, AnimationSeconds);
+            _ = renderer.DrawFrame(snapshot);
             return true;
         }
         catch (ArgumentOutOfRangeException)
@@ -119,8 +126,10 @@ internal static unsafe class PerfRun
 
         for (int i = 0; i < run.Views.Length; i++)
         {
+            run.Snapshot.Eye = run.Views[i];
+
             long start = Stopwatch.GetTimestamp();
-            _ = run.Renderer.DrawFrame(in run.Views[i], AnimationSeconds);
+            _ = run.Renderer.DrawFrame(run.Snapshot);
             frameTicks += Stopwatch.GetTimestamp() - start;
             spriteTicks += run.Renderer.SpriteStageTicks;
 
