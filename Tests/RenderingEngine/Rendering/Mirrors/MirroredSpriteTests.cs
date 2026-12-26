@@ -20,7 +20,7 @@ public class MirroredSpriteTests
 
     private SpriteHelper Helper()
     {
-        SpriteHelper helper = new(WallTestFactory.Width, WallTestFactory.Height, new AssetStore(), _spriteFrames,
+        SpriteHelper helper = new(WallTestFactory.Width, WallTestFactory.Height, _spriteFrames,
             new SpriteClipper(WallTestFactory.Width, WallTestFactory.Height, _spriteFrames));
 
         // one layer without walls, so nothing hides the sprites
@@ -150,7 +150,7 @@ public class MirroredSpriteTests
         SpriteTransform transform = Transform();
         _ = transform.Place(sprite, new SpriteCamera(Player));
 
-        new SpriteProjection(WallTestFactory.Width, WallTestFactory.Height, new AssetStore())
+        new SpriteProjection(WallTestFactory.Width, WallTestFactory.Height)
             .CalculateSpritePlane(sprite, ref F(sprite), 0f, 0f);
 
         Assert.True(F(sprite).Flipped);
@@ -189,7 +189,7 @@ public class MirroredSpriteTests
         RenderableWallSprite sprite = WallSprite(a: new Vector2(4, aY), b: new Vector2(4, bY));
         SpriteTransform transform = Transform();
         _ = transform.Place(sprite, new SpriteCamera(Player));
-        var projection = new SpriteProjection(WallTestFactory.Width, WallTestFactory.Height, new AssetStore());
+        var projection = new SpriteProjection(WallTestFactory.Width, WallTestFactory.Height);
 
         Assert.Equal(ImageStart(sprite), ImageStart(transform.Place(sprite, new SpriteCamera(Player, Reflect(10)))));
 

@@ -17,9 +17,7 @@ public class SpriteProjectionTests
 
     public SpriteProjectionTests()
     {
-        var assets = new AssetStore();
-        assets.Add(_tile.Name, _tile);
-        _projection = new SpriteProjection(WallTestFactory.Width, WallTestFactory.Height, assets);
+        _projection = new SpriteProjection(WallTestFactory.Width, WallTestFactory.Height);
     }
 
     private static readonly RenderableBasicSprite BasicSprite = new() { Sprite = null!, Index = 0 };

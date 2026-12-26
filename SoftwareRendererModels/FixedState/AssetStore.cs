@@ -2,7 +2,7 @@
 
 // AI Assisted
 /// <summary>
-/// the textures and palettes of one loaded game. Filled while loading, read while rendering.
+/// the textures and palettes of one loaded game. Filled and read while loading.
 /// </summary>
 public sealed class AssetStore
 {
@@ -30,8 +30,6 @@ public sealed class AssetStore
     {
         return name is not null && _textures.ContainsKey(name.ToUpperInvariant());
     }
-
-    public GameTexture GetTexture(GameTextureInfo? textureInfo) => GetTexture(textureInfo?.Name);
 
     public GameTexture GetTexture(string? name)
     {

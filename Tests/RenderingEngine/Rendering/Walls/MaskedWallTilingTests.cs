@@ -52,10 +52,8 @@ public unsafe class MaskedWallTilingTests
         middle.YScale = 1f / TileHeight;
         middle.Alpha = alpha;
 
-        var assets = Assets();
-        assets.Add("masked", middle.Texture);
 
-        using var renderer = new BuildRenderer(Width, Height, assets, new TextureStore())
+        using var renderer = new BuildRenderer(Width, Height, new TextureStore())
         {
             Sprites = [],
             Sectors = MaskedRooms(middle)

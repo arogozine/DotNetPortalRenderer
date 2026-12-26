@@ -20,7 +20,6 @@ public sealed class GameSession
     public RenderableMap Map { get; }
     public PlayerState Player { get; }
     public GameResourceType ResourceType { get; }
-    public AssetStore Assets { get; }
 
     // the renderer is replaced on every resize, the decoded textures are kept
     internal TextureStore Textures { get; } = new();
@@ -30,7 +29,6 @@ public sealed class GameSession
         FixedGameState loaded = GameLoader.LoadFixedGameState(arguments);
 
         ResourceType = loaded.ResourceType;
-        Assets = loaded.Assets;
         Map = GameRenderStateLoader.GenerateRenderableMap(loaded);
         Player = GameRenderStateLoader.GeneratePlayerLocation(loaded);
     }

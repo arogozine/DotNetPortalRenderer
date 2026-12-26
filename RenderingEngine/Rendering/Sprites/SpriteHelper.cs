@@ -1,4 +1,3 @@
-using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Mirrors;
@@ -23,13 +22,13 @@ internal sealed class SpriteHelper
     private readonly SpriteLayers _layers = new();
     private readonly List<RenderableSprite> _visible = [];
 
-    public SpriteHelper(int width, int height, AssetStore assets, SpriteFrameBuffer frames, SpriteClipper clipper)
+    public SpriteHelper(int width, int height, SpriteFrameBuffer frames, SpriteClipper clipper)
     {
         _frames = frames;
         _transform = new SpriteTransform(frames);
         _culler = new SpriteCuller(width, height);
         _visibility = new SpriteSectorVisibility(_frames);
-        _projection = new SpriteProjection(width, height, assets);
+        _projection = new SpriteProjection(width, height);
         _clipper = clipper;
         _sorter = new SpriteDepthSorter(_frames);
     }

@@ -25,8 +25,8 @@ internal static unsafe class FrameHash
 
         var session = new GameSession(arguments);
         IFrameRenderer renderer = session.ResourceType == GameResourceType.Doom
-            ? new DoomRenderer(Width, Height, session.Assets, session.Textures) { Sprites = session.Map.Sprites, Sectors = session.Map.Sectors }
-            : new BuildRenderer(Width, Height, session.Assets, session.Textures) { Sprites = session.Map.Sprites, Sectors = session.Map.Sectors };
+            ? new DoomRenderer(Width, Height, session.Textures) { Sprites = session.Map.Sprites, Sectors = session.Map.Sectors }
+            : new BuildRenderer(Width, Height, session.Textures) { Sprites = session.Map.Sprites, Sectors = session.Map.Sectors };
 
         var lines = new List<string>();
         foreach ((float x, float y, float z, int sector, string label) in Viewpoints.Of(session))

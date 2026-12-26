@@ -50,8 +50,7 @@ public unsafe class FlatPassCoverageTests
                 SpriteCacheMemoryPool = spriteCachePool,
                 WallFrames = new WallFrameBuffer(),
                 SpriteFrames = new SpriteFrameBuffer(),
-                Textures = new TextureStore(),
-                Assets = new AssetStore()
+                Textures = new TextureStore()
             };
 
             for (int y = 0; y < Height; y++)

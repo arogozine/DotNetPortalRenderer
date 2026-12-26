@@ -127,10 +127,8 @@ public unsafe class SpriteOffsetTests
     private static uint[] Render(bool offsets, TextureRenderingOptions options)
     {
         SpriteDefinition definition = Build<SpriteBuilder>(offsets, 0f, options);
-        AssetStore assets = Assets();
-        assets.Add("solid", definition.Texture.Texture);
 
-        using var renderer = new DoomRenderer(Width, Height, assets, new TextureStore())
+        using var renderer = new DoomRenderer(Width, Height, new TextureStore())
         {
             Sprites = [GameRenderStateLoader.ParseSprite(definition, 0)],
             Sectors = Room(512)

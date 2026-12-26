@@ -11,15 +11,6 @@ internal static class TestMaps
 {
     public readonly record struct Corner(float X, float Y, int? Neighbor = null, bool Mirror = false, bool Grate = false);
 
-    // the rules take texture sizes from the store, so a store without the test textures reads past them
-    public static AssetStore Assets()
-    {
-        var assets = new AssetStore();
-        assets.Add("solid", Solid(BGRA.White).Build().Texture);
-
-        return assets;
-    }
-
     // walls run clockwise around the sector, and the other way around a pillar
     private static SectorBuilder Sector(int id, Corner[] outline, Corner[]? pillar = null)
     {

@@ -1,6 +1,5 @@
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Textures;
-using SoftwareRendererModels.FixedState;
 using Tooling;
 
 namespace RenderingEngine.Rendering;
@@ -21,7 +20,6 @@ internal sealed unsafe class FrameResources
     public required WallFrameBuffer WallFrames { get; init; }
     public required SpriteFrameBuffer SpriteFrames { get; init; }
     public required TextureStore Textures { get; init; }
-    public required AssetStore Assets { get; init; }
 }
 
 // AI Assisted
@@ -39,7 +37,6 @@ internal abstract unsafe class RenderPass
     protected readonly WallFrameBuffer WallFrames;
     protected readonly SpriteFrameBuffer SpriteFrames;
     protected readonly TextureStore Textures;
-    protected readonly AssetStore Assets;
 
     protected RenderPass(FrameResources resources)
     {
@@ -52,6 +49,5 @@ internal abstract unsafe class RenderPass
         WallFrames = resources.WallFrames;
         SpriteFrames = resources.SpriteFrames;
         Textures = resources.Textures;
-        Assets = resources.Assets;
     }
 }

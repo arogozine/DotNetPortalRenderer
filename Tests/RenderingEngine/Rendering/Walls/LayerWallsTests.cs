@@ -1,5 +1,4 @@
 using static Tests.RenderingEngine.Rendering.TestMaps;
-using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using RenderingEngine.Loading;
 using RenderingEngine.Rendering;
@@ -16,7 +15,7 @@ public unsafe class LayerWallsTests
 
     private static DoomRenderer Draw(RenderableSector[] sectors)
     {
-        var renderer = new DoomRenderer(Width, Height, new AssetStore(), new TextureStore()) { Sprites = [], Sectors = sectors };
+        var renderer = new DoomRenderer(Width, Height, new TextureStore()) { Sprites = [], Sectors = sectors };
         var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = 64, Y = 128, Z = 41f };
 
         _ = renderer.DrawFrame(player);

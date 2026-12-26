@@ -17,7 +17,7 @@ public unsafe class TransparentWallTests
     // the columns the grate shows in, looking along +X
     private static int[] GrateColumns(RenderableSector[] sectors)
     {
-        using var renderer = new DoomRenderer(Width, Height, Assets(), new TextureStore()) { Sprites = [], Sectors = sectors };
+        using var renderer = new DoomRenderer(Width, Height, new TextureStore()) { Sprites = [], Sectors = sectors };
         var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = 64, Y = 128, Z = 41f };
         uint[] frame = new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray();
 

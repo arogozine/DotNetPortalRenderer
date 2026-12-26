@@ -18,13 +18,11 @@ internal sealed class SpriteProjection
 
     private readonly int _width;
     private readonly int _height;
-    private readonly AssetStore _assets;
 
-    public SpriteProjection(int width, int height, AssetStore assets)
+    public SpriteProjection(int width, int height)
     {
         _width = width;
         _height = height;
-        _assets = assets;
     }
 
     // clips an upright sprite to the view and projects it
@@ -33,8 +31,7 @@ internal sealed class SpriteProjection
         // only wall sprites change their mirroring here, a face sprite keeps the one of its view
         bool isWall = sprite is RenderableWallSprite;
         GameTextureInfo textureInfo = frame.Texture;
-        GameTexture texture = _assets.GetTexture(textureInfo);
-        float textureHeight = texture.Height * (textureInfo.YScale ?? 1f);
+        float textureHeight = textureInfo.Height * (textureInfo.YScale ?? 1f);
 
         frame.Bottom = yFloor;
         frame.Top = yFloor + textureHeight;

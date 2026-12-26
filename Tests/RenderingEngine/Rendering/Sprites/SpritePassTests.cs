@@ -69,7 +69,7 @@ public unsafe class SpritePassTests
 
     private static uint[] Render(RenderableSector[] sectors, RenderableSprite sprite, float x = 64, float y = 128)
     {
-        using var renderer = new DoomRenderer(Width, Height, Assets(), new TextureStore()) { Sprites = [sprite], Sectors = sectors };
+        using var renderer = new DoomRenderer(Width, Height, new TextureStore()) { Sprites = [sprite], Sectors = sectors };
         var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = x, Y = y, Z = 41f };
 
         return new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray();

@@ -35,9 +35,8 @@ public class SpriteFrameUpdate
     public void Setup()
     {
         var random = new Random(42);
-        var assets = new AssetStore();
         _spriteFrames = new SpriteFrameBuffer();
-        _helper = new SpriteHelper(640, 400, assets, _spriteFrames, new SpriteClipper(640, 400, _spriteFrames));
+        _helper = new SpriteHelper(640, 400, _spriteFrames, new SpriteClipper(640, 400, _spriteFrames));
         _layers.AddLayer([LayerWall.FromLine(320, 639, new Vector2(-1000, 150), new Vector2(1000, 150), solid: true, viewId: 0)], []);
 
         var texture = new DoomTexture("SPRITE", 32, 32, new BGRA[32 * 32]);

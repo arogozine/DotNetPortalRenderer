@@ -1,4 +1,3 @@
-using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Collections;
 using System.Reflection;
@@ -39,7 +38,7 @@ public unsafe class PortalRendererLifetimeTests
 
     private static DoomRenderer CreateRenderer(TextureStore store, RenderableSector[]? sectors = null)
     {
-        return new DoomRenderer(Width, Height, new AssetStore(), store)
+        return new DoomRenderer(Width, Height, store)
         {
             Sprites = [],
             Sectors = sectors ?? ParallelRenderTests.CreateHallWithTwoRooms()

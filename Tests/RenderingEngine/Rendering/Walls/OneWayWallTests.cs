@@ -23,7 +23,7 @@ public unsafe class OneWayWallTests
     [InlineData(true, true)]
     public void DrawOneWayWall_HidesTheSectorBehindIt(bool oneWay, bool hidden)
     {
-        using var renderer = new DoomRenderer(Width, Height, Assets(), new TextureStore())
+        using var renderer = new DoomRenderer(Width, Height, new TextureStore())
         {
             Sprites = [],
             Sectors = DoorwayRooms(oneWay)
@@ -75,7 +75,7 @@ public unsafe class OneWayWallTests
 
     private static uint[] Render(RenderableSector[] sectors, RenderableSprite[] sprites)
     {
-        using var renderer = new DoomRenderer(Width, Height, Assets(), new TextureStore())
+        using var renderer = new DoomRenderer(Width, Height, new TextureStore())
         {
             Sprites = sprites,
             Sectors = sectors

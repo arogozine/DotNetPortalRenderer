@@ -85,7 +85,7 @@ public unsafe class MirrorRenderTests
     {
         RenderableSector[] sectors = CreateRoom(eastIsMirror, westIsMirror);
 
-        using var renderer = new DoomRenderer(Width, Height, new AssetStore(), new TextureStore()) { Sprites = [], Sectors = sectors };
+        using var renderer = new DoomRenderer(Width, Height, new TextureStore()) { Sprites = [], Sectors = sectors };
 
         var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = cos, X = Size / 2, Y = Size / 2, Z = 41f };
         var frame = new uint[Width * Height];

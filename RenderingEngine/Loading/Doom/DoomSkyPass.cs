@@ -10,7 +10,7 @@ internal static class DoomSkyPass
     {
         var defaultTexture = new TextureInfoBuilder
         {
-            Texture = assets.GetTexture((string?)null),
+            Texture = assets.GetTexture(null),
             Alpha = 0f,
             RenderingOptions = TextureRenderingOptions.None,
             XOffset = 0,

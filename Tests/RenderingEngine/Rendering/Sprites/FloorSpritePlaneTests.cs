@@ -16,7 +16,7 @@ public class FloorSpritePlaneTests
 
     public FloorSpritePlaneTests()
     {
-        _projection = new SpriteProjection(WallTestFactory.Width, WallTestFactory.Height, new AssetStore());
+        _projection = new SpriteProjection(WallTestFactory.Width, WallTestFactory.Height);
     }
 
     private ref SpriteFrame F(RenderableSprite sprite) => ref _spriteFrames.For(sprite);

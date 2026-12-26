@@ -73,7 +73,7 @@ public unsafe class BottomRowRenderTests
             Texture = texture
         }, 0);
 
-        using var renderer = new DoomRenderer(Width, Height, new AssetStore(), new TextureStore()) { Sprites = [sprite], Sectors = CreateRoom() };
+        using var renderer = new DoomRenderer(Width, Height, new TextureStore()) { Sprites = [sprite], Sectors = CreateRoom() };
         var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = Size / 2, Y = Size / 2, Z = 41f };
 
         ReadOnlySpan<uint> buffer = new(renderer.DrawFrame(player), Width * Height);
@@ -104,7 +104,7 @@ public unsafe class BottomRowRenderTests
             VisibleFromBelow = false
         }, 0);
 
-        using var renderer = new DoomRenderer(Width, Height, new AssetStore(), new TextureStore()) { Sprites = [sprite], Sectors = CreateRoom() };
+        using var renderer = new DoomRenderer(Width, Height, new TextureStore()) { Sprites = [sprite], Sectors = CreateRoom() };
         var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = Size / 2, Y = Size / 2, Z = 41f };
 
         ReadOnlySpan<uint> buffer = new(renderer.DrawFrame(player), Width * Height);

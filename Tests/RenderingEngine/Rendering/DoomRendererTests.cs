@@ -71,7 +71,7 @@ public unsafe class DoomRendererTests
     [InlineData(320, 200)]
     public void DrawFrame_WindowOfAnyShape_DrawsEveryFloorRowAtItsOwnDistance(int width, int height)
     {
-        using var renderer = new DoomRenderer(width, height, new AssetStore(), new TextureStore()) { Sprites = [], Sectors = CreateRoom() };
+        using var renderer = new DoomRenderer(width, height, new TextureStore()) { Sprites = [], Sectors = CreateRoom() };
         var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = Size / 2, Y = Size / 2, Z = 41f };
 
         ReadOnlySpan<uint> buffer = new(renderer.DrawFrame(player), width * height);

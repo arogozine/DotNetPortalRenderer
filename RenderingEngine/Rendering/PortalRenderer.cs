@@ -96,13 +96,13 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
     /// <summary>the walls of the last frame, by portal layer</summary>
     internal LayerWalls LayerWalls { get; } = new();
 
-    protected PortalRenderer(int width, int height, AssetStore assets, TextureStore textures, Func<FrameResources, GameRules> createRules)
+    protected PortalRenderer(int width, int height, TextureStore textures, Func<FrameResources, GameRules> createRules)
     {
         _textures = textures;
         _pixelWidth = width;
         _pixelHeight = height;
         _spriteClipper = new SpriteClipper(width, height, _spriteFrames);
-        _spriteHelper = new SpriteHelper(width, height, assets, _spriteFrames, _spriteClipper);
+        _spriteHelper = new SpriteHelper(width, height, _spriteFrames, _spriteClipper);
 
         _threadStateA = new RenderThreadState(width, new WallHelper(width, height, _wallFrames));
         _threadStateB = new RenderThreadState(width, new WallHelper(width, height, _wallFrames));
@@ -124,8 +124,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
             SpriteCacheMemoryPool = DynamicAlignedMemoryPool.GeneratePool(width, (int)SpriteCachePoolBucket.WindowBottom + 1),
             WallFrames = _wallFrames,
             SpriteFrames = _spriteFrames,
-            Textures = _textures,
-            Assets = assets
+            Textures = _textures
         };
         GameRules rules = createRules(resources);
         _window = new RenderWindowPass(resources);

@@ -67,7 +67,7 @@ public unsafe class FloorSpriteTextureTests
     [InlineData(4f, true)]
     public void DrawSprite_FloorSprite_PutsEachTexelWhereTheSpriteFaces(float angle, bool flipX)
     {
-        using var renderer = new DoomRenderer(Width, Height, Assets(), new TextureStore())
+        using var renderer = new DoomRenderer(Width, Height, new TextureStore())
         {
             Sprites = [Sprite(angle, flipX)],
             Sectors = Room(512)

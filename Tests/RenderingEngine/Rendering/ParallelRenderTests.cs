@@ -92,7 +92,7 @@ public unsafe class ParallelRenderTests
 
     private static List<uint[]> Render(int frames)
     {
-        using var renderer = new DoomRenderer(Width, Height, new AssetStore(), new TextureStore()) { Sprites = [], Sectors = CreateHallWithTwoRooms() };
+        using var renderer = new DoomRenderer(Width, Height, new TextureStore()) { Sprites = [], Sectors = CreateHallWithTwoRooms() };
 
         var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = 64f, Y = 128f, Z = 41f };
         var rendered = new List<uint[]>(frames);
@@ -114,7 +114,7 @@ public unsafe class ParallelRenderTests
     public void DrawFrame_SectorFails_ThrowsAndRendersCorrectlyOnceRepaired(int room)
     {
         RenderableSector[] sectors = CreateHallWithTwoRooms();
-        using var renderer = new DoomRenderer(Width, Height, new AssetStore(), new TextureStore()) { Sprites = [], Sectors = sectors };
+        using var renderer = new DoomRenderer(Width, Height, new TextureStore()) { Sprites = [], Sectors = sectors };
         var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = 64f, Y = 128f, Z = 41f };
 
         uint[] expected = new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray();

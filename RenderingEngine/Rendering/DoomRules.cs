@@ -69,7 +69,7 @@ internal sealed unsafe class DoomRules : GameRules
 
         GameTextureInfo? textureInfo = wall.MiddleTexture;
         Debug.Assert(textureInfo != null);
-        GameTexture texture = Assets.GetTexture(textureInfo);
+        GameTexture texture = textureInfo.Texture;
         int textureWidth = texture.Height;
         int textureHeight = texture.Width;
         bool texHeightDivisible2 = SharedHelpers.IsPowerOfTwo(textureHeight);

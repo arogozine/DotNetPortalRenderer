@@ -79,7 +79,7 @@ public unsafe class EyeOnWallRenderTests
     {
         RenderableSector[] sectors = CreateRooms();
 
-        using var renderer = new DoomRenderer(Width, Height, new AssetStore(), new TextureStore()) { Sprites = [], Sectors = sectors };
+        using var renderer = new DoomRenderer(Width, Height, new TextureStore()) { Sprites = [], Sectors = sectors };
 
         for (int step = 0; step < Angles; step++)
         {
