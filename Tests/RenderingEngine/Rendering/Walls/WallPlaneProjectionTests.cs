@@ -10,13 +10,13 @@ public class WallPlaneProjectionTests
 {
     private const int Width = WallTestFactory.Width;
 
-    private readonly RenderContext _context = new();
+    private readonly WallFrameBuffer _wallFrames = new();
 
-    private WallPlaneProjection Projection() => new(WallTestFactory.Width, WallTestFactory.Height, _context);
+    private WallPlaneProjection Projection() => new(WallTestFactory.Width, WallTestFactory.Height, _wallFrames);
 
-    private ref WallFrame F(RenderableWall wall) => ref _context.WallFrames.For(wall);
+    private ref WallFrame F(RenderableWall wall) => ref _wallFrames.For(wall);
 
-    private RenderableWall Rotate(RenderableWall wall) => WallTestFactory.Rotate(wall, _context.WallFrames);
+    private RenderableWall Rotate(RenderableWall wall) => WallTestFactory.Rotate(wall, _wallFrames);
 
     private static float ScreenXToWorldX(float screenX, float depth) => (screenX - (Width / 2f)) / (Width / 2f) * depth;
 

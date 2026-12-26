@@ -2,7 +2,6 @@ using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
-using RenderingEngine.Loading;
 using RenderingEngine.Loading.Common;
 
 namespace Tests.RenderingEngine.Rendering;
@@ -69,7 +68,7 @@ internal static class TestMaps
     {
         TexturePropertiesPass.DetermineUntiledTextures([.. sectors]);
 
-        return [.. sectors.Select(sector => GameRenderStateLoader.ParseMapSector(sector.Build()))];
+        return [.. sectors.Select(sector => TestSectors.Parse(sector.Build()))];
     }
 
     public static RenderableSector[] Room(float depth) =>

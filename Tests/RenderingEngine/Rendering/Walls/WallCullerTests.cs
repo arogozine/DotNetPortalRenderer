@@ -30,7 +30,7 @@ public class WallCullerTests
             entry.Initialize(sector);
         }
 
-        return WallTestFactory.CreateHelper(new RenderContext())
+        return WallTestFactory.CreateHelper(new WallFrameBuffer())
             .DetermineWallsToRender(sector, [], entry, Player, frame: 1)
             .ToArray().Select(w => w.Id).Order().ToArray();
     }

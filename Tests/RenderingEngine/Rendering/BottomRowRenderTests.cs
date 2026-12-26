@@ -51,7 +51,7 @@ public unsafe class BottomRowRenderTests
 
         TexturePropertiesPass.DetermineUntiledTextures([sector]);
 
-        return [GameRenderStateLoader.ParseMapSector(sector.Build())];
+        return [TestSectors.Parse(sector.Build())];
     }
 
     [Fact]

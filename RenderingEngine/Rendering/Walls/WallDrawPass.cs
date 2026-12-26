@@ -86,7 +86,7 @@ internal sealed unsafe class WallDrawPass : RenderPass
     public bool DrawBasicWall(
         PlayerFrame player,
         RenderablePortalWall renderableWall,
-        bool usePrimaryTempBuckets)
+        ColumnScratch scratch)
     {
         // separate path for skybox rendering
         RenderableWall wall = renderableWall.Wall;
@@ -96,7 +96,7 @@ internal sealed unsafe class WallDrawPass : RenderPass
 
         if (textureInfo.RenderingOptions.IsSkybox)
         {
-            return _skybox.DrawBasicSkyboxWall(player, renderableWall, usePrimaryTempBuckets);
+            return _skybox.DrawBasicSkyboxWall(player, renderableWall, scratch);
         }
 
         // Precalculate render window and texture positions
@@ -105,7 +105,7 @@ internal sealed unsafe class WallDrawPass : RenderPass
         ref RenderColumnStatus statusRef = ref MemoryPool.GetBucketRef<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
-        Span<ushort> repeatedCount = MemoryPool.GetBucket<ushort>(usePrimaryTempBuckets ? MemoryPoolBucket.Temp : MemoryPoolBucket.Temp3)[wallFromX..(wallToX + 1)];
+        Span<ushort> repeatedCount = new(scratch.RunsPtr + wallFromX, wallToX - wallFromX + 1);
         repeatedCount.Fill((ushort)repeatedCount.Length);
 
         // Set the X position as "FinishedRendering" for this wall
@@ -135,7 +135,7 @@ internal sealed unsafe class WallDrawPass : RenderPass
         PlayerFrame player,
         ReadOnlySpan<RenderableSector> sectors,
         RenderablePortalWall renderableWall,
-        bool usePrimaryTempBuckets)
+        ColumnScratch scratch)
     {
         (bool renderLower, bool renderUpper, bool basicWall) = _walls.CalculateCanRenderPortalWall(sectors, renderableWall.Wall);
 
@@ -159,13 +159,13 @@ internal sealed unsafe class WallDrawPass : RenderPass
             {
                 // the upper texture takes its positions from the distances
                 if (renderUpper) { _walls.CalculateDistance(renderableWall); }
-                DrawLowerSkyboxPortalWall(player, renderableWall, usePrimaryTempBuckets);
+                DrawLowerSkyboxPortalWall(player, renderableWall, scratch);
             }
             else
             {
                 _walls.CalculateLowerTextureYIncrement(renderableWall, lowerTexture, sectors);
                 _walls.CalculateTextureDistanceAndXPosition(renderableWall, lowerTexture);
-                DrawLowerPortalWall(renderableWall, usePrimaryTempBuckets);
+                DrawLowerPortalWall(renderableWall, scratch);
             }
         }
 
@@ -175,7 +175,7 @@ internal sealed unsafe class WallDrawPass : RenderPass
 
             if (upperTexture.RenderingOptions.IsSkybox)
             {
-                DrawUpperSkyboxPortalWall(player, renderableWall, usePrimaryTempBuckets);
+                DrawUpperSkyboxPortalWall(player, renderableWall, scratch);
             }
             else
             {
@@ -190,7 +190,7 @@ internal sealed unsafe class WallDrawPass : RenderPass
                     _walls.CalculateTextureDistanceAndXPosition(renderableWall, upperTexture);
                 }
 
-                DrawUpperPortalWall(renderableWall, usePrimaryTempBuckets);
+                DrawUpperPortalWall(renderableWall, scratch);
             }
         }
 
@@ -203,7 +203,7 @@ internal sealed unsafe class WallDrawPass : RenderPass
     // fills what the steps of a one-way wall leave open, and ends those columns
     public void DrawOneWayWall(
         RenderablePortalWall renderableWall,
-        bool usePrimaryTempBuckets)
+        ColumnScratch scratch)
     {
         RenderableWall wall = renderableWall.Wall;
         GameTextureInfo textureInfo = wall.MiddleTexture!;
@@ -214,7 +214,7 @@ internal sealed unsafe class WallDrawPass : RenderPass
         uint* fromClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalFromClamped);
         uint* toClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalToClamped);
 
-        Span<ushort> repeatedCount = _walls.DetermineMaxHorizontalRenderingDistance(renderableWall, fromClamped, toClamped, usePrimaryTempBuckets);
+        Span<ushort> repeatedCount = _walls.DetermineMaxHorizontalRenderingDistance(renderableWall, fromClamped, toClamped, scratch.RunsPtr);
 
         DrawWallShared(renderableWall, textureInfo, repeatedCount, wall.Shade, fromClamped, toClamped);
 
@@ -226,32 +226,32 @@ internal sealed unsafe class WallDrawPass : RenderPass
     private void DrawUpperSkyboxPortalWall(
         PlayerFrame player,
         RenderablePortalWall renderableWall,
-        bool usePrimaryTempBuckets)
+        ColumnScratch scratch)
     {
         int* wallStartClampedPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallStartClamped);
         int* wallEndClampedPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalFromClamped);
         RenderableWall wall = renderableWall.Wall;
 
         Debug.Assert(wall.UpperTexture is not null);
-        _skybox.DrawBasicSkyboxWall(player, renderableWall, wallStartClampedPtr, wallEndClampedPtr, wall.UpperTexture, usePrimaryTempBuckets);
+        _skybox.DrawBasicSkyboxWall(player, renderableWall, wallStartClampedPtr, wallEndClampedPtr, wall.UpperTexture, scratch);
     }
 
     private void DrawLowerSkyboxPortalWall(
             PlayerFrame player,
             RenderablePortalWall renderableWall,
-            bool usePrimaryTempBuckets)
+            ColumnScratch scratch)
     {
         int* wallStartClampedPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalToClamped);
         int* wallEndClampedPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallEndClamped);
         RenderableWall wall = renderableWall.Wall;
 
         Debug.Assert(wall.LowerTexture is not null);
-        _skybox.DrawBasicSkyboxWall(player, renderableWall, wallStartClampedPtr, wallEndClampedPtr, wall.LowerTexture, usePrimaryTempBuckets);
+        _skybox.DrawBasicSkyboxWall(player, renderableWall, wallStartClampedPtr, wallEndClampedPtr, wall.LowerTexture, scratch);
     }
 
     private void DrawUpperPortalWall(
         RenderablePortalWall renderableWall,
-        bool usePrimaryTempBuckets)
+        ColumnScratch scratch)
     {
         RenderableWall wall = renderableWall.Wall;
         GameTextureInfo upperTexture = wall.UpperTexture!;
@@ -261,14 +261,14 @@ internal sealed unsafe class WallDrawPass : RenderPass
         uint* wallStartClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.WallStartClamped);
         uint* wallEndClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalFromClamped);
 
-        Span<ushort> repeatedCount = _walls.DetermineMaxHorizontalRenderingDistance(renderableWall, wallStartClamped, wallEndClamped, usePrimaryTempBuckets);
+        Span<ushort> repeatedCount = _walls.DetermineMaxHorizontalRenderingDistance(renderableWall, wallStartClamped, wallEndClamped, scratch.RunsPtr);
 
         DrawWallShared(renderableWall, upperTexture, repeatedCount, wall.Shade, wallStartClamped, wallEndClamped);
     }
 
     private void DrawLowerPortalWall(
         RenderablePortalWall renderableWall,
-        bool usePrimaryTempBuckets)
+        ColumnScratch scratch)
     {
         RenderableWall wall = renderableWall.Wall;
         GameTextureInfo lowerTexture = wall.LowerTexture!;
@@ -278,7 +278,7 @@ internal sealed unsafe class WallDrawPass : RenderPass
         uint* wallStartClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalToClamped);
         uint* wallEndClamped = MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.WallEndClamped);
 
-        Span<ushort> repeatedCount = _walls.DetermineMaxHorizontalRenderingDistance(renderableWall, wallStartClamped, wallEndClamped, usePrimaryTempBuckets);
+        Span<ushort> repeatedCount = _walls.DetermineMaxHorizontalRenderingDistance(renderableWall, wallStartClamped, wallEndClamped, scratch.RunsPtr);
 
         DrawWallShared(renderableWall, lowerTexture, repeatedCount, wall.LowerShade, wallStartClamped, wallEndClamped);
     }

@@ -10,7 +10,7 @@ namespace Tests.RenderingEngine.Rendering.Sprites;
 // AI Assisted
 public class FloorSpritePlaneTests
 {
-    private readonly RenderContext _context = new();
+    private readonly SpriteFrameBuffer _spriteFrames = new();
     private readonly SpriteProjection _projection;
     private int _nextIndex;
 
@@ -19,9 +19,9 @@ public class FloorSpritePlaneTests
         _projection = new SpriteProjection(WallTestFactory.Width, WallTestFactory.Height, new AssetStore());
     }
 
-    private ref SpriteFrame F(RenderableSprite sprite) => ref _context.SpriteFrames.For(sprite);
+    private ref SpriteFrame F(RenderableSprite sprite) => ref _spriteFrames.For(sprite);
 
-    private ref FloorOutline O(RenderableSprite sprite) => ref _context.SpriteFrames.Outline(sprite);
+    private ref FloorOutline O(RenderableSprite sprite) => ref _spriteFrames.Outline(sprite);
 
     private RenderableFloorSprite Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, bool oneSided = false, bool fromBelow = false)
     {

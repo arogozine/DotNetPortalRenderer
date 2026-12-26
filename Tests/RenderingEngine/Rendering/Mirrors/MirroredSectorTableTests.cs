@@ -3,7 +3,6 @@ using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine;
-using RenderingEngine.Loading;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Mirrors;
 using RenderingEngine.Rendering.Sprites;
@@ -137,7 +136,7 @@ public class MirroredSectorTableTests
     [Fact]
     public void MirrorChain_StopsAfterExactlyMaxReflections()
     {
-        RenderableSector room = GameRenderStateLoader.ParseMapSector(CreateMapSector(0,
+        RenderableSector room = TestSectors.Parse(CreateMapSector(0,
             CreateLine(0, new Vector2(10, 0), new Vector2(10, 5), sectorTo: 0, mirror: true),
             CreateLine(1, new Vector2(10, 5), new Vector2(0, 5)),
             CreateLine(2, new Vector2(0, 5), new Vector2(0, 0)),
@@ -163,7 +162,7 @@ public class MirroredSectorTableTests
     {
         var a = CreateLine(0, new Vector2(10, 0), new Vector2(10, 5), sectorTo: 0, mirror: true);
         var b = CreateLine(1, new Vector2(0, 5), new Vector2(0, 0), sectorTo: 0, mirror: true);
-        RenderableSector room = GameRenderStateLoader.ParseMapSector(CreateMapSector(0,
+        RenderableSector room = TestSectors.Parse(CreateMapSector(0,
             a, CreateLine(2, new Vector2(10, 5), new Vector2(0, 5)), b, CreateLine(3, new Vector2(0, 0), new Vector2(10, 0))));
         var table = new MirroredSectorTable([room], new WallFrameBuffer(), capacity: 16);
 
@@ -177,7 +176,7 @@ public class MirroredSectorTableTests
     [Fact]
     public void FullTable_PortalsPastTheLimitBecomeWalls()
     {
-        RenderableSector room = GameRenderStateLoader.ParseMapSector(CreateMapSector(0,
+        RenderableSector room = TestSectors.Parse(CreateMapSector(0,
             CreateLine(0, new Vector2(10, 0), new Vector2(10, 5), sectorTo: 0, mirror: true),
             CreateLine(1, new Vector2(10, 5), new Vector2(0, 5)),
             CreateLine(2, new Vector2(0, 5), new Vector2(0, 0)),
@@ -202,7 +201,7 @@ public class MirroredSectorTableTests
             CreateLine(3, new Vector2(0, 0), new Vector2(10, 0)));
         (_, SectorDefinition next) = CreateRoomPair();
         var table = new MirroredSectorTable(
-            [GameRenderStateLoader.ParseMapSector(room), GameRenderStateLoader.ParseMapSector(next)],
+            [TestSectors.Parse(room), TestSectors.Parse(next)],
             new WallFrameBuffer(), capacity);
 
         RenderableSector copy = table.EnterNeighbor(table.Table[0].Walls[MirrorWallIndex])!;
@@ -231,7 +230,7 @@ public class MirroredSectorTableTests
         _ = table.EnterNeighbor(table.Table[0].Walls[MirrorWallIndex]);
         MirrorView view = table.FrameViews[0];
 
-        var context = new RenderContext();
+        var spriteFrames = new SpriteFrameBuffer();
         var sprite = new RenderableBasicSprite
         {
             Index = 1,
@@ -256,16 +255,16 @@ public class MirroredSectorTableTests
             }
         };
 
-        RenderableSprite copy = new SpriteTransform(context).Place(sprite, new SpriteCamera(WallTestFactory.CreatePlayer(), view));
+        RenderableSprite copy = new SpriteTransform(spriteFrames).Place(sprite, new SpriteCamera(WallTestFactory.CreatePlayer(), view));
 
         Assert.NotSame(sprite, copy);
         Assert.Same(sprite.Sprite, copy.Sprite);
         Assert.IsType<RenderableBasicSprite>(copy);
 
         // reflected across x = 10 the sprite stands at (16, 2); a player with sin 0 and cos 1 sees map x as depth and map -y as screen x
-        AssertClose(new Vector2(-2, 16), context.SpriteFrames.For(copy).Rotated);
-        Assert.True(context.SpriteFrames.For(copy).Flipped);
-        Assert.False(context.SpriteFrames.For(sprite).Flipped);
+        AssertClose(new Vector2(-2, 16), spriteFrames.For(copy).Rotated);
+        Assert.True(spriteFrames.For(copy).Flipped);
+        Assert.False(spriteFrames.For(sprite).Flipped);
     }
 
     private sealed class TestTexture : GameTexture

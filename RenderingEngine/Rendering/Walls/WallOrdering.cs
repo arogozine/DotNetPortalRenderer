@@ -15,11 +15,11 @@ internal sealed class WallOrdering
     private int[] _successors = new int[32];
     private bool[] _hasPredecessor = new bool[32];
     private RenderableWall[] _visible = new RenderableWall[8];
-    private readonly RenderContext _context;
+    private readonly WallFrameBuffer _frames;
 
-    public WallOrdering(RenderContext context)
+    public WallOrdering(WallFrameBuffer frames)
     {
-        _context = context;
+        _frames = frames;
     }
 
     public Span<RenderableWall> OrderFrontToBack(ReadOnlySpan<RenderableWall> walls)
@@ -50,7 +50,7 @@ internal sealed class WallOrdering
         Span<WallEnds> ends = _ends.AsSpan(0, count);
         for (int i = 0; i < count; i++)
         {
-            ends[i] = new WallEnds(in _context.WallFrames.For(walls[i]));
+            ends[i] = new WallEnds(in _frames.For(walls[i]));
         }
 
         Span<int> successors = _successors.AsSpan(0, count);
@@ -189,8 +189,8 @@ internal sealed class WallOrdering
         }
 
         return a.XLeft >= b.XLeft ?
-            WallComparer.Compare(_chained[a.Start], FindWallAtColumn(b, a.XLeft), _context.WallFrames) :
-            WallComparer.Compare(FindWallAtColumn(a, b.XLeft), _chained[b.Start], _context.WallFrames);
+            WallComparer.Compare(_chained[a.Start], FindWallAtColumn(b, a.XLeft), _frames) :
+            WallComparer.Compare(FindWallAtColumn(a, b.XLeft), _chained[b.Start], _frames);
     }
 
     private RenderableWall FindWallAtColumn(in WallBunch bunch, int x)
@@ -198,7 +198,7 @@ internal sealed class WallOrdering
         int last = bunch.Start + bunch.Count - 1;
         int i = bunch.Start;
 
-        while (i < last && _context.WallFrames.For(_chained[i]).XRight < x)
+        while (i < last && _frames.For(_chained[i]).XRight < x)
         {
             i++;
         }

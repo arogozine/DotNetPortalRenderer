@@ -1,8 +1,8 @@
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
-using RenderingEngine.Loading;
 using RenderingEngine.Simulation;
+using Tests.RenderingEngine.Rendering;
 
 namespace Tests.RenderingEngine.Simulation;
 
@@ -55,7 +55,7 @@ public class SectorLocatorTests
     }
 
     private static RenderableSector[] Renderable(params SectorDefinition[] sectors) =>
-        [.. sectors.Select(GameRenderStateLoader.ParseMapSector)];
+        [.. sectors.Select(TestSectors.Parse)];
 
     [Theory]
     [InlineData(150f, 0)]

@@ -2,7 +2,6 @@ using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
-using RenderingEngine.Loading;
 using RenderingEngine.Loading.Common;
 using RenderingEngine.Rendering;
 using RenderingEngine.Rendering.Textures;
@@ -67,7 +66,7 @@ public unsafe class EyeOnWallRenderTests
 
         TexturePropertiesPass.DetermineUntiledTextures([west, east]);
 
-        return [GameRenderStateLoader.ParseMapSector(west.Build()), GameRenderStateLoader.ParseMapSector(east.Build())];
+        return [TestSectors.Parse(west.Build()), TestSectors.Parse(east.Build())];
     }
 
     [Theory]

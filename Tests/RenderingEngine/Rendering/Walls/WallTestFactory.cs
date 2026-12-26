@@ -2,7 +2,6 @@
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Geometry;
-using RenderingEngine.Loading;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Walls;
 
@@ -57,7 +56,7 @@ internal static class WallTestFactory
             IsMirror = mirror
         };
 
-        return new RenderableWall { Line = line, Sector = sector, Index = index ?? GameRenderStateLoader.NextMapWallIndex() };
+        return new RenderableWall { Line = line, Sector = sector, Index = index ?? TestSectors.NextWallIndex() };
     }
 
     /// <summary>
@@ -82,5 +81,5 @@ internal static class WallTestFactory
         return wall;
     }
 
-    public static WallHelper CreateHelper(RenderContext context) => new(Width, Height, context);
+    public static WallHelper CreateHelper(WallFrameBuffer walls) => new(Width, Height, walls);
 }

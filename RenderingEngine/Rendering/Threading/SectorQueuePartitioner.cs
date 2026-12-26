@@ -6,24 +6,21 @@ namespace RenderingEngine.Rendering.Threading;
 /// Splits the sectors queued for a depth between the two render threads.
 /// AI Assisted.
 /// </summary>
-internal static class SectorQueuePartitioner
+internal sealed class SectorQueuePartitioner
 {
-    [ThreadStatic]
-    private static HashSet<RenderableSector>? _seen;
-    
-    [ThreadStatic]
-    private static HashSet<RenderableSector>? _repeated;
+    private readonly HashSet<RenderableSector> _seen = [];
+    private readonly HashSet<RenderableSector> _repeated = [];
 
     /// <summary>
     /// A sector object queued more than once in a depth (reached through several portals) shares its wall state between
     /// those entries, so all of its entries are kept on thread A, in queue order. Mirrored copies are separate objects and
     /// need no such care. The remaining entries are split evenly.
     /// </summary>
-    public static void Partition(
+    public void Partition(
         ReadOnlySpan<NeighborsToRender> queue, List<NeighborsToRender> threadAQueue, List<NeighborsToRender> threadBQueue)
     {
-        HashSet<RenderableSector> seen = _seen ??= [];
-        HashSet<RenderableSector> repeated = _repeated ??= [];
+        HashSet<RenderableSector> seen = _seen;
+        HashSet<RenderableSector> repeated = _repeated;
         seen.Clear();
         repeated.Clear();
 

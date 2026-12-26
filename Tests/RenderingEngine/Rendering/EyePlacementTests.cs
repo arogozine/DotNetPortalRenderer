@@ -2,7 +2,6 @@ using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
-using RenderingEngine.Loading;
 using RenderingEngine.Loading.Common;
 using RenderingEngine.Rendering;
 
@@ -49,7 +48,7 @@ public class EyePlacementTests
             });
         }
 
-        return GameRenderStateLoader.ParseMapSector(sector.Build());
+        return TestSectors.Parse(sector.Build());
     }
 
     [Theory]

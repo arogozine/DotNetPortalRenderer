@@ -16,12 +16,12 @@ public class MirroredSpriteTests
     // sin 0, cos 1: a map point (x, y) is seen at screen x = -y with depth x
     private static readonly PlayerFrame Player = WallTestFactory.CreatePlayer();
 
-    private readonly RenderContext _context = new();
+    private readonly SpriteFrameBuffer _spriteFrames = new();
 
     private SpriteHelper Helper()
     {
-        SpriteHelper helper = new(WallTestFactory.Width, WallTestFactory.Height, new AssetStore(), _context,
-            new SpriteClipper(WallTestFactory.Width, WallTestFactory.Height, _context.SpriteFrames));
+        SpriteHelper helper = new(WallTestFactory.Width, WallTestFactory.Height, new AssetStore(), _spriteFrames,
+            new SpriteClipper(WallTestFactory.Width, WallTestFactory.Height, _spriteFrames));
 
         // one layer without walls, so nothing hides the sprites
         LayerWalls layers = new();
@@ -31,9 +31,9 @@ public class MirroredSpriteTests
         return helper;
     }
 
-    private SpriteTransform Transform() => new(_context);
+    private SpriteTransform Transform() => new(_spriteFrames);
 
-    private ref SpriteFrame F(RenderableSprite sprite) => ref _context.SpriteFrames.For(sprite);
+    private ref SpriteFrame F(RenderableSprite sprite) => ref _spriteFrames.For(sprite);
 
     private static MirrorView Reflect(float x, MirrorView? parent = null) =>
         new(parent is null ? 1 : 2, parent,

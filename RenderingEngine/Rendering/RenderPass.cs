@@ -18,7 +18,8 @@ internal sealed unsafe class FrameResources
     /// <summary>distance factor of each screen row, and of the bottom edge. Its length follows the height, unlike the buckets.</summary>
     public required float* RowDistances { get; init; }
     public required DynamicAlignedMemoryPool SpriteCacheMemoryPool { get; init; }
-    public required RenderContext Context { get; init; }
+    public required WallFrameBuffer WallFrames { get; init; }
+    public required SpriteFrameBuffer SpriteFrames { get; init; }
     public required TextureStore Textures { get; init; }
     public required AssetStore Assets { get; init; }
 }
@@ -35,7 +36,8 @@ internal abstract unsafe class RenderPass
     protected readonly AlignedMemoryPool MemoryPool;
     protected readonly float* RowDistances;
     protected readonly DynamicAlignedMemoryPool SpriteCacheMemoryPool;
-    protected readonly RenderContext Context;
+    protected readonly WallFrameBuffer WallFrames;
+    protected readonly SpriteFrameBuffer SpriteFrames;
     protected readonly TextureStore Textures;
     protected readonly AssetStore Assets;
 
@@ -47,7 +49,8 @@ internal abstract unsafe class RenderPass
         MemoryPool = resources.MemoryPool;
         RowDistances = resources.RowDistances;
         SpriteCacheMemoryPool = resources.SpriteCacheMemoryPool;
-        Context = resources.Context;
+        WallFrames = resources.WallFrames;
+        SpriteFrames = resources.SpriteFrames;
         Textures = resources.Textures;
         Assets = resources.Assets;
     }

@@ -8,25 +8,25 @@ using RenderingEngine.Rendering.Memory;
 namespace RenderingEngine.Rendering.Walls;
 
 // AI Assisted
-// per-wall projection, texture and clamp calculations. The renderer owns one instance and passes in its pool and render context.
+// per-wall projection, texture and clamp calculations. The renderer owns one instance and passes in its pool and wall frames.
 internal unsafe sealed class WallPass
 {
     private readonly int _pixelWidth;
     private readonly AlignedMemoryPool _memoryPool;
-    private readonly RenderContext _context;
+    private readonly WallFrameBuffer _frames;
 
-    public WallPass(int pixelWidth, AlignedMemoryPool memoryPool, RenderContext context)
+    public WallPass(int pixelWidth, AlignedMemoryPool memoryPool, WallFrameBuffer frames)
     {
         _pixelWidth = pixelWidth;
         _memoryPool = memoryPool;
-        _context = context;
+        _frames = frames;
     }
 
     internal void CalculateUpperTextureYIncrement(RenderablePortalWall portalWall, GameTextureInfo textureInfo,
         MemoryPoolBucket topBucket = MemoryPoolBucket.WallStartClamped)
     {
         RenderableWall wall = portalWall.Wall;
-        ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
+        ref WallFrame wallFrame = ref _frames.For(wall);
 
         float textureStart = textureInfo.YOffset << 16;
 
@@ -158,7 +158,7 @@ internal unsafe sealed class WallPass
         }
 
         RenderableWall wall = portalWall.Wall;
-        ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
+        ref WallFrame wallFrame = ref _frames.For(wall);
 
         int textureStart = textureInfo.YOffset << 16;
 
@@ -190,7 +190,7 @@ internal unsafe sealed class WallPass
     private void CalculateLowerTextureYIncrementForSwappedWalls(RenderablePortalWall portalWall, GameTextureInfo textureInfo, ReadOnlySpan<RenderableSector> sectors)
     {
         RenderableWall wall = portalWall.Wall;
-        ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
+        ref WallFrame wallFrame = ref _frames.For(wall);
 
         int textureStart = textureInfo.YOffset << 16;
 
@@ -373,7 +373,7 @@ internal unsafe sealed class WallPass
         float* distance = _memoryPool.GetBucketPtr<float>(MemoryPoolBucket.Distance);
 
         RenderableWall wall = renderableWall.Wall;
-        ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
+        ref WallFrame wallFrame = ref _frames.For(wall);
 
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
@@ -447,7 +447,7 @@ internal unsafe sealed class WallPass
         int width = _pixelWidth;
 
         RenderableWall wall = renderableWall.Wall;
-        ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
+        ref WallFrame wallFrame = ref _frames.For(wall);
 
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
@@ -631,7 +631,7 @@ internal unsafe sealed class WallPass
         int width = _pixelWidth;
 
         RenderableWall wall = renderableWall.Wall;
-        ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
+        ref WallFrame wallFrame = ref _frames.For(wall);
 
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
@@ -1151,12 +1151,12 @@ internal unsafe sealed class WallPass
         return statusY;
     }
 
-    internal Span<ushort> DetermineMaxHorizontalRenderingDistance(RenderablePortalWall renderableWall, uint* wallStartPtr, uint* wallEndPtr, bool usePrimaryTempBuckets)
+    internal Span<ushort> DetermineMaxHorizontalRenderingDistance(RenderablePortalWall renderableWall, uint* wallStartPtr, uint* wallEndPtr, ushort* runsPtr)
     {
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
 
-        Span<ushort> repeatedCount = _memoryPool.GetBucket<ushort>(usePrimaryTempBuckets ? MemoryPoolBucket.Temp : MemoryPoolBucket.Temp3)[wallFromX..(wallToX + 1)];
+        Span<ushort> repeatedCount = new(runsPtr + wallFromX, wallToX - wallFromX + 1);
         repeatedCount.Fill((ushort)repeatedCount.Length);
 
         // set repeat count to 0 where there is nothing to draw
@@ -1217,7 +1217,7 @@ internal unsafe sealed class WallPass
 
     internal (bool RenderLower, bool RenderUpper, bool IsBasicWall) CalculateCanRenderPortalWall(ReadOnlySpan<RenderableSector> sectors, RenderableWall wall)
     {
-        ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
+        ref WallFrame wallFrame = ref _frames.For(wall);
         Debug.Assert(wall.Neighbor != null);
 
         RenderableSector sector = wall.Sector;
@@ -1229,8 +1229,8 @@ internal unsafe sealed class WallPass
 
         if (wallSloped)
         {
-            (float floorZ_a, float ceilingZ_a) = ViewSlopeMath.CalculateZAtRotatedPoint(sector, wallFrame.R1, _context.WallFrames);
-            (float floorZ_b, float ceilingZ_b) = ViewSlopeMath.CalculateZAtRotatedPoint(sector, wallFrame.R2, _context.WallFrames);
+            (float floorZ_a, float ceilingZ_a) = ViewSlopeMath.CalculateZAtRotatedPoint(sector, wallFrame.R1, _frames);
+            (float floorZ_b, float ceilingZ_b) = ViewSlopeMath.CalculateZAtRotatedPoint(sector, wallFrame.R2, _frames);
 
             (float p_floorZ_a, float p_ceilingZ_a) = SlopeMath.CalculateZAtPoint(neighborSector, wallFrame.R1, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);
             (float p_floorZ_b, float p_ceilingZ_b) = SlopeMath.CalculateZAtPoint(neighborSector, wallFrame.R2, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);

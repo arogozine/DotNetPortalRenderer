@@ -23,10 +23,10 @@ internal sealed class SpriteHelper
     private readonly SpriteLayers _layers = new();
     private readonly List<RenderableSprite> _visible = [];
 
-    public SpriteHelper(int width, int height, AssetStore assets, RenderContext context, SpriteClipper clipper)
+    public SpriteHelper(int width, int height, AssetStore assets, SpriteFrameBuffer frames, SpriteClipper clipper)
     {
-        _frames = context.SpriteFrames;
-        _transform = new SpriteTransform(context);
+        _frames = frames;
+        _transform = new SpriteTransform(frames);
         _culler = new SpriteCuller(width, height);
         _visibility = new SpriteSectorVisibility(_frames);
         _projection = new SpriteProjection(width, height, assets);
@@ -36,6 +36,9 @@ internal sealed class SpriteHelper
 
     /// <summary>the sprites of a portal layer, in drawing order</summary>
     public ReadOnlySpan<RenderableSprite> Layer(int layer) => _layers[layer];
+
+    // the copies made for mirrored views are not valid afterwards
+    public void ResetFrame() => _transform.ResetFrame();
 
     /// <param name="layerWalls">the walls of the frame, which hide the sprites behind them</param>
     public void BeginFrame(LayerWalls layerWalls, float yaw)

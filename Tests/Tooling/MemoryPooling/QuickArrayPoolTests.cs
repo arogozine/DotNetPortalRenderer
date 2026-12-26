@@ -120,34 +120,4 @@ public class QuickArrayPoolTests
         }
     }
 
-    [Fact]
-    public void Request_ConcurrentCallsFromMultipleThreads_CompleteWithoutExceptionAndProduceNonOverlappingSegments()
-    {
-        var pool = new QuickArrayPool<int>();
-        const int threadCount = 8;
-        const int requestsPerThread = 50;
-        const int requestSize = 4;
-
-        var allSegments = new System.Collections.Concurrent.ConcurrentBag<ArraySegment<int>>();
-
-        Parallel.For(0, threadCount, _ =>
-        {
-            for (int i = 0; i < requestsPerThread; i++)
-            {
-                allSegments.Add(pool.Request(requestSize));
-            }
-        });
-
-        Assert.Equal(threadCount * requestsPerThread, allSegments.Count);
-
-        var byArray = allSegments.GroupBy(s => s.Array);
-        foreach (var group in byArray)
-        {
-            var ranges = group.Select(s => (s.Offset, s.Count)).OrderBy(r => r.Offset).ToList();
-            for (int i = 1; i < ranges.Count; i++)
-            {
-                Assert.True(ranges[i].Offset >= ranges[i - 1].Offset + ranges[i - 1].Count);
-            }
-        }
-    }
 }

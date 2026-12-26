@@ -18,7 +18,7 @@ public class SpriteFrameUpdate
 {
     private const int SpriteCount = 512;
 
-    private RenderContext _context = null!;
+    private SpriteFrameBuffer _spriteFrames = null!;
     private SpriteHelper _helper = null!;
     private readonly LayerWalls _layers = new();
     private RenderableSprite[] _sprites = null!;
@@ -36,8 +36,8 @@ public class SpriteFrameUpdate
     {
         var random = new Random(42);
         var assets = new AssetStore();
-        _context = new RenderContext();
-        _helper = new SpriteHelper(640, 400, assets, _context, new SpriteClipper(640, 400, _context.SpriteFrames));
+        _spriteFrames = new SpriteFrameBuffer();
+        _helper = new SpriteHelper(640, 400, assets, _spriteFrames, new SpriteClipper(640, 400, _spriteFrames));
         _layers.AddLayer([LayerWall.FromLine(320, 639, new Vector2(-1000, 150), new Vector2(1000, 150), solid: true, viewId: 0)], []);
 
         var texture = new DoomTexture("SPRITE", 32, 32, new BGRA[32 * 32]);
@@ -74,7 +74,7 @@ public class SpriteFrameUpdate
     [Benchmark]
     public int MirroredView()
     {
-        _context.Clear();
+        _helper.ResetFrame();
         _helper.BeginFrame(_layers, _player.Yaw);
         return _helper.AddView(_player, _sprites, _sectors, _viewSectorIds, _view).Length;
     }

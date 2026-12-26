@@ -21,7 +21,7 @@ public class WallOcclusionTests
         var entry = new NeighborsToRender();
         entry.Initialize(sector);
 
-        return WallTestFactory.CreateHelper(new RenderContext())
+        return WallTestFactory.CreateHelper(new WallFrameBuffer())
             .DetermineWallsToRender(sector, parents, entry, Player, frame: 1)
             .ToArray().Select(w => w.Id).Order().ToArray();
     }

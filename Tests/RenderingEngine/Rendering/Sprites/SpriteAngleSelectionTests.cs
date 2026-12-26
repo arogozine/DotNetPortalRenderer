@@ -12,10 +12,10 @@ public class SpriteAngleSelectionTests
 {
     private const float Step = MathF.PI / 4;
 
-    private readonly RenderContext _context = new();
+    private readonly SpriteFrameBuffer _spriteFrames = new();
     private int _nextIndex;
 
-    private ref SpriteFrame F(RenderableSprite sprite) => ref _context.SpriteFrames.For(sprite);
+    private ref SpriteFrame F(RenderableSprite sprite) => ref _spriteFrames.For(sprite);
 
     private sealed class TestTexture : GameTexture
     {
@@ -72,7 +72,7 @@ public class SpriteAngleSelectionTests
 
     private void Rotate(RenderableSprite sprite, PlayerFrame player)
     {
-        var transform = new SpriteTransform(_context);
+        var transform = new SpriteTransform(_spriteFrames);
         _ = transform.Place(sprite, new SpriteCamera(player));
     }
 

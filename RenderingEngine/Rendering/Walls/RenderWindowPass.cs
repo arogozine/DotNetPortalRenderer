@@ -1,6 +1,7 @@
 using RenderingEngine.Rendering.Memory;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
+using Tooling;
 
 namespace RenderingEngine.Rendering.Walls;
 
@@ -19,6 +20,7 @@ internal sealed class RenderWindowPass : RenderPass
         ReadOnlySpan<RenderableSector> sectors,
         RenderableSector sector,
         List<RenderablePortalWall> renderableWalls,
+        DynamicObjectPool<RenderablePortalWall> portalWalls,
         Span<RenderableWall> walls)
     {
         renderableWalls.Clear();
@@ -52,7 +54,7 @@ internal sealed class RenderWindowPass : RenderPass
         {
             RenderableWall wall = walls[s];
 
-            RenderColumnStatus status = ClaimWallColumns(wall, sector, sectors, sectorFromX, sectorToX, renderableWalls);
+            RenderColumnStatus status = ClaimWallColumns(wall, sector, sectors, sectorFromX, sectorToX, renderableWalls, portalWalls);
             sectorStatus |= status;
         }
 
@@ -64,9 +66,10 @@ internal sealed class RenderWindowPass : RenderPass
         RenderableSector sector,
         ReadOnlySpan<RenderableSector> sectors,
         int sectorFromX, int sectorToX,
-        List<RenderablePortalWall> renderableWalls)
+        List<RenderablePortalWall> renderableWalls,
+        DynamicObjectPool<RenderablePortalWall> portalWalls)
     {
-        ref readonly WallFrame wallFrame = ref Context.WallFrames.For(wall);
+        ref readonly WallFrame wallFrame = ref WallFrames.For(wall);
         int wallXLeft = wallFrame.XLeft;
         Debug.Assert(wall is not null);
 
@@ -183,7 +186,7 @@ internal sealed class RenderWindowPass : RenderPass
 
         void AddFragment(int fromX, int toX)
         {
-            RenderablePortalWall rw = Context.RenderablePortalWallPool.GetOrCreate();
+            RenderablePortalWall rw = portalWalls.GetOrCreate();
             rw.Initialize(wall, fromX, toX, fromX - wallXLeft, status);
             renderableWalls.Add(rw);
 
@@ -197,7 +200,7 @@ internal sealed class RenderWindowPass : RenderPass
         int sectorFromX, int sectorToX,
         RenderableWall wall)
     {
-        ref readonly WallFrame wallFrame = ref Context.WallFrames.For(wall);
+        ref readonly WallFrame wallFrame = ref WallFrames.For(wall);
         // clamp to sector window
         int wallFromX = Math.Max(sectorFromX, wallFrame.XLeft);
         int wallToX = Math.Min(sectorToX, wallFrame.XRight);

@@ -36,7 +36,8 @@ internal sealed unsafe class BuildRules : GameRules
 
     public override ushort* CalculateTransparentWall(
         ReadOnlySpan<RenderableSector> sectors,
-        RenderWindowWallSnapshot renderableWall)
+        TransparentWall renderableWall,
+        ushort* runsPtr)
     {
         int width = PixelWidth;
 
@@ -46,7 +47,7 @@ internal sealed unsafe class BuildRules : GameRules
         Span<int> windowBottom = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[offset..];
 
         RenderableWall wall = renderableWall.Wall;
-        ref WallFrame wallFrame = ref Context.WallFrames.For(wall);
+        ref WallFrame wallFrame = ref WallFrames.For(wall);
         int wallFromXOffset = renderableWall.Offset;
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
@@ -87,8 +88,7 @@ internal sealed unsafe class BuildRules : GameRules
 
         int* portalFromClampedPtr = this.MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalFromClamped);
         int* portalToClampedPtr = this.MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalToClamped);
-        ushort* repeatedCountPtr = this.MemoryPool.GetBucketPtr<ushort>(MemoryPoolBucket.Temp);
-        repeatedCountPtr += wallFromX;
+        ushort* repeatedCountPtr = runsPtr + wallFromX;
 
         int length = wallToX - wallFromX + 1;  // inclusive column count
 
@@ -152,7 +152,7 @@ internal sealed unsafe class BuildRules : GameRules
         int width,
         int textureWidth,
         int textureHeight,
-        MemoryPoolBucket repeatedCountBucket)
+        ushort* runsPtr)
     {
         float yTextureIncr = ((float)textureHeight) / PixelHeight;
 
@@ -184,7 +184,7 @@ internal sealed unsafe class BuildRules : GameRules
 
             int length = sectorToX - sectorFromX + 1;  // inclusive column count
 
-            Span<ushort> repeatedCount = MemoryPool.GetBucket<ushort>(repeatedCountBucket)[sectorFromX..(sectorToX + 1)];
+            Span<ushort> repeatedCount = new(runsPtr + sectorFromX, length);
 
             for (int x = sectorFromX; x <= sectorToX; x++)
             {

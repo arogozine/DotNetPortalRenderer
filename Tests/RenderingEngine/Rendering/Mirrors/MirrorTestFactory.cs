@@ -1,6 +1,5 @@
 using SoftwareRendererModels.FixedState;
 using System.Numerics;
-using RenderingEngine.Loading;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Mirrors;
 
@@ -71,7 +70,7 @@ internal static class MirrorTestFactory
         (SectorDefinition room, SectorDefinition next) = CreateRoomPair(settings, floorSlope);
 
         return new MirroredSectorTable(
-            [GameRenderStateLoader.ParseMapSector(room), GameRenderStateLoader.ParseMapSector(next)],
+            [TestSectors.Parse(room), TestSectors.Parse(next)],
             walls ?? new WallFrameBuffer(), capacity);
     }
 

@@ -2,7 +2,6 @@ using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
-using RenderingEngine.Loading;
 using RenderingEngine.Loading.Common;
 using RenderingEngine.Rendering;
 using RenderingEngine.Rendering.Textures;
@@ -83,9 +82,9 @@ public unsafe class ParallelRenderTests
         TexturePropertiesPass.DetermineUntiledTextures([hall, lowerRoom, upperRoom]);
         RenderableSector[] sectors =
         [
-            GameRenderStateLoader.ParseMapSector(hall.Build()),
-            GameRenderStateLoader.ParseMapSector(lowerRoom.Build()),
-            GameRenderStateLoader.ParseMapSector(upperRoom.Build())
+            TestSectors.Parse(hall.Build()),
+            TestSectors.Parse(lowerRoom.Build()),
+            TestSectors.Parse(upperRoom.Build())
         ];
 
         return sectors;

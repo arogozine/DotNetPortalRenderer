@@ -1,5 +1,6 @@
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
+using RenderingEngine.Loading.Build;
 using RenderingEngine.Rendering.Textures;
 
 namespace Tests.RenderingEngine.Rendering.Textures;
@@ -139,7 +140,7 @@ public class FlatTextureOrientationTests
     [InlineData(-7f, -3f)]
     public void WallAlignmentAngle_WallDirectionBecomesRotatedXAxis(float dx, float dy)
     {
-        (float sin, float cos) = MathF.SinCos(FlatTextureOrientation.WallAlignmentAngle(dx, dy));
+        (float sin, float cos) = MathF.SinCos(BuildOffsetPass.WallAlignmentAngle(dx, dy));
 
         float alongWall = dx * cos - dy * sin;
         float perpendicular = dx * sin + dy * cos;

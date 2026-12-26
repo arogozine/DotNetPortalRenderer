@@ -7,13 +7,13 @@ namespace Tests.RenderingEngine.Rendering.Walls;
 // AI Assisted
 public class WallComparerTests
 {
-    private readonly RenderContext _context = new();
+    private readonly WallFrameBuffer _wallFrames = new();
 
     private SoftwareRendererModels.RenderState.RenderableWall Wall(float x1, float y1, float x2, float y2) =>
-        WallTestFactory.Rotate(WallTestFactory.CreateWall(WallTestFactory.CreateSector(), 0, new Vector2(x1, y1), new Vector2(x2, y2)), _context.WallFrames);
+        WallTestFactory.Rotate(WallTestFactory.CreateWall(WallTestFactory.CreateSector(), 0, new Vector2(x1, y1), new Vector2(x2, y2)), _wallFrames);
 
     private int Compare(SoftwareRendererModels.RenderState.RenderableWall x, SoftwareRendererModels.RenderState.RenderableWall y) =>
-        WallComparer.Compare(x, y, _context.WallFrames);
+        WallComparer.Compare(x, y, _wallFrames);
 
     [Fact]
     public void Compare_NearerParallelWall_IsInFront()
@@ -91,7 +91,7 @@ public class WallComparerTests
         SoftwareRendererModels.RenderState.RenderableWall Rotated(Vector2 a, Vector2 b)
         {
             var wall = WallTestFactory.CreateWall(sector, 0, a, b);
-            return WallTestFactory.Rotate(wall, _context.WallFrames, sin, cos, playerX, playerY);
+            return WallTestFactory.Rotate(wall, _wallFrames, sin, cos, playerX, playerY);
         }
 
         var doorway = Rotated(new Vector2(-1868, 3476), new Vector2(-1868, 3588));

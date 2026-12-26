@@ -4,8 +4,8 @@ using SoftwareRendererModels.RenderState;
 using SoftwareRendererModels.GameState;
 using System.Numerics;
 using RenderingEngine.Geometry;
-using RenderingEngine.Loading;
 using RenderingEngine.Simulation;
+using Tests.RenderingEngine.Rendering;
 
 namespace Tests.RenderingEngine.Simulation;
 
@@ -54,7 +54,7 @@ public class PlayerControllerTests
             });
         }
 
-        return new RenderableMap([GameRenderStateLoader.ParseMapSector(sector)], []);
+        return new RenderableMap([TestSectors.Parse(sector)], []);
     }
 
     private static PlayerState Apply(PlayerInput input, float x = 500f)

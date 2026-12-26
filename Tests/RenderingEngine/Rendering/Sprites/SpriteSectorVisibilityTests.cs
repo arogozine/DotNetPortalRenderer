@@ -3,7 +3,6 @@ using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine;
-using RenderingEngine.Loading;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Sprites;
 
@@ -12,7 +11,7 @@ namespace Tests.RenderingEngine.Rendering.Sprites;
 // AI Assisted
 public class SpriteSectorVisibilityTests
 {
-    private readonly RenderContext _context = new();
+    private readonly SpriteFrameBuffer _spriteFrames = new();
 
     // three rooms in a row along x: [0, 10], [10, 20] and [20, 30]. The wall y = 0 and y = 10 are solid.
     private static readonly RenderableSector[] Rooms =
@@ -23,7 +22,7 @@ public class SpriteSectorVisibilityTests
     ];
 
     private static RenderableSector Room(int id, float x, int? west, int? east) =>
-        GameRenderStateLoader.ParseMapSector(CreateMapSector(id,
+        TestSectors.Parse(CreateMapSector(id,
             CreateLine(id * 4, new Vector2(x, 0), new Vector2(x + 10, 0)),
             CreateLine((id * 4) + 1, new Vector2(x + 10, 0), new Vector2(x + 10, 10), sectorTo: east),
             CreateLine((id * 4) + 2, new Vector2(x + 10, 10), new Vector2(x, 10)),
@@ -93,7 +92,7 @@ public class SpriteSectorVisibilityTests
     };
 
     private bool IsVisible(RenderableSprite sprite, params int[] rendered) =>
-        new SpriteSectorVisibility(_context.SpriteFrames)
+        new SpriteSectorVisibility(_spriteFrames)
             .IsVisible(sprite, Rooms, rendered.ToHashSet(), Vector2.UnitX);
 
     [Fact]
@@ -173,15 +172,15 @@ public class SpriteSectorVisibilityTests
         PlayerFrame player = new() { Sin = 0f, Cos = 1f, X = -5f, Y = 5f, Z = 0f };
         RenderableSprite moved = Create(kind, default);
         RenderableSprite placed = Create(kind, offset);
-        RenderContext other = new();
+        SpriteFrameBuffer other = new();
 
-        _ = new SpriteTransform(_context).Place(moved, new SpriteCamera(player));
+        _ = new SpriteTransform(_spriteFrames).Place(moved, new SpriteCamera(player));
         moved.MoveTo(moved.Location + offset, 0);
-        _ = new SpriteTransform(_context).Place(moved, new SpriteCamera(player));
+        _ = new SpriteTransform(_spriteFrames).Place(moved, new SpriteCamera(player));
         _ = new SpriteTransform(other).Place(placed, new SpriteCamera(player));
 
-        SpriteFrame actual = _context.SpriteFrames.For(moved);
-        SpriteFrame expected = other.SpriteFrames.For(placed);
+        SpriteFrame actual = _spriteFrames.For(moved);
+        SpriteFrame expected = other.For(placed);
         Assert.Equal(expected.PointA, actual.PointA);
         Assert.Equal(expected.PointB, actual.PointB);
         Assert.Equal(expected.R1, actual.R1);

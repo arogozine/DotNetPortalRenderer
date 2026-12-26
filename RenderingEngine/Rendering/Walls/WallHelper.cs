@@ -2,6 +2,7 @@
 using System.Numerics;
 using RenderingEngine.Geometry;
 using RenderingEngine.Rendering.Memory;
+using Tooling;
 
 namespace RenderingEngine.Rendering.Walls;
 
@@ -11,18 +12,22 @@ namespace RenderingEngine.Rendering.Walls;
 /// </summary>
 internal sealed class WallHelper
 {
-    private readonly RenderContext _context;
+    private readonly WallFrameBuffer _frames;
     private readonly WallPlaneProjection _projection;
     private readonly WallCuller _culler;
     private readonly WallOrdering _ordering;
+    private readonly QuickArrayPool<RenderableWall> _rotatedWalls = new();  // reused from one frame to the next
 
-    public WallHelper(int width, int height, RenderContext context)
+    public WallHelper(int width, int height, WallFrameBuffer frames)
     {
-        _context = context;
-        _projection = new WallPlaneProjection(width, height, context);
-        _culler = new WallCuller(width, context);
-        _ordering = new WallOrdering(context);
+        _frames = frames;
+        _projection = new WallPlaneProjection(width, height, frames);
+        _culler = new WallCuller(width, frames);
+        _ordering = new WallOrdering(frames);
     }
+
+    // the walls returned by this helper are not valid afterwards
+    public void ResetFrame() => _rotatedWalls.ClearAndOptimize();
 
     public Span<RenderableWall> DetermineWallsToRender(RenderableSector sector, ReadOnlySpan<RenderableWall> portalWallsToOcclude, NeighborsToRender sectorInfo, PlayerFrame player, int frame)
     {
@@ -57,13 +62,13 @@ internal sealed class WallHelper
     public Span<RenderableWall> CalculateRotatedWallsRelativeToPlayer(RenderableSector sector, PlayerFrame player, int frame)
     {
         ReadOnlySpan<RenderableWall> walls = sector.Walls;
-        Span<RenderableWall> rotatedWalls = _context.RotatedWallArrayPool.Request(walls.Length);
+        Span<RenderableWall> rotatedWalls = _rotatedWalls.Request(walls.Length);
         int count = 0;
 
         for (int i = 0; i < walls.Length; i++)
         {
             RenderableWall wall = walls[i];
-            ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
+            ref WallFrame wallFrame = ref _frames.For(wall);
 
             RotateWallIfNeeded(wall, ref wallFrame, frame, player);
 
@@ -129,7 +134,7 @@ internal sealed class WallHelper
         for (int i = 0; i < sector.Walls.Length; i++)
         {
             RenderableWall wall = sector.Walls[i];
-            ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
+            ref WallFrame wallFrame = ref _frames.For(wall);
 
             if (!wall.IsPortal || wall.Neighbor == sector.Id)
             {

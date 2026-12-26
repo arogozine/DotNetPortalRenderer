@@ -2,6 +2,7 @@ using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
+using Tooling;
 
 namespace RenderingEngine.Rendering.Sprites;
 
@@ -9,15 +10,28 @@ namespace RenderingEngine.Rendering.Sprites;
 /// <summary>moves sprites into camera space, directly or through a mirror</summary>
 internal sealed class SpriteTransform
 {
-    private readonly RenderContext _context;
+    // copies of sprites for the mirrored views, reused from one frame to the next
+    private readonly DynamicObjectPool<RenderableBasicSprite> _basicCopies
+        = new(static () => new RenderableBasicSprite { Sprite = null! }, static s => s.Sprite = null!);
+    private readonly DynamicObjectPool<RenderableWallSprite> _wallCopies
+        = new(static () => new RenderableWallSprite { Sprite = null! }, static s => s.Sprite = null!);
+    private readonly DynamicObjectPool<RenderableFloorSprite> _floorCopies
+        = new(static () => new RenderableFloorSprite { Sprite = null! }, static s => s.Sprite = null!);
     private readonly SpriteFrameBuffer _frames;
     private readonly SpriteViewSelector _viewSelector;
 
-    public SpriteTransform(RenderContext context)
+    public SpriteTransform(SpriteFrameBuffer frames)
     {
-        _context = context;
-        _frames = context.SpriteFrames;
+        _frames = frames;
         _viewSelector = new SpriteViewSelector(_frames);
+    }
+
+    public void ResetFrame()
+    {
+        _basicCopies.Reset();
+        _wallCopies.Reset();
+        _floorCopies.Reset();
+        _frames.ResetCopies();
     }
 
     /// <summary>the width of the widest tile the sprite can show</summary>
@@ -86,9 +100,9 @@ internal sealed class SpriteTransform
     {
         RenderableSprite copy = s switch
         {
-            RenderableFloorSprite => _context.MirroredFloorSprite.GetOrCreate(),
-            RenderableWallSprite => _context.MirroredWallSprite.GetOrCreate(),
-            _ => _context.MirroredBasicSprite.GetOrCreate()
+            RenderableFloorSprite => _floorCopies.GetOrCreate(),
+            RenderableWallSprite => _wallCopies.GetOrCreate(),
+            _ => _basicCopies.GetOrCreate()
         };
 
         copy.Sprite = s.Sprite;

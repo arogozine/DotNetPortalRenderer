@@ -101,7 +101,7 @@ public class WallBunchFuzzTests
             for (int pass = 0; pass < 3; pass++)
             {
                 var shuffled = pass == 0 ? segs : segs.OrderBy(_ => rng.Next()).ToList();
-                var context = new RenderContext();
+                var wallFrames = new WallFrameBuffer();
                 RenderableSector sector = WallTestFactory.CreateSector(wallCount: shuffled.Count);
                 var walls = new RenderableWall[shuffled.Count];
 
@@ -112,15 +112,15 @@ public class WallBunchFuzzTests
 
                 var entry = new NeighborsToRender();
                 entry.Initialize(sector);
-                RenderableWall[] ordered = WallTestFactory.CreateHelper(context)
+                RenderableWall[] ordered = WallTestFactory.CreateHelper(wallFrames)
                     .DetermineWallsToRender(sector, [], entry, player, frame: 1).ToArray();
                 bool violated = false;
                 for (int i = 0; i < ordered.Length && !violated; i++)
                 {
                     for (int j = i + 1; j < ordered.Length && !violated; j++)
                     {
-                        int lo = Math.Max(context.WallFrames.For(ordered[i]).XLeft, context.WallFrames.For(ordered[j]).XLeft);
-                        int hi = Math.Min(context.WallFrames.For(ordered[i]).XRight, context.WallFrames.For(ordered[j]).XRight);
+                        int lo = Math.Max(wallFrames.For(ordered[i]).XLeft, wallFrames.For(ordered[j]).XLeft);
+                        int hi = Math.Min(wallFrames.For(ordered[i]).XRight, wallFrames.For(ordered[j]).XRight);
 
                         for (int x = lo; x <= hi; x++)
                         {

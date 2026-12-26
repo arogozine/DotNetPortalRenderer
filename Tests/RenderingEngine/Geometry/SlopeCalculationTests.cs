@@ -3,13 +3,13 @@ using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Geometry;
-using RenderingEngine.Loading;
 using RenderingEngine.Loading.Build;
 using RenderingEngine.Loading.Common;
 using RenderingEngine.Rendering;
 using RenderingEngine.Rendering.Memory;
 using static RenderingEngine.Geometry.SlopeMath;
 using static RenderingEngine.Rendering.ViewSlopeMath;
+using Tests.RenderingEngine.Rendering;
 
 namespace Tests.RenderingEngine.Geometry;
 
@@ -311,7 +311,7 @@ public class SlopeCalculationTests
         slopedSector.Walls.Add(ParseWallType(2027, 2027, in wall2027, in wall2028, in wall2028));
         slopedSector.Walls.Add(ParseWallType(2028, 2028, in wall2028, in wall2025, in wall2025));
 
-        return GameRenderStateLoader.ParseMapSector(slopedSector.Build());
+        return TestSectors.Parse(slopedSector.Build());
     }
 
     internal static (RenderableSector slopedSector, RenderableSector upperSector) Setup()
@@ -497,7 +497,7 @@ public class SlopeCalculationTests
         slopedSector.Walls.Add(ParseWallType(55, 55, in wall55, in wall56, in wall56));
         slopedSector.Walls.Add(ParseWallType(56, 51, in wall56, in wall51, in wall51));
 
-        return (GameRenderStateLoader.ParseMapSector(slopedSector.Build()), GameRenderStateLoader.ParseMapSector(upperSector.Build()));
+        return (TestSectors.Parse(slopedSector.Build()), TestSectors.Parse(upperSector.Build()));
     }
 
     internal static LineBuilder ParseWallType(int index, int j, in WallType wall, in WallType nextWall, in WallType point2Wall)

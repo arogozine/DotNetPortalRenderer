@@ -119,18 +119,4 @@ public class DynamicObjectPoolTests
         Assert.NotNull(second);
     }
 
-    [Fact]
-    public void GetOrCreate_ConcurrentCallsFromMultipleThreads_DoNotThrowAndAllReturnedObjectsAreNonNull()
-    {
-        var pool = new DynamicObjectPool<Widget>(w => w.Value = 0);
-        var bag = new System.Collections.Concurrent.ConcurrentBag<Widget>();
-
-        Parallel.For(0, 200, _ =>
-        {
-            bag.Add(pool.GetOrCreate());
-        });
-
-        Assert.Equal(200, bag.Count);
-        Assert.All(bag, Assert.NotNull);
-    }
 }

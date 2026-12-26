@@ -124,15 +124,16 @@ internal sealed unsafe class SpritePass : RenderPass
 
     public void DrawTransparentWall(
         ReadOnlySpan<RenderableSector> sectors,
-        RenderWindowWallSnapshot renderableWall)
+        TransparentWall renderableWall,
+        ColumnScratch scratch)
     {
         RenderableWall wall = renderableWall.Wall;
         GameTextureInfo textureInfo = wall.MiddleTexture!;
-        ref readonly WallFrame wallFrame = ref Context.WallFrames.For(wall);
+        ref readonly WallFrame wallFrame = ref WallFrames.For(wall);
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
 
-        ushort* repeatedCountPtr = _rules.CalculateTransparentWall(sectors, renderableWall);
+        ushort* repeatedCountPtr = _rules.CalculateTransparentWall(sectors, renderableWall, scratch.RunsPtr);
 
         _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCountPtr, wallToX - wallFromX + 1);
 
@@ -144,35 +145,36 @@ internal sealed unsafe class SpritePass : RenderPass
     public void DrawSprite(
         ReadOnlySpan<RenderableSector> sectors,
         RenderableSprite sprite,
-        RenderWindowSpriteSnapshot layer,
-        SpriteClipper clipper)
+        int depth,
+        SpriteClipper clipper,
+        ColumnScratch scratch)
     {
         switch (sprite)
         {
             case RenderableWallSprite renderableWallSprite:
-                DrawWallSprite(sectors, renderableWallSprite, layer, clipper.ColumnLayers(sprite));
+                DrawWallSprite(sectors, renderableWallSprite, depth, clipper.ColumnLayers(sprite), scratch);
                 break;
             case RenderableFloorSprite renderableFloorSprite:
-                DrawFloorSprite(sectors, renderableFloorSprite, layer, clipper);
+                DrawFloorSprite(sectors, renderableFloorSprite, depth, clipper, scratch);
                 break;
             case RenderableBasicSprite renderableSprite:
-                DrawFaceSprite(sectors, renderableSprite, layer, clipper.ColumnLayers(sprite));
+                DrawFaceSprite(sectors, renderableSprite, depth, clipper.ColumnLayers(sprite), scratch);
                 break;
         }
     }
 
-    private unsafe void DrawFaceSprite(ReadOnlySpan<RenderableSector> sectors, RenderableBasicSprite sprite, RenderWindowSpriteSnapshot layer,
-        ReadOnlySpan<int> columnLayers)
+    private unsafe void DrawFaceSprite(ReadOnlySpan<RenderableSector> sectors, RenderableBasicSprite sprite, int depth,
+        ReadOnlySpan<int> columnLayers, ColumnScratch scratch)
     {
-        ref SpriteFrame frame = ref Context.SpriteFrames.For(sprite);
+        ref SpriteFrame frame = ref SpriteFrames.For(sprite);
         uint* textureXLocationPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureXLocation);
         uint* textureYLocationPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.StartingYTexturePosition);
         uint* textureYIncrementPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureYIncrement);
         uint* portalFromClampedPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalFromClamped);
         uint* portalToClampedPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalToClamped);
-        ushort* repeatedCountPtr = this.MemoryPool.GetBucketPtr<ushort>(MemoryPoolBucket.Temp);
+        ushort* repeatedCountPtr = scratch.RunsPtr;
 
-        int bufferOffset = PixelWidth * layer.Depth;
+        int bufferOffset = PixelWidth * depth;
 
         Span<int> windowTopSpan = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[bufferOffset..];
         Span<int> windowBottomSpan = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[bufferOffset..];
@@ -199,8 +201,6 @@ internal sealed unsafe class SpritePass : RenderPass
 
         float cameraRay = -1f * EngineConstants.CameraPlaneX + cameraWidthIncr * spriteFromX;
 
-        Debug.Assert(layer.XLeft <= spriteFromX);
-
         float textureLen = texture.Width / frame.Length;
         int length = spriteToX - spriteFromX;
 
@@ -215,7 +215,7 @@ internal sealed unsafe class SpritePass : RenderPass
             int ceilingStart = windowTopSpan[x];
             int floorEnd = windowBottomSpan[x];
 
-            if (columnLayers[x - spriteFromX] != layer.Depth || floorEnd <= ceilingStart)
+            if (columnLayers[x - spriteFromX] != depth || floorEnd <= ceilingStart)
             {
                 repeatedCountPtr[x - spriteFromX] = 0;
                 continue;
@@ -257,18 +257,18 @@ internal sealed unsafe class SpritePass : RenderPass
         DrawSpriteShared(sector, sprite.Shade, frame.Flipped, repeatedCountPtr, spriteFromX, spriteToX, true, texture);
     }
 
-    private unsafe void DrawWallSprite(ReadOnlySpan<RenderableSector> sectors, RenderableWallSprite sprite, RenderWindowSpriteSnapshot layer,
-        ReadOnlySpan<int> columnLayers)
+    private unsafe void DrawWallSprite(ReadOnlySpan<RenderableSector> sectors, RenderableWallSprite sprite, int depth,
+        ReadOnlySpan<int> columnLayers, ColumnScratch scratch)
     {
-        ref readonly SpriteFrame frame = ref Context.SpriteFrames.For(sprite);
+        ref readonly SpriteFrame frame = ref SpriteFrames.For(sprite);
         uint* textureXLocationPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureXLocation);
         uint* textureYLocationPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.StartingYTexturePosition);
         uint* textureYIncrementPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.TextureYIncrement);
         uint* portalFromClampedPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalFromClamped);
         uint* portalToClampedPtr = this.MemoryPool.GetBucketPtr<uint>(MemoryPoolBucket.PortalToClamped);
-        ushort* repeatedCountPtr = this.MemoryPool.GetBucketPtr<ushort>(MemoryPoolBucket.Temp);
+        ushort* repeatedCountPtr = scratch.RunsPtr;
 
-        int bufferOffset = PixelWidth * layer.Depth;
+        int bufferOffset = PixelWidth * depth;
 
         Span<int> windowTop = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[bufferOffset..];
         Span<int> windowBottom = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[bufferOffset..];
@@ -293,8 +293,6 @@ internal sealed unsafe class SpritePass : RenderPass
         float spriteEndY = yPlaneInfo.WallEndY;
         float floorDistIncr = yPlaneInfo.FloorDistIncr;
 
-        Debug.Assert(layer.XLeft <= spriteFromX);
-
         int xOffset = 0;
 
         float xScale = texture.Width / frame.Length;
@@ -308,7 +306,7 @@ internal sealed unsafe class SpritePass : RenderPass
             int ceilingStart = windowTop[x];
             int floorEnd = windowBottom[x];
 
-            if (columnLayers[x - spriteFromX] != layer.Depth || floorEnd <= ceilingStart)
+            if (columnLayers[x - spriteFromX] != depth || floorEnd <= ceilingStart)
             {
                 repeatedCountPtr[x - spriteFromX] = 0;
                 continue;
@@ -460,11 +458,12 @@ internal sealed unsafe class SpritePass : RenderPass
     private void DrawFloorSprite(
         ReadOnlySpan<RenderableSector> sectors,
         RenderableFloorSprite sprite,
-        RenderWindowSpriteSnapshot layer,
-        SpriteClipper clipper)
+        int depth,
+        SpriteClipper clipper,
+        ColumnScratch scratch)
     {
-        ref SpriteFrame frame = ref Context.SpriteFrames.For(sprite);
-        ref FloorOutline outline = ref Context.SpriteFrames.Outline(sprite);
+        ref SpriteFrame frame = ref SpriteFrames.For(sprite);
+        ref FloorOutline outline = ref SpriteFrames.Outline(sprite);
         RenderableSector sector = sectors[sprite.SectorId];
 
         (float xScale, float yScale) = frame.Texture.GetScale();
@@ -474,11 +473,10 @@ internal sealed unsafe class SpritePass : RenderPass
 
         int width = PixelWidth;
 
-        // these buckets are free here: a floor sprite has no texture columns to prepare
-        Span<int> spriteWindowTop = MemoryPool.GetBucket<int>(MemoryPoolBucket.TextureXLocation)[..width];
-        Span<int> spriteWindowBottom = MemoryPool.GetBucket<int>(MemoryPoolBucket.TextureYIncrement)[..width];
+        Span<int> spriteWindowTop = new(scratch.RowsPtr, width);
+        Span<int> spriteWindowBottom = new(scratch.OtherRowsPtr, width);
 
-        int bufferOffset = PixelWidth * layer.Depth;
+        int bufferOffset = PixelWidth * depth;
 
         Span<int> windowTopSpan = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[bufferOffset..];
         Span<int> windowBottomSpan = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[bufferOffset..];
@@ -504,7 +502,7 @@ internal sealed unsafe class SpritePass : RenderPass
         Vector<float> originYV = Vector.Create(frame.PointA.Y);
 
         PopulateFloorTextureBounds(spriteWindowTop, spriteWindowBottom, in outline);
-        clipper.FloorRows(sprite, layer.Depth, out ReadOnlySpan<int> layerTops, out ReadOnlySpan<int> layerBottoms);
+        clipper.FloorRows(sprite, depth, out ReadOnlySpan<int> layerTops, out ReadOnlySpan<int> layerBottoms);
 
         Vector<float> xScaleV = Vector.Create(1f / xScale);
         Vector<float> yScaleV = Vector.Create(1f / yScale);
@@ -512,7 +510,7 @@ internal sealed unsafe class SpritePass : RenderPass
         int length = to - from + 1;
         int* portalFromClampedPtr = this.MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalFromClamped);
         int* portalToClampedPtr = this.MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.PortalToClamped);
-        ushort* repeatedCountPtr = this.MemoryPool.GetBucketPtr<ushort>(MemoryPoolBucket.Temp);
+        ushort* repeatedCountPtr = scratch.RunsPtr;
 
         for (int x = from; x <= to; x++)
         {

@@ -3,6 +3,7 @@
 namespace Tooling;
 
 // AI Assisted
+// not thread safe, each thread needs its own pool
 public sealed class DynamicObjectPool<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] T>
         where T : class
 {
@@ -10,7 +11,6 @@ public sealed class DynamicObjectPool<[DynamicallyAccessedMembers(DynamicallyAcc
     private T?[] _objects;
     private readonly Action<T> _reset;
     private readonly Func<T>? _factory;
-    private readonly Lock _lock = new();
 
     public DynamicObjectPool(Action<T> reset)
     {
@@ -30,25 +30,22 @@ public sealed class DynamicObjectPool<[DynamicallyAccessedMembers(DynamicallyAcc
 
     public T GetOrCreate()
     {
-        lock (_lock)
+        int index = ++_requestedObjectCount;
+
+        if (index >= _objects.Length)
         {
-            int index = ++_requestedObjectCount;
-
-            if (index >= _objects.Length)
-            {
-                Array.Resize(ref _objects, _objects.Length * 2);
-            }
-
-            T? obj = _objects[index];
-
-            if (obj == null)
-            {
-                obj = _factory is null ? Activator.CreateInstance<T>() : _factory();
-                _objects[index] = obj;
-            }
-
-            return obj;
+            Array.Resize(ref _objects, _objects.Length * 2);
         }
+
+        T? obj = _objects[index];
+
+        if (obj == null)
+        {
+            obj = _factory is null ? Activator.CreateInstance<T>() : _factory();
+            _objects[index] = obj;
+        }
+
+        return obj;
     }
 
     public void Reset()

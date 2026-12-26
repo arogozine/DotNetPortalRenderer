@@ -57,13 +57,13 @@ internal sealed unsafe class FlatPass : RenderPass
         PlayerFrame player,
         RenderableSector sector,
         int sectorFromX, int sectorToX,
-        bool temp1)
+        ColumnScratch scratch)
     {
         RenderColumnStatus* statusPtr = MemoryPool.GetBucketPtr<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
         int* ceilingStart = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
         int* wallStartSloped = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallStartClamped);
         int* floorEnd = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.FloorEnd);
-        int* wallStartClampedPtr = MemoryPool.GetBucketPtr<int>(temp1 ? MemoryPoolBucket.Temp : MemoryPoolBucket.Temp3);
+        int* wallStartClampedPtr = scratch.RowsPtr;
         wallStartClampedPtr += sectorFromX;
 
         bool rotated = sector.Settings.HasFlag(MapSectorSettings.RotateCeiling);
@@ -124,7 +124,7 @@ internal sealed unsafe class FlatPass : RenderPass
         ref uint ceilingTextureRef = ref Textures.GetBinaryRef<uint>(ceilingTexture.Texture, sector.CeilingTexture.Palette, sector.CeilingShade, transform);
         uint* screenPtr = (uint*)Buffer;
 
-        Span<ushort> repeatedCount = MemoryPool.GetBucket<ushort>(temp1 ? MemoryPoolBucket.Temp2 : MemoryPoolBucket.Temp4)[sectorFromX..(sectorToX + 1)];
+        Span<ushort> repeatedCount = new(scratch.RunsPtr + sectorFromX, sectorToX - sectorFromX + 1);
         repeatedCount.Fill((ushort)repeatedCount.Length);
 
         for (int x = sectorFromX; x <= sectorToX; x++)
@@ -159,15 +159,13 @@ internal sealed unsafe class FlatPass : RenderPass
         PlayerFrame player,
         RenderableSector sector,
         int sectorFromX, int sectorToX,
-        bool temp1)
+        ColumnScratch scratch)
     {
         RenderColumnStatus* statusPtr = MemoryPool.GetBucketPtr<RenderColumnStatus>(MemoryPoolBucket.RenderColumnStatus);
         int* wallEnd = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallEndClamped);
         int* floorEnd = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.FloorEnd);
         int* ceilingStart = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.CeilingStart);
-        // floor rendering uses Temp3/Temp4 (rather than Temp/Temp2, used by ceiling
-        // rendering) so it can run concurrently with ceiling rendering without racing on the same buffer
-        int* wallEndClampedPtr = MemoryPool.GetBucketPtr<int>(temp1 ? MemoryPoolBucket.Temp : MemoryPoolBucket.Temp3);
+        int* wallEndClampedPtr = scratch.RowsPtr;
         wallEndClampedPtr += sectorFromX;
 
         bool rotated = sector.Settings.HasFlag(MapSectorSettings.RotateFloor);
@@ -226,7 +224,7 @@ internal sealed unsafe class FlatPass : RenderPass
             alignWallYV = Vector.Create(y1);
         }
 
-        Span<ushort> repeatedCount = MemoryPool.GetBucket<ushort>(temp1 ? MemoryPoolBucket.Temp2 : MemoryPoolBucket.Temp4)[sectorFromX..(sectorToX + 1)];
+        Span<ushort> repeatedCount = new(scratch.RunsPtr + sectorFromX, sectorToX - sectorFromX + 1);
         repeatedCount.Fill((ushort)repeatedCount.Length);
 
         for (int x = sectorFromX; x <= sectorToX; x++)
@@ -558,8 +556,8 @@ internal sealed unsafe class FlatPass : RenderPass
         {
             if (slopeFloor is { } slopeFloorBoolean)
             {
-                (var planePoint, var planeNormal) = slopeFloorBoolean ? ViewSlopeMath.CalculatePlaneNormalFloor(sector, Context.WallFrames)
-                    : ViewSlopeMath.CalculatePlaneNormalCeil(sector, Context.WallFrames);
+                (var planePoint, var planeNormal) = slopeFloorBoolean ? ViewSlopeMath.CalculatePlaneNormalFloor(sector, WallFrames)
+                    : ViewSlopeMath.CalculatePlaneNormalCeil(sector, WallFrames);
 
                 // Convert scalar plane data into vectors
                 nX = Vector.Create(planeNormal.X);

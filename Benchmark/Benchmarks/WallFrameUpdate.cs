@@ -16,7 +16,6 @@ public class WallFrameUpdate
     private const int SectorCount = 8;
     private const int WallsPerSector = 64;
 
-    private RenderContext _context = null!;
     private WallHelper _helper = null!;
     private RenderableSector[] _sectors = null!;
     private PlayerFrame _player = null!;
@@ -25,8 +24,7 @@ public class WallFrameUpdate
     [GlobalSetup]
     public void Setup()
     {
-        _context = new RenderContext();
-        _helper = new WallHelper(640, 400, _context);
+        _helper = new WallHelper(640, 400, new WallFrameBuffer());
 
         List<SectorDefinition> definitions = new(SectorCount);
 
@@ -43,7 +41,7 @@ public class WallFrameUpdate
     [Benchmark]
     public int RotateAndPlanWalls()
     {
-        _context.Clear();
+        _helper.ResetFrame();
         _frame++;
 
         int visible = 0;

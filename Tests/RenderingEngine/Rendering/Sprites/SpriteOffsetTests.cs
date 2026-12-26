@@ -105,8 +105,8 @@ public unsafe class SpriteOffsetTests
     [Fact]
     public void Place_FaceSpriteInAMirror_MirrorsItsOffset()
     {
-        var context = new RenderContext();
-        var transform = new SpriteTransform(context);
+        var spriteFrames = new SpriteFrameBuffer();
+        var transform = new SpriteTransform(spriteFrames);
         PlayerFrame player = WallTestFactory.CreatePlayer();
         RenderableSprite sprite = GameRenderStateLoader.ParseSprite(Build<SpriteBuilder>(true, 0f, TextureRenderingOptions.None), 0);
         var mirror = new MirrorView(1, null, MirrorView.CreateReflection(new Vector2(300, 0), new Vector2(300, 5), Matrix3x2.Identity));
@@ -119,7 +119,7 @@ public unsafe class SpriteOffsetTests
 
         float Offset(RenderableSprite placed)
         {
-            ref SpriteFrame frame = ref context.SpriteFrames.For(placed);
+            ref SpriteFrame frame = ref spriteFrames.For(placed);
             return ((frame.R1.X + frame.R2.X) / 2) - frame.Rotated.X;
         }
     }

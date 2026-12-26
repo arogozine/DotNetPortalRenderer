@@ -3,12 +3,13 @@ using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using Tooling;
-using RenderingEngine.Loading;
 using RenderingEngine.Loading.Common;
 using RenderingEngine.Rendering;
 using RenderingEngine.Rendering.Flats;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Textures;
+using RenderingEngine.Rendering.Threading;
+using RenderingEngine.Rendering.Walls;
 
 namespace Tests.RenderingEngine.Rendering.Flats;
 
@@ -47,7 +48,8 @@ public unsafe class FlatPassCoverageTests
                 MemoryPool = memoryPool,
                 RowDistances = rowDistances,
                 SpriteCacheMemoryPool = spriteCachePool,
-                Context = new RenderContext(),
+                WallFrames = new WallFrameBuffer(),
+                SpriteFrames = new SpriteFrameBuffer(),
                 Textures = new TextureStore(),
                 Assets = new AssetStore()
             };
@@ -83,6 +85,7 @@ public unsafe class FlatPassCoverageTests
             var screen = new Span<uint>(resources.Buffer, Width * Height);
             screen.Fill(Untouched);
 
+            using var thread = new RenderThreadState(Width, new WallHelper(Width, Height, resources.WallFrames));
             var flats = new FlatPass(resources, new DoomRules(resources));
             var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = 64f, Y = 64f, Z = 41f };
             flats.BeginFrame(player);
@@ -94,11 +97,11 @@ public unsafe class FlatPassCoverageTests
             {
                 if (floor)
                 {
-                    flats.RenderFloorVector(player, sector, x, x + step - 1, true);
+                    flats.RenderFloorVector(player, sector, x, x + step - 1, thread.Scratch);
                 }
                 else
                 {
-                    flats.RenderCeilingVector(player, sector, x, x + step - 1, true);
+                    flats.RenderCeilingVector(player, sector, x, x + step - 1, thread.Scratch);
                 }
             }
 
@@ -156,6 +159,6 @@ public unsafe class FlatPassCoverageTests
             IsMirror = false
         });
 
-        return GameRenderStateLoader.ParseMapSector(sector.Build());
+        return TestSectors.Parse(sector.Build());
     }
 }

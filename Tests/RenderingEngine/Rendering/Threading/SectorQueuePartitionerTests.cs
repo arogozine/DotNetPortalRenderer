@@ -27,7 +27,7 @@ public class SectorQueuePartitionerTests
         var threadA = new List<NeighborsToRender>();
         var threadB = new List<NeighborsToRender>();
 
-        SectorQueuePartitioner.Partition(queue, threadA, threadB);
+        new SectorQueuePartitioner().Partition(queue, threadA, threadB);
 
         Assert.Equal([1, 2], Ids(threadA));
         Assert.Equal([3, 4], Ids(threadB));
@@ -41,7 +41,7 @@ public class SectorQueuePartitionerTests
         var threadA = new List<NeighborsToRender>();
         var threadB = new List<NeighborsToRender>();
 
-        SectorQueuePartitioner.Partition(queue, threadA, threadB);
+        new SectorQueuePartitioner().Partition(queue, threadA, threadB);
 
         Assert.Equal(2, threadA.Count(e => e.Sector.Id == 3));
         Assert.DoesNotContain(threadB, e => e.Sector.Id == 3);
@@ -57,7 +57,7 @@ public class SectorQueuePartitionerTests
         var threadA = new List<NeighborsToRender>();
         var threadB = new List<NeighborsToRender>();
 
-        SectorQueuePartitioner.Partition(queue, threadA, threadB);
+        new SectorQueuePartitioner().Partition(queue, threadA, threadB);
 
         Assert.Single(threadA);
         Assert.Single(threadB);
@@ -71,7 +71,7 @@ public class SectorQueuePartitionerTests
         var threadA = new List<NeighborsToRender>();
         var threadB = new List<NeighborsToRender>();
 
-        SectorQueuePartitioner.Partition(queue, threadA, threadB);
+        new SectorQueuePartitioner().Partition(queue, threadA, threadB);
 
         Assert.Equal([1, 2, 3, 3, 4], Ids(threadA).Concat(Ids(threadB)).Order().ToArray());
     }

@@ -9,13 +9,13 @@ internal sealed class WallCuller
 {
     private readonly int _width;
     private readonly bool[] _visibility;
-    private readonly RenderContext _context;
+    private readonly WallFrameBuffer _frames;
 
-    public WallCuller(int width, RenderContext context)
+    public WallCuller(int width, WallFrameBuffer frames)
     {
         _width = width;
         _visibility = new bool[width];
-        _context = context;
+        _frames = frames;
     }
 
     /// <summary>
@@ -64,7 +64,7 @@ internal sealed class WallCuller
         for (int i = 0; i < rotatedWalls.Length; i++)
         {
             RenderableWall wall = rotatedWalls[i];
-            ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
+            ref WallFrame wallFrame = ref _frames.For(wall);
 
             if (wallFrame.XLeft <= xRight && xLeft <= wallFrame.XRight)
             {
@@ -105,7 +105,7 @@ internal sealed class WallCuller
         for (int i = 0; i < orderedWalls.Length; i++)
         {
             RenderableWall wall = orderedWalls[i];
-            ref WallFrame wallFrame = ref _context.WallFrames.For(wall);
+            ref WallFrame wallFrame = ref _frames.For(wall);
             int xLeft = wallFrame.XLeft;
             int xRight = wallFrame.XRight;
 

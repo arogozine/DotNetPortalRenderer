@@ -1,6 +1,7 @@
 using RenderingEngine.Rendering.Memory;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
+using RenderingEngine.Rendering.Walls;
 
 namespace RenderingEngine.Rendering;
 
@@ -20,8 +21,6 @@ internal abstract unsafe class GameRules : RenderPass
     public abstract (float xOffset, float yOffset, XyOpts Opts) DetermineOffsets(
         GameTextureInfo textureInfo);
 
-    // repeatedCountBucket lets floor rendering use Temp4 instead of Temp2 so it
-    // can run concurrently with ceiling rendering without racing on the same buffer
     public abstract void RenderSkyboxShared(PlayerFrame player,
         RenderColumnStatus renderColumnStatus,
         uint* screenPtr,
@@ -32,9 +31,10 @@ internal abstract unsafe class GameRules : RenderPass
         int width,
         int textureWidth,
         int textureHeight,
-        MemoryPoolBucket repeatedCountBucket);
+        ushort* runsPtr);
 
     public abstract ushort* CalculateTransparentWall(
         ReadOnlySpan<RenderableSector> sectors,
-        RenderWindowWallSnapshot renderableWall);
+        TransparentWall renderableWall,
+        ushort* runsPtr);
 }

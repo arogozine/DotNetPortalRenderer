@@ -20,7 +20,7 @@ internal sealed unsafe class SkyboxPass : RenderPass
         PlayerFrame player,
         RenderableSector sector,
         int sectorFromX, int sectorToX,
-        bool temp2)
+        ColumnScratch scratch)
     {
         GameTextureInfo textureInfo = sector.CeilingTexture;
         GameTexture texture = textureInfo.Texture;
@@ -40,7 +40,7 @@ internal sealed unsafe class SkyboxPass : RenderPass
                 ceilingStartPtr, wallStartPtr,
                 ceilingStartPtr, floorEndPtr,
                 PixelWidth,
-                texture.Width, texture.Height, temp2 ? MemoryPoolBucket.Temp2 : MemoryPoolBucket.Temp4);
+                texture.Width, texture.Height, scratch.RunsPtr);
         }
     }
 
@@ -48,7 +48,7 @@ internal sealed unsafe class SkyboxPass : RenderPass
         PlayerFrame player,
         RenderableSector sector,
         int sectorFromX, int sectorToX,
-        bool temp2)
+        ColumnScratch scratch)
     {
         GameTextureInfo textureInfo = sector.FloorTexture;
         GameTexture texture = textureInfo.Texture;
@@ -73,21 +73,21 @@ internal sealed unsafe class SkyboxPass : RenderPass
                 wallEndPtr, floorEndPtr,
                 ceilingStartPtr, floorEndPtr,
                 PixelWidth,
-                texture.Width, texture.Height, temp2 ? MemoryPoolBucket.Temp2 : MemoryPoolBucket.Temp4);
+                texture.Width, texture.Height, scratch.RunsPtr);
         }
     }
 
     public bool DrawBasicSkyboxWall(
         PlayerFrame player,
         RenderablePortalWall renderableWall,
-        bool usePrimaryTempBuckets)
+        ColumnScratch scratch)
     {
         int* wallStartPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallStartClamped);
         int* wallEndPtr = MemoryPool.GetBucketPtr<int>(MemoryPoolBucket.WallEndClamped);
 
         RenderableWall wall = renderableWall.Wall;
         Debug.Assert(wall.MiddleTexture != null);
-        DrawBasicSkyboxWall(player, renderableWall, wallStartPtr, wallEndPtr, wall.MiddleTexture, usePrimaryTempBuckets);
+        DrawBasicSkyboxWall(player, renderableWall, wallStartPtr, wallEndPtr, wall.MiddleTexture, scratch);
 
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
@@ -102,7 +102,7 @@ internal sealed unsafe class SkyboxPass : RenderPass
         RenderablePortalWall renderableWall,
         int* wallStartPtr, int* wallEndPtr,
         GameTextureInfo wallTexture,
-        bool usePrimaryTempBuckets)
+        ColumnScratch scratch)
     {
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
@@ -121,7 +121,7 @@ internal sealed unsafe class SkyboxPass : RenderPass
                 wallStartPtr, wallEndPtr,
                 ceilingStartPtr, floorEndPtr,
                 PixelWidth,
-                wallTexture.Width, wallTexture.Height, usePrimaryTempBuckets ? MemoryPoolBucket.Temp2 : MemoryPoolBucket.Temp4);
+                wallTexture.Width, wallTexture.Height, scratch.RunsPtr);
         }
     }
 }

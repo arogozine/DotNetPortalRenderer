@@ -15,16 +15,16 @@ internal sealed class WallPlaneProjection
     private readonly float _scale;
     private readonly float _halfWidth;
     private readonly float _halfHeight;
-    private readonly RenderContext _context;
+    private readonly WallFrameBuffer _frames;
 
-    public WallPlaneProjection(int width, int height, RenderContext context)
+    public WallPlaneProjection(int width, int height, WallFrameBuffer frames)
     {
         _width = width;
         _height = height;
         _scale = width * -EngineConstants.HeightToWidthRatio;
         _halfWidth = width / 2f;
         _halfHeight = height / 2f;
-        _context = context;
+        _frames = frames;
     }
 
     public void CalculateWallPlane(RenderableWall wall, ref WallFrame wallFrame, float pz, float yaw)
@@ -148,7 +148,7 @@ internal sealed class WallPlaneProjection
 
         if (sectorSloped)
         {
-            (float yFloorA, float yCeilA, float yFloorB, float yCeilB) = ViewSlopeMath.CalculateSlopedFloorCeiling(wall.Sector, wall, _context.WallFrames);
+            (float yFloorA, float yCeilA, float yFloorB, float yCeilB) = ViewSlopeMath.CalculateSlopedFloorCeiling(wall.Sector, wall, _frames);
 
             Vector4 slopedNumeratorV = new(yCeilA - pz, yFloorA - pz, yCeilB - pz, yFloorB - pz);
             Vector4 slopedPlaneV = halfHeightV - (slopedNumeratorV / denomV - yawV) * heightV;
