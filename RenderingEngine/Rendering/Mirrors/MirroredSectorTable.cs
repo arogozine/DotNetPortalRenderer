@@ -1,7 +1,6 @@
 ﻿using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
-using RenderingEngine.Loading;
 using RenderingEngine.Rendering.Memory;
 
 namespace RenderingEngine.Rendering.Mirrors;
@@ -164,20 +163,10 @@ internal sealed class MirroredSectorTable
         SectorDefinition source = _real[sectorId].Definition;
         bool flipped = view.Flipped;
 
-        var copy = new SectorDefinition
+        SectorDefinition copy = source with
         {
             Id = slot,
-            Settings = source.Settings,
-            Floor = source.Floor,
-            Ceiling = source.Ceiling,
-            FloorTexture = source.FloorTexture,
-            CeilingTexture = source.CeilingTexture,
-            FloorShade = source.FloorShade,
-            CeilingShade = source.CeilingShade,
-            RotationCeiling = source.RotationCeiling,
-            RotationFloor = source.RotationFloor,
-            CeilingSlope = source.CeilingSlope,
-            FloorSlope = source.FloorSlope,
+            Walls = [],
             Mirror = new MirrorInfo { SourceSectorId = source.Id, ViewId = view.Id, InverseTransform = view.InverseTransform },
             FlatAlignPoint = source.FlatAlignPoint ?? source.Walls[0].PointA.Point
         };
@@ -187,7 +176,7 @@ internal sealed class MirroredSectorTable
             copy.Walls.Add(MirrorLine(line, view, flipped, sectorId));
         }
 
-        RenderableSector sector = GameRenderStateLoader.ParseMapSector(copy, _walls.AcquireCopy);
+        RenderableSector sector = RenderableSector.Create(copy, _walls.AcquireCopy);
         _table[slot] = sector;
 
         return sector;
@@ -221,21 +210,15 @@ internal sealed class MirroredSectorTable
             middleTexture ??= upperTexture ?? lowerTexture;
         }
 
-        return new LineDefinition
+        return line with
         {
-            Id = line.Id,
             PointA = a,
             PointB = b,
             SectorTo = sectorTo,
             UpperTexture = upperTexture,
             MiddleTexture = middleTexture,
             LowerTexture = lowerTexture,
-            TwoSided = line.TwoSided,
-            IsMirror = line.IsMirror,
-            IsOneWay = line.IsOneWay && sectorTo is not null,
-            Traversable = line.Traversable,
-            UpperShade = line.UpperShade,
-            LowerShade = line.LowerShade
+            IsOneWay = line.IsOneWay && sectorTo is not null
         };
     }
 

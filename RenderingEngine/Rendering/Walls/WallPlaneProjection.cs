@@ -148,7 +148,7 @@ internal sealed class WallPlaneProjection
 
         if (sectorSloped)
         {
-            (float yFloorA, float yCeilA, float yFloorB, float yCeilB) = SlopeMath.CalculateSlopedFloorCeiling(wall.Sector, wall, _context.WallFrames);
+            (float yFloorA, float yCeilA, float yFloorB, float yCeilB) = ViewSlopeMath.CalculateSlopedFloorCeiling(wall.Sector, wall, _context.WallFrames);
 
             Vector4 slopedNumeratorV = new(yCeilA - pz, yFloorA - pz, yCeilB - pz, yFloorB - pz);
             Vector4 slopedPlaneV = halfHeightV - (slopedNumeratorV / denomV - yawV) * heightV;

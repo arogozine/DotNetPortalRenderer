@@ -1229,8 +1229,8 @@ internal unsafe sealed class WallPass
 
         if (wallSloped)
         {
-            (float floorZ_a, float ceilingZ_a) = SlopeMath.CalculateZAtRotatedPoint(sector, wallFrame.R1, _context.WallFrames);
-            (float floorZ_b, float ceilingZ_b) = SlopeMath.CalculateZAtRotatedPoint(sector, wallFrame.R2, _context.WallFrames);
+            (float floorZ_a, float ceilingZ_a) = ViewSlopeMath.CalculateZAtRotatedPoint(sector, wallFrame.R1, _context.WallFrames);
+            (float floorZ_b, float ceilingZ_b) = ViewSlopeMath.CalculateZAtRotatedPoint(sector, wallFrame.R2, _context.WallFrames);
 
             (float p_floorZ_a, float p_ceilingZ_a) = SlopeMath.CalculateZAtPoint(neighborSector, wallFrame.R1, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);
             (float p_floorZ_b, float p_ceilingZ_b) = SlopeMath.CalculateZAtPoint(neighborSector, wallFrame.R2, wallFrame.NeighborSlopeRef1, wallFrame.NeighborSlopeRef2);

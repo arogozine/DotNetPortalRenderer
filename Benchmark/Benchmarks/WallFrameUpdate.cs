@@ -28,12 +28,14 @@ public class WallFrameUpdate
         _context = new RenderContext();
         _helper = new WallHelper(640, 400, _context);
 
-        _sectors = new RenderableSector[SectorCount];
+        List<SectorDefinition> definitions = new(SectorCount);
 
         for (int s = 0; s < SectorCount; s++)
         {
-            _sectors[s] = GameRenderStateLoader.ParseMapSector(CreateSectorDefinition(s));
+            definitions.Add(CreateSectorDefinition(s));
         }
+
+        _sectors = GameRenderStateLoader.ParseMapSectors(definitions);
 
         _player = new PlayerFrame { Sin = 0f, Cos = 1f, X = 0f, Y = 0f, Z = 0f };
     }

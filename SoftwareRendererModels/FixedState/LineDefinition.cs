@@ -3,7 +3,7 @@
 namespace SoftwareRendererModels.FixedState;
 
 [DebuggerDisplay("Id = {Id}, SectorTo = {SectorTo}")]
-public sealed class LineDefinition
+public sealed record LineDefinition
 {
     public required int Id { get; init; }
     public required LineVector PointA { get; init; }

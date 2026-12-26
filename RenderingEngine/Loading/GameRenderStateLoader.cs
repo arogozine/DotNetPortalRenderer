@@ -1,4 +1,4 @@
-﻿using SoftwareRendererModels.FixedState;
+using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.GameState;
 using SoftwareRendererModels.RenderState;
 using RenderingEngine.Simulation;
@@ -76,50 +76,19 @@ internal static class GameRenderStateLoader
         };
     }
 
+    // wall indices are numbered per map
     internal static RenderableSector[] ParseMapSectors(List<SectorDefinition> mapSectors)
     {
+        int wallCount = 0;
+        Func<int> nextWallIndex = () => wallCount++;
+
         RenderableSector[] renderableMapSectors = new RenderableSector[mapSectors.Count];
 
         for (int i = 0; i < mapSectors.Count; i++)
         {
-            renderableMapSectors[i] = ParseMapSector(mapSectors[i]);
+            renderableMapSectors[i] = RenderableSector.Create(mapSectors[i], nextWallIndex);
         }
 
         return renderableMapSectors;
-    }
-
-    // map walls get unique indices, so no two map walls share a frame in any renderer
-    private static int _nextMapWallIndex;
-
-    internal static int NextMapWallIndex() => Interlocked.Increment(ref _nextMapWallIndex) - 1;
-
-    internal static RenderableSector ParseMapSector(SectorDefinition x)
-    {
-        return ParseMapSector(x, NextMapWallIndex);
-    }
-
-    internal static RenderableSector ParseMapSector(SectorDefinition x, Func<int> nextWallIndex)
-    {
-        RenderableWall[] renderableWalls = new RenderableWall[x.Walls.Count];
-
-        var sector = new RenderableSector
-        {
-            Definition = x,
-            Walls = renderableWalls
-        };
-
-        for (int i = 0; i < x.Walls.Count; i++)
-        {
-            LineDefinition v = x.Walls[i];
-
-            renderableWalls[i] = new RenderableWall
-            {
-                Sector = sector,
-                Line = v,
-                Index = nextWallIndex()
-            };
-        }
-
-        return sector;
     }
 }

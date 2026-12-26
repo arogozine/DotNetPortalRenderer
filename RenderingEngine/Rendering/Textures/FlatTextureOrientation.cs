@@ -11,12 +11,6 @@ namespace RenderingEngine.Rendering.Textures;
 // both bitmap flips and a Build flip removes one. The panning sign follows from that.
 internal static class FlatTextureOrientation
 {
-    // Angle that makes the rotated x axis run along the wall and the rotated y axis perpendicular to it
-    internal static float WallAlignmentAngle(float wallDx, float wallDy)
-    {
-        return MathF.Atan2(wallDx, wallDy) - MathF.PI * 0.5f;
-    }
-
     // Returned offsets are in texels, in the convention of the renderer: before it exchanges them for SwapXY
     internal static (float XOffset, float YOffset, XyOpts Opts) ResolveBuild(
         TextureRenderingOptions options,
@@ -35,7 +29,8 @@ internal static class FlatTextureOrientation
 
         if (options.HasFlag(TextureRenderingOptions.AlignWithFirstWall))
         {
-            // the aligned frame runs the sampler's first axis opposite to the world frame, whichever bitmap axis it lands on
+            // the frame set by BuildOffsetPass.WallAlignmentAngle runs the sampler's first axis opposite to the world frame,
+            // whichever bitmap axis it lands on
             if (swapXY)
             {
                 flipBitmapY = !flipBitmapY;

@@ -1,6 +1,5 @@
 ﻿using SoftwareRendererModels.FixedState;
 using RenderingEngine.Loading.Common;
-using RenderingEngine.Rendering.Textures;
 
 namespace RenderingEngine.Loading.Build;
 
@@ -169,8 +168,15 @@ internal static class BuildOffsetPass
             (float x1, float y1) = firstWall.PointA.Point;
             (float x2, float y2) = firstWall.PointB.Point;
 
-            return FlatTextureOrientation.WallAlignmentAngle(x2 - x1, y2 - y1);
+            return WallAlignmentAngle(x2 - x1, y2 - y1);
         }
+    }
+
+    // Angle that makes the rotated x axis run along the wall and the rotated y axis perpendicular to it.
+    // FlatTextureOrientation.ResolveBuild relies on this direction for wall-aligned flats.
+    internal static float WallAlignmentAngle(float wallDx, float wallDy)
+    {
+        return MathF.Atan2(wallDx, wallDy) - MathF.PI * 0.5f;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

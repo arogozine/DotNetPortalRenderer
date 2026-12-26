@@ -5,11 +5,11 @@ namespace SoftwareRendererModels.FixedState;
 
 // AI Assisted
 [DebuggerDisplay("Id = {Id}")]
-public sealed class SectorDefinition
+public sealed record SectorDefinition
 {
     public required int Id { get; init; }
     public required MapSectorSettings Settings { get; init; }
-    public List<LineDefinition> Walls { get; } = [];
+    public List<LineDefinition> Walls { get; init; } = [];
     public required int Floor { get; init; }
     public required int Ceiling { get; init; }
     public required GameTextureInfo FloorTexture { get; init; }
