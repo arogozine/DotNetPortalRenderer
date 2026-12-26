@@ -10,6 +10,7 @@ internal static class Program
         var rootCommand = new RootCommand("Regression tools for the software renderer")
         {
             FrameHashCommand.Create(),
+            WalkCommand.Create(),
             PerfCommand.Create()
         };
 

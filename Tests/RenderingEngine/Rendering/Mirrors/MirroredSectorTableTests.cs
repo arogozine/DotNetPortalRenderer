@@ -231,29 +231,7 @@ public class MirroredSectorTableTests
         MirrorView view = table.FrameViews[0];
 
         var spriteFrames = new SpriteFrameBuffer();
-        var sprite = new RenderableBasicSprite
-        {
-            Index = 1,
-            Sprite = new SpriteDefinition
-            {
-                Id = 1,
-                SectorId = 0,
-                Location = new Vector2(4, 2),
-                Angle = 0f,
-                Height = 0f,
-                Texture = new GameTextureInfo
-                {
-                    Texture = new TestTexture(8, 8),
-                    XOffset = 0,
-                    YOffset = 0,
-                    Alpha = 1f,
-                    XScale = null,
-                    YScale = null,
-                    Palette = 0,
-                    RenderingOptions = TextureRenderingOptions.None
-                }
-            }
-        };
+        RenderableBasicSprite sprite = TestSprites.Basic(new Vector2(4, 2), index: 1);
 
         RenderableSprite copy = new SpriteTransform(spriteFrames).Place(sprite, new SpriteCamera(WallTestFactory.CreatePlayer(), view));
 
@@ -265,12 +243,5 @@ public class MirroredSectorTableTests
         AssertClose(new Vector2(-2, 16), spriteFrames.For(copy).Rotated);
         Assert.True(spriteFrames.For(copy).Flipped);
         Assert.False(spriteFrames.For(sprite).Flipped);
-    }
-
-    private sealed class TestTexture : GameTexture
-    {
-        public TestTexture(int width, int height) : base("test", width, height)
-        {
-        }
     }
 }

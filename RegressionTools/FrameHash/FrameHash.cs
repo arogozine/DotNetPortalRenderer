@@ -1,10 +1,8 @@
 ﻿using SoftwareRendererModels;
 using RenderingEngine;
-using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Security.Cryptography;
 using RenderingEngine.Rendering;
-using SkiaSharp;
 
 namespace RegressionTools;
 
@@ -24,9 +22,7 @@ internal static unsafe class FrameHash
         }
 
         var session = new GameSession(arguments);
-        IFrameRenderer renderer = session.ResourceType == GameResourceType.Doom
-            ? new DoomRenderer(Width, Height, session.Textures) { Sprites = session.Map.Sprites, Sectors = session.Map.Sectors }
-            : new BuildRenderer(Width, Height, session.Textures) { Sprites = session.Map.Sprites, Sectors = session.Map.Sectors };
+        using PortalRenderer renderer = PortalRenderer.Create(session.ResourceType, session.Map, session.Textures, Width, Height);
 
         var lines = new List<string>();
         foreach ((float x, float y, float z, int sector, string label) in Viewpoints.Of(session))
@@ -62,7 +58,7 @@ internal static unsafe class FrameHash
 
                     if (dumpDirectory is not null)
                     {
-                        Save(renderer.Buffer, Path.Combine(dumpDirectory, $"{label}_{step}_{animation * 10:F0}.png"));
+                        FramePng.Save(renderer.Buffer, Width, Height, Path.Combine(dumpDirectory, $"{label}_{step}_{animation * 10:F0}.png"));
                     }
 
                     ReadOnlySpan<byte> pixels = new(renderer.Buffer, Width * Height * sizeof(uint));
@@ -71,16 +67,6 @@ internal static unsafe class FrameHash
             }
         }
 
-        (renderer as IDisposable)?.Dispose();
         return [.. lines];
-    }
-
-    private static void Save(void* buffer, string path)
-    {
-        SKImageInfo info = new(Width, Height, SKColorType.Bgra8888, SKAlphaType.Opaque);
-        using SKImage image = SKImage.FromPixelCopy(info, (nint)buffer, info.RowBytes);
-        using SKData data = image.Encode(SKEncodedImageFormat.Png, 100);
-        using FileStream stream = File.Create(path);
-        data.SaveTo(stream);
     }
 }

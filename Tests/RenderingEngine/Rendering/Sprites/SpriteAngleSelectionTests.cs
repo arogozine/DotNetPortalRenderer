@@ -17,13 +17,6 @@ public class SpriteAngleSelectionTests
 
     private ref SpriteFrame F(RenderableSprite sprite) => ref _spriteFrames.For(sprite);
 
-    private sealed class TestTexture : GameTexture
-    {
-        public TestTexture(string name) : base(name, 8, 8)
-        {
-        }
-    }
-
     // the five tiles of a 5-view sprite, laid out the way the CON loader lays them out
     private static TextureAngle[] FiveViewSprite(GameTexture[] tiles)
     {
@@ -40,35 +33,12 @@ public class SpriteAngleSelectionTests
 
     private static GameTexture[] Tiles(int count) => Enumerable.Range(0, count).Select(static i => (GameTexture)new TestTexture($"tile{i}")).ToArray();
 
-    private static GameTextureInfo Info(GameTexture texture) => new()
-    {
-        Texture = texture,
-        XOffset = 0,
-        YOffset = 0,
-        Alpha = 1f,
-        XScale = null,
-        YScale = null,
-        Palette = 0,
-        RenderingOptions = TextureRenderingOptions.None
-    };
-
-    private RenderableBasicSprite AnimatedSprite(Vector2 location, float facing, params TextureAngle[][] frames) => new()
-    {
-        Index = ++_nextIndex,
-        Sprite = new SpriteDefinition
-        {
-            Id = 1,
-            Location = location,
-            Angle = 0f,
-            Facing = facing,
-            Height = 0f,
-            Texture = Info(frames[0][0].Texture),
-            AnimationAngle = new GameSpriteAnimation { AnimationToAngleToTexture = frames, FrameSeconds = 1f }
-        }
-    };
+    private RenderableBasicSprite AnimatedSprite(Vector2 location, float facing, params TextureAngle[][] frames) =>
+        TestSprites.Basic(location, index: ++_nextIndex, texture: TestSprites.Info(frames[0][0].Texture), facing: facing,
+            animation: new GameSpriteAnimation { AnimationToAngleToTexture = frames, FrameSeconds = 1f });
 
     private static PlayerFrame PlayerAt(float x, float y, float animationSeconds = 0f) =>
-        new() { Sin = 0f, Cos = 1f, X = x, Y = y, Z = 0f, AnimationSeconds = animationSeconds };
+        RenderTestHelpers.PlayerAt(x, y, 0f, animationSeconds: animationSeconds);
 
     private void Rotate(RenderableSprite sprite, PlayerFrame player)
     {

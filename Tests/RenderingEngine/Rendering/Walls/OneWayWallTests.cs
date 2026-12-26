@@ -1,8 +1,5 @@
 using System.Numerics;
-using RenderingEngine.Loading;
 using RenderingEngine.Loading.Common;
-using RenderingEngine.Rendering;
-using RenderingEngine.Rendering.Textures;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using Xunit;
@@ -23,12 +20,8 @@ public unsafe class OneWayWallTests
     [InlineData(true, true)]
     public void DrawOneWayWall_HidesTheSectorBehindIt(bool oneWay, bool hidden)
     {
-        using var renderer = new DoomRenderer(Width, Height, new TextureStore())
-        {
-            Sprites = [],
-            Sectors = DoorwayRooms(oneWay)
-        };
-        var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = 64, Y = 128, Z = 41f };
+        using var renderer = CreateDoomRenderer(Width, Height, DoorwayRooms(oneWay));
+        var player = PlayerAt(64, 128);
 
         uint[] frame = new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray();
 
@@ -68,19 +61,15 @@ public unsafe class OneWayWallTests
             Texture = Solid(red)
         }.Build();
 
-        uint[] frame = Render(DoorwayRooms(oneWay), [GameRenderStateLoader.ParseSprite(sprite, 0)]);
+        uint[] frame = Render(DoorwayRooms(oneWay), [TestSprites.Parse(sprite, 0)]);
 
         Assert.Equal(visible, frame.Any(pixel => Is(pixel, red)));
     }
 
     private static uint[] Render(RenderableSector[] sectors, RenderableSprite[] sprites)
     {
-        using var renderer = new DoomRenderer(Width, Height, new TextureStore())
-        {
-            Sprites = sprites,
-            Sectors = sectors
-        };
-        var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = 64, Y = 128, Z = 41f };
+        using var renderer = CreateDoomRenderer(Width, Height, sectors, sprites);
+        var player = PlayerAt(64, 128);
 
         return new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray();
     }

@@ -3,10 +3,7 @@ using static Tests.RenderingEngine.Rendering.TestMaps;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
-using RenderingEngine.Loading;
 using RenderingEngine.Loading.Common;
-using RenderingEngine.Rendering;
-using RenderingEngine.Rendering.Textures;
 
 namespace Tests.RenderingEngine.Rendering.Sprites;
 
@@ -24,53 +21,20 @@ public unsafe class SpritePassTests
         return texture.Build();
     }
 
-    private static RenderableSprite Billboard(float x, float y, int sector) => GameRenderStateLoader.ParseSprite(new SpriteDefinition
-    {
-        Id = 1,
-        SectorId = sector,
-        Location = new Vector2(x, y),
-        PointA = new Vector2(x - 32, y),
-        PointB = new Vector2(x + 32, y),
-        Length = 64,
-        Angle = 0f,
-        Height = 0f,
-        Texture = Red()
-    }, 0);
+    private static RenderableSprite Billboard(float x, float y, int sector) =>
+        TestSprites.Basic(new Vector2(x, y), sector: sector, halfWidth: 32, texture: Red());
 
-    private static RenderableSprite WallAligned(Vector2 a, Vector2 b, float alpha = 1f) => GameRenderStateLoader.ParseSprite(new WallSprite
-    {
-        Id = 1,
-        SectorId = 0,
-        Location = (a + b) / 2,
-        PointA = a,
-        PointB = b,
-        Length = Vector2.Distance(a, b),
-        Angle = 0f,
-        Height = 0f,
-        Texture = Red(alpha),
-        TwoSided = true
-    }, 0);
+    private static RenderableSprite WallAligned(Vector2 a, Vector2 b, float alpha = 1f) =>
+        TestSprites.Wall(a, b, texture: Red(alpha), twoSided: true);
 
-    private static RenderableSprite FloorAligned(float near, float far, float left = 96, float alpha = 1f, int sector = 0) => GameRenderStateLoader.ParseSprite(new FloorSprite
-    {
-        Id = 1,
-        SectorId = sector,
-        Location = new Vector2((near + far) / 2, left + 32),
-        PointA = new Vector2(near, left),
-        PointB = new Vector2(near, left + 64),
-        PointC = new Vector2(far, left + 64),
-        PointD = new Vector2(far, left),
-        Angle = 0f,
-        Height = 0f,
-        Texture = Red(alpha),
-        OneSided = false,
-        VisibleFromBelow = false
-    }, 0);
+    private static RenderableSprite FloorAligned(float near, float far, float left = 96, float alpha = 1f, int sector = 0) =>
+        TestSprites.Floor(new Vector2(near, left), new Vector2(near, left + 64), new Vector2(far, left + 64), new Vector2(far, left),
+            sector: sector, texture: Red(alpha));
 
     private static uint[] Render(RenderableSector[] sectors, RenderableSprite sprite, float x = 64, float y = 128)
     {
-        using var renderer = new DoomRenderer(Width, Height, new TextureStore()) { Sprites = [sprite], Sectors = sectors };
-        var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = x, Y = y, Z = 41f };
+        using var renderer = CreateDoomRenderer(Width, Height, sectors, [sprite]);
+        var player = PlayerAt(x, y);
 
         return new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray();
     }

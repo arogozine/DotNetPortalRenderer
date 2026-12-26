@@ -2,9 +2,6 @@ using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
-using RenderingEngine.Loading;
-using RenderingEngine.Rendering;
-using RenderingEngine.Rendering.Textures;
 
 namespace Tests.RenderingEngine.Rendering.Walls;
 
@@ -17,8 +14,8 @@ public unsafe class TransparentWallTests
     // the columns the grate shows in, looking along +X
     private static int[] GrateColumns(RenderableSector[] sectors)
     {
-        using var renderer = new DoomRenderer(Width, Height, new TextureStore()) { Sprites = [], Sectors = sectors };
-        var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = 64, Y = 128, Z = 41f };
+        using var renderer = CreateDoomRenderer(Width, Height, sectors);
+        var player = PlayerAt(64, 128);
         uint[] frame = new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray();
 
         return [.. Enumerable.Range(0, frame.Length)

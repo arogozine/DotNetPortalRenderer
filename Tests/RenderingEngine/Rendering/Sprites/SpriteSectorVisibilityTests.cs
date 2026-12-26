@@ -28,68 +28,13 @@ public class SpriteSectorVisibilityTests
             CreateLine((id * 4) + 2, new Vector2(x + 10, 10), new Vector2(x, 10)),
             CreateLine((id * 4) + 3, new Vector2(x, 10), new Vector2(x, 0), sectorTo: west)));
 
-    private static GameTextureInfo Texture() => new()
-    {
-        Texture = new TestTexture(),
-        XOffset = 0,
-        YOffset = 0,
-        Alpha = 1f,
-        XScale = null,
-        YScale = null,
-        Palette = 0,
-        RenderingOptions = TextureRenderingOptions.None
-    };
-
     // 8 wide
-    private static RenderableBasicSprite Basic(Vector2 location) => new()
-    {
-        Index = 0,
-        Sprite = new SpriteDefinition
-        {
-            Id = 1,
-            SectorId = 0,
-            Location = location,
-            PointA = location - new Vector2(4, 0),
-            PointB = location + new Vector2(4, 0),
-            Angle = 0f,
-            Height = 0f,
-            Texture = Texture()
-        }
-    };
+    private static RenderableBasicSprite Basic(Vector2 location) => TestSprites.Basic(location, halfWidth: 4);
 
-    private static RenderableWallSprite Wall(Vector2 a, Vector2 b) => new()
-    {
-        Index = 1,
-        Sprite = new WallSprite
-        {
-            Id = 2,
-            SectorId = 0,
-            Location = (a + b) / 2f,
-            PointA = a,
-            PointB = b,
-            Angle = 0f,
-            Height = 0f,
-            Texture = Texture()
-        }
-    };
+    private static RenderableWallSprite Wall(Vector2 a, Vector2 b) => TestSprites.Wall(a, b, id: 2, index: 1);
 
-    private static RenderableFloorSprite Floor(Vector2 min, Vector2 max) => new()
-    {
-        Index = 2,
-        Sprite = new FloorSprite
-        {
-            Id = 3,
-            SectorId = 0,
-            Location = (min + max) / 2f,
-            PointA = min,
-            PointB = new Vector2(max.X, min.Y),
-            PointC = new Vector2(min.X, max.Y),
-            PointD = max,
-            Angle = 0f,
-            Height = 0f,
-            Texture = Texture()
-        }
-    };
+    private static RenderableFloorSprite Floor(Vector2 min, Vector2 max) =>
+        TestSprites.Floor(min, new Vector2(max.X, min.Y), new Vector2(min.X, max.Y), max, id: 3, index: 2);
 
     private bool IsVisible(RenderableSprite sprite, params int[] rendered) =>
         new SpriteSectorVisibility(_spriteFrames)
@@ -169,7 +114,7 @@ public class SpriteSectorVisibilityTests
     public void Place_MovedSprite_MatchesASpritePlacedThere(int kind)
     {
         Vector2 offset = new(3, 1);
-        PlayerFrame player = new() { Sin = 0f, Cos = 1f, X = -5f, Y = 5f, Z = 0f };
+        PlayerFrame player = RenderTestHelpers.PlayerAt(-5f, 5f, 0f);
         RenderableSprite moved = Create(kind, default);
         RenderableSprite placed = Create(kind, offset);
         SpriteFrameBuffer other = new();
@@ -194,12 +139,5 @@ public class SpriteSectorVisibilityTests
             1 => Wall(new Vector2(4, 3) + offset, new Vector2(4, 7) + offset),
             _ => Floor(new Vector2(3, 3) + offset, new Vector2(5, 7) + offset)
         };
-    }
-
-    private sealed class TestTexture : GameTexture
-    {
-        public TestTexture() : base("test", 8, 8)
-        {
-        }
     }
 }

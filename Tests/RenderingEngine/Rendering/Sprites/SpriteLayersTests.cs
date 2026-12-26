@@ -9,10 +9,7 @@ public class SpriteLayersTests
 {
     private readonly SpriteLayers _layers = new();
 
-    private static RenderableBasicSprite Sprite(int id) => new()
-    {
-        Sprite = new SpriteDefinition { Id = id, Location = default, Angle = 0f, Height = 0f, Texture = null! }
-    };
+    private static RenderableBasicSprite Sprite(int id) => TestSprites.Basic(default, id);
 
     private int[] Ids(int layer) => [.. _layers[layer].ToArray().Select(static sprite => sprite.Id)];
 

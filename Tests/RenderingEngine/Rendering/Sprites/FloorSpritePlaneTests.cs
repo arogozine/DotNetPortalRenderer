@@ -25,20 +25,7 @@ public class FloorSpritePlaneTests
 
     private RenderableFloorSprite Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, bool oneSided = false, bool fromBelow = false)
     {
-        var sprite = new RenderableFloorSprite
-        {
-            Sprite = new FloorSprite
-            {
-                Id = 1,
-                Location = default,
-                Angle = 0f,
-                Height = 0f,
-                Texture = null!,
-                OneSided = oneSided,
-                VisibleFromBelow = fromBelow
-            },
-            Index = ++_nextIndex,
-        };
+        RenderableFloorSprite sprite = TestSprites.Floor(default, default, default, default, index: ++_nextIndex, oneSided: oneSided, visibleFromBelow: fromBelow);
 
         ref SpriteFrame frame = ref F(sprite);
         frame.R1 = a;

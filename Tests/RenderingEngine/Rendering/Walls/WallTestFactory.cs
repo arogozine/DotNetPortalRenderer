@@ -38,7 +38,7 @@ internal static class WallTestFactory
         return wall;
     }
 
-    public static PlayerFrame CreatePlayer() => new() { Sin = 0f, Cos = 1f, X = 0f, Y = 0f, Z = 0f };
+    public static PlayerFrame CreatePlayer() => RenderTestHelpers.PlayerAt(0f, 0f, 0f);
 
     public static RenderableWall CreateWall(RenderableSector sector, int id, Vector2 pointA, Vector2 pointB, int? sectorTo = null, bool mirror = false, int? index = null)
     {

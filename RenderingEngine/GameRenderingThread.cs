@@ -42,7 +42,7 @@ internal sealed unsafe class GameRenderingThread : IDisposable
     private bool _disposed;
 
     public GameRenderingThread(GameResourceType gameResourceType, RenderableMap map, TextureStore textures)
-        : this((width, height) => CreateRenderer(gameResourceType, map, textures, width, height), DefaultFrameTimeout, DefaultStopTimeout)
+        : this((width, height) => PortalRenderer.Create(gameResourceType, map, textures, width, height), DefaultFrameTimeout, DefaultStopTimeout)
     {
     }
 
@@ -51,13 +51,6 @@ internal sealed unsafe class GameRenderingThread : IDisposable
         _createRenderer = createRenderer;
         _frameTimeout = frameTimeout;
         _stopTimeout = stopTimeout;
-    }
-
-    private static PortalRenderer CreateRenderer(GameResourceType gameResourceType, RenderableMap map, TextureStore textures, int width, int height)
-    {
-        return gameResourceType == GameResourceType.Doom ?
-            new DoomRenderer(width, height, textures) { Sprites = map.Sprites, Sectors = map.Sectors } :
-            new BuildRenderer(width, height, textures) { Sprites = map.Sprites, Sectors = map.Sectors };
     }
 
     /// <summary>

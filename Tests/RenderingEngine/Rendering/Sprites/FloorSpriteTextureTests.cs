@@ -4,10 +4,7 @@ using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine;
-using RenderingEngine.Loading;
 using RenderingEngine.Loading.Common;
-using RenderingEngine.Rendering;
-using RenderingEngine.Rendering.Textures;
 
 namespace Tests.RenderingEngine.Rendering.Sprites;
 
@@ -55,7 +52,7 @@ public unsafe class FloorSpriteTextureTests
             Texture = texture
         }.Build();
 
-        return GameRenderStateLoader.ParseSprite(definition, 0);
+        return TestSprites.Parse(definition, 0);
     }
 
     [Theory]
@@ -67,12 +64,8 @@ public unsafe class FloorSpriteTextureTests
     [InlineData(4f, true)]
     public void DrawSprite_FloorSprite_PutsEachTexelWhereTheSpriteFaces(float angle, bool flipX)
     {
-        using var renderer = new DoomRenderer(Width, Height, new TextureStore())
-        {
-            Sprites = [Sprite(angle, flipX)],
-            Sectors = Room(512)
-        };
-        var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = Eye.X, Y = Eye.Y, Z = EyeHeight };
+        using var renderer = CreateDoomRenderer(Width, Height, Room(512), [Sprite(angle, flipX)]);
+        var player = PlayerAt(Eye.X, Eye.Y, EyeHeight);
 
         uint[] frame = new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray();
 

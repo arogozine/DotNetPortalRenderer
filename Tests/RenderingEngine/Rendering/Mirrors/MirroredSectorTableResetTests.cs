@@ -1,7 +1,6 @@
 ﻿using static Tests.RenderingEngine.Rendering.Mirrors.MirrorTestFactory;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
-using RenderingEngine.Loading;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Mirrors;
 

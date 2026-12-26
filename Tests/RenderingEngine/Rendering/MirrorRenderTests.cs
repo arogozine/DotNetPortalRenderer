@@ -1,10 +1,9 @@
 ﻿using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
+using static Tests.RenderingEngine.Rendering.TestMaps;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Loading.Common;
-using RenderingEngine.Rendering;
-using RenderingEngine.Rendering.Textures;
 
 namespace Tests.RenderingEngine.Rendering;
 
@@ -16,9 +15,6 @@ public unsafe class MirrorRenderTests
     private const int Height = 200;
     private const float Size = 256f;
     private const int CenterRow = Height / 2;
-
-    // bright enough that a texture keeps its colour
-    private const short Lit = 255;
 
     private static readonly BGRA Cyan = new(255, 255, 0);
     private static readonly BGRA Orange = new(0, 128, 255);
@@ -37,47 +33,29 @@ public unsafe class MirrorRenderTests
         RenderingOptions = TextureRenderingOptions.None
     };
 
-    private static LineBuilder Wall(int id, Vector2 a, Vector2 b, TextureInfoBuilder texture, bool mirror = false) => new()
+    // a mirror has no middle texture, which would be drawn over the reflection. Its lower texture only shows once the mirror is past the reflection limit.
+    private static LineBuilder Wall(int id, Vector2 a, Vector2 b, TextureInfoBuilder texture, bool mirror = false)
     {
-        Id = id,
-        PointA = new LineVector(id * 2, a),
-        PointB = new LineVector((id * 2) + 1, b),
-        SectorTo = mirror ? 0 : null,
-        UpperTexture = null,
-        // a mirror has no middle texture, which would be drawn over the reflection. Its lower texture only shows once the mirror is past the reflection limit.
-        MiddleTexture = mirror ? null : texture,
-        LowerTexture = mirror ? texture : null,
-        UpperShade = Lit,
-        LowerShade = Lit,
-        IsMirror = mirror
-    };
+        LineBuilder line = TestMaps.Wall(id, a, b, mirror ? null : texture, mirror ? 0 : null);
+        line.LowerTexture = mirror ? texture : null;
+        line.IsMirror = mirror;
+
+        return line;
+    }
 
     /// <summary>
     /// A square room. Walls run clockwise, so the east wall (x = Size) is the first one. The west wall is two toned.
     /// </summary>
     private static RenderableSector[] CreateRoom(bool eastIsMirror, bool westIsMirror)
     {
-        var sector = new SectorBuilder
-        {
-            Id = 0,
-            Settings = MapSectorSettings.None,
-            Floor = 0,
-            Ceiling = 128,
-            FloorTexture = Solid(BGRA.Green),
-            CeilingTexture = Solid(BGRA.Blue),
-            FloorShade = Lit,
-            CeilingShade = Lit
-        };
+        SectorBuilder sector = EmptySector();
 
         sector.Walls.Add(Wall(0, new Vector2(Size, Size), new Vector2(Size, 0), Solid(BGRA.White), eastIsMirror));
         sector.Walls.Add(Wall(1, new Vector2(Size, 0), new Vector2(0, 0), Solid(BGRA.Yellow)));
         sector.Walls.Add(Wall(2, new Vector2(0, 0), new Vector2(0, Size), westIsMirror ? Solid(BGRA.White) : TwoTone(), westIsMirror));
         sector.Walls.Add(Wall(3, new Vector2(0, Size), new Vector2(Size, Size), Solid(Orange)));
 
-        TexturePropertiesPass.DetermineUntiledTextures([sector]);
-        RenderableSector[] sectors = [TestSectors.Parse(sector.Build())];
-
-        return sectors;
+        return Map(sector);
     }
 
     // walls cache their rotation per frame number, so every render gets its own room
@@ -85,9 +63,9 @@ public unsafe class MirrorRenderTests
     {
         RenderableSector[] sectors = CreateRoom(eastIsMirror, westIsMirror);
 
-        using var renderer = new DoomRenderer(Width, Height, new TextureStore()) { Sprites = [], Sectors = sectors };
+        using var renderer = CreateDoomRenderer(Width, Height, sectors);
 
-        var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = cos, X = Size / 2, Y = Size / 2, Z = 41f };
+        var player = PlayerAt(Size / 2, Size / 2, cos: cos);
         var frame = new uint[Width * Height];
 
         for (int i = 0; i < frames; i++)

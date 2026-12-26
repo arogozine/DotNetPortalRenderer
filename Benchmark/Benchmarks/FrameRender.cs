@@ -32,9 +32,7 @@ public unsafe class FrameRender
         string path = Environment.GetEnvironmentVariable(variable) ?? throw new InvalidOperationException($"Set {variable}");
 
         var session = new GameSession(new Arguments { IWad = isDoom ? path : null, PWad = null, DukePath = isDoom ? null : path, Map = Map });
-        _renderer = isDoom
-            ? new DoomRenderer(Width, Height, session.Textures) { Sprites = session.Map.Sprites, Sectors = session.Map.Sectors }
-            : new BuildRenderer(Width, Height, session.Textures) { Sprites = session.Map.Sprites, Sectors = session.Map.Sectors };
+        _renderer = PortalRenderer.Create(session.ResourceType, session.Map, session.Textures, Width, Height);
         _views = CreateViews(session);
 
         RenderViews();
@@ -43,7 +41,7 @@ public unsafe class FrameRender
     [GlobalCleanup]
     public void Cleanup()
     {
-        (_renderer as IDisposable)?.Dispose();
+        _renderer?.Dispose();
     }
 
     [Benchmark(OperationsPerInvoke = Frames)]

@@ -16,40 +16,12 @@ public class SpriteCullerTests
     private static bool IsBehind(RenderableSprite sprite, MirrorView? view = null) =>
         SpriteCuller.IsBehind(sprite, new SpriteCamera(Player, view));
 
-    private static RenderableBasicSprite Basic(float x) => new()
-    {
-        Sprite = new SpriteDefinition { Id = 1, Location = new Vector2(x, 0), Angle = 0f, Height = 0f, Texture = null! }
-    };
+    private static RenderableBasicSprite Basic(float x) => TestSprites.Basic(new Vector2(x, 0));
 
-    private static RenderableWallSprite Wall(float xA, float xB) => new()
-    {
-        Sprite = new WallSprite
-        {
-            Id = 1,
-            Location = new Vector2((xA + xB) / 2f, 0),
-            PointA = new Vector2(xA, -1),
-            PointB = new Vector2(xB, 1),
-            Angle = 0f,
-            Height = 0f,
-            Texture = null!
-        }
-    };
+    private static RenderableWallSprite Wall(float xA, float xB) => TestSprites.Wall(new Vector2(xA, -1), new Vector2(xB, 1));
 
-    private static RenderableFloorSprite Floor(float minX, float maxX) => new()
-    {
-        Sprite = new FloorSprite
-        {
-            Id = 1,
-            Location = new Vector2((minX + maxX) / 2f, 0),
-            PointA = new Vector2(minX, -1),
-            PointB = new Vector2(minX, 1),
-            PointC = new Vector2(maxX, -1),
-            PointD = new Vector2(maxX, 1),
-            Angle = 0f,
-            Height = 0f,
-            Texture = null!
-        }
-    };
+    private static RenderableFloorSprite Floor(float minX, float maxX) =>
+        TestSprites.Floor(new Vector2(minX, -1), new Vector2(minX, 1), new Vector2(maxX, -1), new Vector2(maxX, 1));
 
     [Theory]
     [InlineData(4f, false)]

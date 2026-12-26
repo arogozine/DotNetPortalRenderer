@@ -4,6 +4,7 @@ using SoftwareRendererModels.FixedState;
 using System.Numerics;
 using Xunit;
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
+using static Tests.RenderingEngine.Rendering.TestMaps;
 
 namespace Tests.RenderingEngine.Loading.Build;
 
@@ -21,30 +22,10 @@ public class BuildMirrorPassTests
         TextureInfoBuilder middle = Solid(BGRA.White);
         middle.Texture = new DoomTexture(middleName, 64, 64, new BGRA[64 * 64]);
 
-        var line = new LineBuilder
-        {
-            Id = 0,
-            PointA = new LineVector(0, Vector2.Zero),
-            PointB = new LineVector(1, Vector2.UnitX),
-            SectorTo = 1,
-            UpperTexture = null,
-            MiddleTexture = middle,
-            LowerTexture = null,
-            IsOneWay = true,
-            UpperShade = 0,
-            LowerShade = 0
-        };
-        var sector = new SectorBuilder
-        {
-            Id = 0,
-            Settings = default,
-            Floor = 0,
-            Ceiling = 128,
-            FloorTexture = Solid(BGRA.White),
-            CeilingTexture = Solid(BGRA.White),
-            FloorShade = 0,
-            CeilingShade = 0
-        };
+        LineBuilder line = Wall(0, Vector2.Zero, Vector2.UnitX, middle, sectorTo: 1);
+        line.IsOneWay = true;
+
+        SectorBuilder sector = EmptySector();
         sector.Walls.Add(line);
 
         BuildMirrorPass.DetermineMirrors([sector], assets);

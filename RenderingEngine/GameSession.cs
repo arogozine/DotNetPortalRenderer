@@ -15,7 +15,8 @@ namespace RenderingEngine;
 public sealed class GameSession
 {
     private readonly PlayerFrame _playerSnapshot = new();
-    private readonly long _animationStartTimestamp = Stopwatch.GetTimestamp();
+    private readonly TimeProvider _time;
+    private readonly long _animationStartTimestamp;
 
     public RenderableMap Map { get; }
     public PlayerState Player { get; }
@@ -24,8 +25,12 @@ public sealed class GameSession
     // the renderer is replaced on every resize, the decoded textures are kept
     internal TextureStore Textures { get; } = new();
 
-    public GameSession(Arguments arguments)
+    /// <param name="time">the clock that drives the animations. Null for the system's.</param>
+    public GameSession(Arguments arguments, TimeProvider? time = null)
     {
+        _time = time ?? TimeProvider.System;
+        _animationStartTimestamp = _time.GetTimestamp();
+
         FixedGameState loaded = GameLoader.LoadFixedGameState(arguments);
 
         ResourceType = loaded.ResourceType;
@@ -55,7 +60,7 @@ public sealed class GameSession
         _playerSnapshot.Angle = Player.Angle;
         _playerSnapshot.Sector = Player.Sector;
         _playerSnapshot.Yaw = Player.Yaw;
-        _playerSnapshot.AnimationSeconds = (float)Stopwatch.GetElapsedTime(_animationStartTimestamp).TotalSeconds;
+        _playerSnapshot.AnimationSeconds = (float)_time.GetElapsedTime(_animationStartTimestamp).TotalSeconds;
 
         return _playerSnapshot;
     }

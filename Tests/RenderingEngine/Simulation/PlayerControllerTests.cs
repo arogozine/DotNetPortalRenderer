@@ -1,3 +1,4 @@
+using static Tests.RenderingEngine.Rendering.TestMaps;
 using RenderingEngine;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
@@ -12,50 +13,8 @@ namespace Tests.RenderingEngine.Simulation;
 // AI Assisted
 public class PlayerControllerTests
 {
-    private static RenderableMap CreateSquareRoom()
-    {
-        Vector2[] corners = [new(0, 0), new(0, 1000), new(1000, 1000), new(1000, 0)];
-        var texture = new GameTextureInfo
-        {
-            Texture = new DoomTexture("solid", 1, 1, [BGRA.White]),
-            XOffset = 0,
-            YOffset = 0,
-            Alpha = 1f,
-            XScale = null,
-            YScale = null,
-            Palette = 0,
-            RenderingOptions = TextureRenderingOptions.None
-        };
-        var sector = new SectorDefinition
-        {
-            Id = 0,
-            Settings = MapSectorSettings.None,
-            Floor = 0,
-            Ceiling = 128,
-            FloorTexture = texture,
-            CeilingTexture = texture,
-            FloorShade = 0,
-            CeilingShade = 0
-        };
-
-        for (int i = 0; i < corners.Length; i++)
-        {
-            sector.Walls.Add(new LineDefinition
-            {
-                Id = i,
-                PointA = new LineVector(i, corners[i]),
-                PointB = new LineVector((i + 1) % corners.Length, corners[(i + 1) % corners.Length]),
-                SectorTo = null,
-                UpperTexture = null,
-                MiddleTexture = texture,
-                LowerTexture = null,
-                UpperShade = 0,
-                LowerShade = 0
-            });
-        }
-
-        return new RenderableMap([TestSectors.Parse(sector)], []);
-    }
+    private static RenderableMap CreateSquareRoom() =>
+        new(Map(Polygon(0, new(0, 0), new(0, 1000), new(1000, 1000), new(1000, 0))), []);
 
     private static PlayerState Apply(PlayerInput input, float x = 500f)
     {

@@ -98,6 +98,14 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
     /// <summary>the walls of the last frame, by portal layer</summary>
     internal LayerWalls LayerWalls { get; } = new();
 
+    /// <summary>the renderer for a map of the given game</summary>
+    public static PortalRenderer Create(GameResourceType gameResourceType, RenderableMap map, TextureStore textures, int width, int height)
+    {
+        return gameResourceType == GameResourceType.Doom ?
+            new DoomRenderer(width, height, textures) { Sprites = map.Sprites, Sectors = map.Sectors } :
+            new BuildRenderer(width, height, textures) { Sprites = map.Sprites, Sectors = map.Sectors };
+    }
+
     protected PortalRenderer(int width, int height, TextureStore textures, Func<FrameResources, GameRules> createRules)
     {
         _textures = textures;

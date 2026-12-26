@@ -1,10 +1,9 @@
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
+using static Tests.RenderingEngine.Rendering.TestMaps;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Loading.Common;
-using RenderingEngine.Rendering;
-using RenderingEngine.Rendering.Textures;
 
 namespace Tests.RenderingEngine.Rendering;
 
@@ -28,41 +27,16 @@ public unsafe class DoomRendererTests
         return texture;
     }
 
-    private static LineBuilder Wall(int id, Vector2 a, Vector2 b) => new()
-    {
-        Id = id,
-        PointA = new LineVector(id * 2, a),
-        PointB = new LineVector((id * 2) + 1, b),
-        SectorTo = null,
-        UpperTexture = null,
-        MiddleTexture = Solid(BGRA.White),
-        LowerTexture = null,
-        UpperShade = 255,
-        LowerShade = 255
-    };
-
     private static RenderableSector[] CreateRoom()
     {
-        var sector = new SectorBuilder
-        {
-            Id = 0,
-            Settings = MapSectorSettings.None,
-            Floor = 0,
-            Ceiling = 128,
-            FloorTexture = Checker(),
-            CeilingTexture = Solid(BGRA.Blue),
-            FloorShade = 255,
-            CeilingShade = 255
-        };
+        SectorBuilder sector = EmptySector(floor: Checker());
 
-        sector.Walls.Add(Wall(0, new Vector2(Size, Size), new Vector2(Size, 0)));
-        sector.Walls.Add(Wall(1, new Vector2(Size, 0), new Vector2(0, 0)));
-        sector.Walls.Add(Wall(2, new Vector2(0, 0), new Vector2(0, Size)));
-        sector.Walls.Add(Wall(3, new Vector2(0, Size), new Vector2(Size, Size)));
+        sector.Walls.Add(Wall(0, new Vector2(Size, Size), new Vector2(Size, 0), Solid(BGRA.White)));
+        sector.Walls.Add(Wall(1, new Vector2(Size, 0), new Vector2(0, 0), Solid(BGRA.White)));
+        sector.Walls.Add(Wall(2, new Vector2(0, 0), new Vector2(0, Size), Solid(BGRA.White)));
+        sector.Walls.Add(Wall(3, new Vector2(0, Size), new Vector2(Size, Size), Solid(BGRA.White)));
 
-        TexturePropertiesPass.DetermineUntiledTextures([sector]);
-
-        return [TestSectors.Parse(sector.Build())];
+        return Map(sector);
     }
 
     [Theory]
@@ -71,8 +45,8 @@ public unsafe class DoomRendererTests
     [InlineData(320, 200)]
     public void DrawFrame_WindowOfAnyShape_DrawsEveryFloorRowAtItsOwnDistance(int width, int height)
     {
-        using var renderer = new DoomRenderer(width, height, new TextureStore()) { Sprites = [], Sectors = CreateRoom() };
-        var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = Size / 2, Y = Size / 2, Z = 41f };
+        using var renderer = CreateDoomRenderer(width, height, CreateRoom());
+        var player = PlayerAt(Size / 2, Size / 2);
 
         ReadOnlySpan<uint> buffer = new(renderer.DrawFrame(player), width * height);
 

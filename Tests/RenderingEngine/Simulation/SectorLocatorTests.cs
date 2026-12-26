@@ -1,6 +1,8 @@
+using static Tests.RenderingEngine.Rendering.TestMaps;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
+using RenderingEngine.Loading.Common;
 using RenderingEngine.Simulation;
 using Tests.RenderingEngine.Rendering;
 
@@ -11,47 +13,10 @@ public class SectorLocatorTests
 {
     private static SectorDefinition Square(int id, float left, float size, int? eastNeighbor = null)
     {
-        var texture = new GameTextureInfo
-        {
-            Texture = new DoomTexture("solid", 1, 1, [BGRA.White]),
-            XOffset = 0,
-            YOffset = 0,
-            Alpha = 1f,
-            XScale = null,
-            YScale = null,
-            Palette = 0,
-            RenderingOptions = TextureRenderingOptions.None
-        };
-        var sector = new SectorDefinition
-        {
-            Id = id,
-            Settings = MapSectorSettings.None,
-            Floor = 0,
-            Ceiling = 128,
-            FloorTexture = texture,
-            CeilingTexture = texture,
-            FloorShade = 0,
-            CeilingShade = 0
-        };
-        Vector2[] corners = [new(left, 100), new(left, 100 + size), new(left + size, 100 + size), new(left + size, 100)];
+        SectorBuilder sector = Polygon(id, new(left, 100), new(left, 100 + size), new(left + size, 100 + size), new(left + size, 100));
+        sector.Walls[2].SectorTo = eastNeighbor;
 
-        for (int i = 0; i < corners.Length; i++)
-        {
-            sector.Walls.Add(new LineDefinition
-            {
-                Id = i,
-                PointA = new LineVector(i, corners[i]),
-                PointB = new LineVector((i + 1) % corners.Length, corners[(i + 1) % corners.Length]),
-                SectorTo = i == 2 ? eastNeighbor : null,
-                UpperTexture = null,
-                MiddleTexture = texture,
-                LowerTexture = null,
-                UpperShade = 0,
-                LowerShade = 0
-            });
-        }
-
-        return sector;
+        return sector.Build();
     }
 
     private static RenderableSector[] Renderable(params SectorDefinition[] sectors) =>

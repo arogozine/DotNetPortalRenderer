@@ -1,6 +1,4 @@
 using RenderingEngine.Loading.Common;
-using RenderingEngine.Rendering;
-using RenderingEngine.Rendering.Textures;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using Xunit;
@@ -53,12 +51,8 @@ public unsafe class MaskedWallTilingTests
         middle.Alpha = alpha;
 
 
-        using var renderer = new BuildRenderer(Width, Height, new TextureStore())
-        {
-            Sprites = [],
-            Sectors = MaskedRooms(middle)
-        };
-        var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = 64, Y = 128, Z = 41f };
+        using var renderer = CreateBuildRenderer(Width, Height, MaskedRooms(middle));
+        var player = PlayerAt(64, 128);
 
         return new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray();
     }

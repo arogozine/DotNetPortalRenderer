@@ -1,4 +1,5 @@
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
+using static Tests.RenderingEngine.Rendering.TestMaps;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
@@ -88,7 +89,7 @@ public unsafe class FlatPassCoverageTests
 
             using var thread = new RenderThreadState(Width, new WallHelper(Width, Height, resources.WallFrames));
             var flats = new FlatPass(resources, new DoomRules(resources));
-            var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = 64f, Y = 64f, Z = 41f };
+            var player = PlayerAt(64f, 64f);
             flats.BeginFrame(player);
 
             RenderableSector sector = CreateSector();
@@ -135,31 +136,8 @@ public unsafe class FlatPassCoverageTests
 
     private static RenderableSector CreateSector()
     {
-        var sector = new SectorBuilder
-        {
-            Id = 0,
-            Settings = MapSectorSettings.None,
-            Floor = 0,
-            Ceiling = 128,
-            FloorTexture = Solid(BGRA.Green),
-            CeilingTexture = Solid(BGRA.Blue),
-            FloorShade = 255,
-            CeilingShade = 255
-        };
-
-        sector.Walls.Add(new LineBuilder
-        {
-            Id = 0,
-            PointA = new LineVector(0, Vector2.Zero),
-            PointB = new LineVector(1, new Vector2(128, 0)),
-            SectorTo = null,
-            UpperTexture = null,
-            MiddleTexture = Solid(BGRA.White),
-            LowerTexture = null,
-            UpperShade = 255,
-            LowerShade = 255,
-            IsMirror = false
-        });
+        SectorBuilder sector = EmptySector();
+        sector.Walls.Add(Wall(0, Vector2.Zero, new Vector2(128, 0), Solid(BGRA.White)));
 
         return TestSectors.Parse(sector.Build());
     }

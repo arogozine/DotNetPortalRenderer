@@ -39,95 +39,22 @@ public class MirroredSpriteTests
         new(parent is null ? 1 : 2, parent,
             MirrorView.CreateReflection(new Vector2(x, 0), new Vector2(x, 5), parent?.Transform ?? Matrix3x2.Identity));
 
-    private static GameTextureInfo Texture() => new()
-    {
-        Texture = new TestTexture(),
-        XOffset = 0,
-        YOffset = 0,
-        Alpha = 1f,
-        XScale = null,
-        YScale = null,
-        Palette = 0,
-        RenderingOptions = TextureRenderingOptions.None
-    };
-
     // a thing sprite with two views, facing east and west. Starts showing the west tile.
-    private static RenderableBasicSprite AnimatedBasicSprite(GameTexture eastTile, GameTexture westTile) => new()
-    {
-        Index = 2,
-        Sprite = new SpriteDefinition
+    private static RenderableBasicSprite AnimatedBasicSprite(GameTexture eastTile, GameTexture westTile) =>
+        TestSprites.Basic(Vector2.Zero, id: 2, index: 2, texture: TestSprites.Info(westTile), animation: new GameSpriteAnimation
         {
-            Id = 2,
-            Location = new Vector2(0, 0),
-            Angle = 0f,
-            Facing = 0f,
-            Height = 0f,
-            Texture = new GameTextureInfo
-            {
-                Texture = westTile,
-                XOffset = 0,
-                YOffset = 0,
-                Alpha = 1f,
-                XScale = null,
-                YScale = null,
-                Palette = 0,
-                RenderingOptions = TextureRenderingOptions.None
-            },
-            AnimationAngle = new GameSpriteAnimation
-            {
-                AnimationToAngleToTexture = [[new TextureAngle(0f, eastTile, false), new TextureAngle(MathF.PI, westTile, false)]],
-                FrameSeconds = 1f
-            }
-        }
-    };
+            AnimationToAngleToTexture = [[new TextureAngle(0f, eastTile, false), new TextureAngle(MathF.PI, westTile, false)]],
+            FrameSeconds = 1f
+        });
 
-    private static RenderableWallSprite WallSprite(int sectorId = 0, Vector2? a = null, Vector2? b = null) => new()
-    {
-        Index = 1,
-        Sprite = new WallSprite
-        {
-            Id = 1,
-            SectorId = sectorId,
-            Location = new Vector2(4, 2),
-            PointA = a ?? new Vector2(4, 1),
-            PointB = b ?? new Vector2(4, 3),
-            Angle = 0f,
-            Height = 0f,
-            Texture = Texture()
-        }
-    };
+    private static RenderableWallSprite WallSprite(Vector2? a = null, Vector2? b = null) =>
+        TestSprites.Wall(a ?? new Vector2(4, 1), b ?? new Vector2(4, 3), index: 1);
 
-    private static RenderableFloorSprite FloorSprite() => new()
-    {
-        Index = 2,
-        Sprite = new FloorSprite
-        {
-            Id = 2,
-            SectorId = 0,
-            Location = new Vector2(4, 2),
-            PointA = new Vector2(3, 1),
-            PointB = new Vector2(3, 3),
-            PointC = new Vector2(5, 3),
-            PointD = new Vector2(5, 1),
-            Angle = 0f,
-            Height = 0f,
-            Texture = Texture()
-        }
-    };
+    private static RenderableFloorSprite FloorSprite() =>
+        TestSprites.Floor(new Vector2(3, 1), new Vector2(3, 3), new Vector2(5, 3), new Vector2(5, 1), id: 2, index: 2);
 
-    private static RenderableBasicSprite BasicSprite(int id, int sectorId, Vector2 location) => new()
-    {
-        Index = id,
-        Sprite = new SpriteDefinition
-        {
-            Id = id,
-            SectorId = sectorId,
-            Location = location,
-            Angle = 0f,
-            Height = 0f,
-            Texture = Texture()
-        }
-    };
+    private static RenderableBasicSprite BasicSprite(int id, int sectorId, Vector2 location) =>
+        TestSprites.Basic(location, id, index: id, sector: sectorId);
 
     [Fact]
     public void Place_MirroredWallSprite_ReflectsBothEndsAndFlips()
@@ -319,12 +246,5 @@ public class MirroredSpriteTests
 
         RenderableSprite copied = Assert.Single(result.ToArray());
         Assert.Equal(0, copied.SectorId);
-    }
-
-    private sealed class TestTexture : GameTexture
-    {
-        public TestTexture() : base("test", 8, 8)
-        {
-        }
     }
 }

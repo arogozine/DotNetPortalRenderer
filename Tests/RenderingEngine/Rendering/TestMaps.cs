@@ -11,21 +11,50 @@ internal static class TestMaps
 {
     public readonly record struct Corner(float X, float Y, int? Neighbor = null, bool Mirror = false, bool Grate = false);
 
+    /// <summary>a lit sector from 0 to 128 without walls. Green floor and blue ceiling unless given.</summary>
+    public static SectorBuilder EmptySector(int id = 0, TextureInfoBuilder? floor = null, TextureInfoBuilder? ceiling = null) => new()
+    {
+        Id = id,
+        Settings = MapSectorSettings.None,
+        Floor = 0,
+        Ceiling = 128,
+        FloorTexture = floor ?? Solid(BGRA.Green),
+        CeilingTexture = ceiling ?? Solid(BGRA.Blue),
+        FloorShade = 255,
+        CeilingShade = 255
+    };
+
+    /// <summary>a lit wall, or a portal when <paramref name="sectorTo"/> is given</summary>
+    public static LineBuilder Wall(int id, Vector2 a, Vector2 b, TextureInfoBuilder? middle, int? sectorTo = null) => new()
+    {
+        Id = id,
+        PointA = new LineVector(id * 2, a),
+        PointB = new LineVector((id * 2) + 1, b),
+        SectorTo = sectorTo,
+        UpperTexture = null,
+        MiddleTexture = middle,
+        LowerTexture = null,
+        UpperShade = 255,
+        LowerShade = 255
+    };
+
+    /// <summary>a sector whose walls lead from each corner to the next. The corners are given clockwise.</summary>
+    public static SectorBuilder Polygon(int id, params Vector2[] corners)
+    {
+        SectorBuilder sector = EmptySector(id);
+
+        for (int i = 0; i < corners.Length; i++)
+        {
+            sector.Walls.Add(Wall(i, corners[i], corners[(i + 1) % corners.Length], Solid(BGRA.White)));
+        }
+
+        return sector;
+    }
+
     // walls run clockwise around the sector, and the other way around a pillar
     private static SectorBuilder Sector(int id, Corner[] outline, Corner[]? pillar = null)
     {
-        var sector = new SectorBuilder
-        {
-            Id = id,
-            Settings = MapSectorSettings.None,
-            Floor = 0,
-            Ceiling = 128,
-            FloorTexture = Solid(BGRA.Green),
-            CeilingTexture = Solid(BGRA.Blue),
-            FloorShade = 255,
-            CeilingShade = 255
-        };
-
+        SectorBuilder sector = EmptySector(id);
         int wall = id * 100;
 
         foreach (Corner[] loop in new[] { outline, pillar ?? [] })
@@ -35,19 +64,11 @@ internal static class TestMaps
                 Corner a = loop[i];
                 Corner b = loop[(i + 1) % loop.Length];
 
-                sector.Walls.Add(new LineBuilder
-                {
-                    Id = wall,
-                    PointA = new LineVector(wall * 2, new Vector2(a.X, a.Y)),
-                    PointB = new LineVector((wall * 2) + 1, new Vector2(b.X, b.Y)),
-                    SectorTo = a.Neighbor,
-                    IsMirror = a.Mirror,
-                    UpperTexture = null,
-                    MiddleTexture = a.Neighbor is null ? Solid(BGRA.White) : a.Grate ? Solid(BGRA.Red) : null,
-                    LowerTexture = null,
-                    UpperShade = 255,
-                    LowerShade = 255
-                });
+                TextureInfoBuilder? middle = a.Neighbor is null ? Solid(BGRA.White) : a.Grate ? Solid(BGRA.Red) : null;
+                LineBuilder line = Wall(wall, new Vector2(a.X, a.Y), new Vector2(b.X, b.Y), middle, a.Neighbor);
+                line.IsMirror = a.Mirror;
+
+                sector.Walls.Add(line);
             }
         }
 
@@ -55,7 +76,7 @@ internal static class TestMaps
     }
 
     // the texture pass looks at neighbors, so it takes the whole map
-    private static RenderableSector[] Map(params SectorBuilder[] sectors)
+    public static RenderableSector[] Map(params SectorBuilder[] sectors)
     {
         TexturePropertiesPass.DetermineUntiledTextures([.. sectors]);
 

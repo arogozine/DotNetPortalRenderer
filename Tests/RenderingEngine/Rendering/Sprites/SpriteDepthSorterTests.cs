@@ -40,10 +40,7 @@ public class SpriteDepthSorterTests
         XRight = 100
     };
 
-    private static RenderableBasicSprite Sprite(int id) => new()
-    {
-        Sprite = new SpriteDefinition { Id = id, Location = default, Angle = 0f, Height = 0f, Texture = null! }
-    };
+    private static RenderableBasicSprite Sprite(int id) => TestSprites.Basic(default, id);
 
     private int[] Order(params SpriteOrderKey[] keys)
     {

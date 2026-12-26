@@ -1,3 +1,4 @@
+using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using SoftwareRendererModels.RenderState;
 using System.Collections;
 using System.Reflection;
@@ -15,7 +16,7 @@ public unsafe class PortalRendererLifetimeTests
     private const int Width = 320;
     private const int Height = 200;
 
-    private static readonly PlayerFrame Player = new() { Sector = 0, Sin = 0f, Cos = 1f, X = 64f, Y = 128f, Z = 41f };
+    private static readonly PlayerFrame Player = PlayerAt(64f, 128f);
 
     private static T Field<T>(object instance, string name)
     {
@@ -39,11 +40,7 @@ public unsafe class PortalRendererLifetimeTests
 
     private static DoomRenderer CreateRenderer(TextureStore store, RenderableSector[]? sectors = null)
     {
-        return new DoomRenderer(Width, Height, store)
-        {
-            Sprites = [],
-            Sectors = sectors ?? ParallelRenderTests.CreateHallWithTwoRooms()
-        };
+        return CreateDoomRenderer(Width, Height, sectors ?? ParallelRenderTests.CreateHallWithTwoRooms(), textures: store);
     }
 
     [Fact]

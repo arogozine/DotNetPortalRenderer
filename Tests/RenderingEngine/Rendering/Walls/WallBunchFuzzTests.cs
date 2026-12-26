@@ -1,3 +1,4 @@
+using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using Xunit.Abstractions;
@@ -83,7 +84,7 @@ public class WallBunchFuzzTests
     public void DetermineWallsToRender_RandomNonIntersectingWalls_NeverDrawsFarBeforeNear()
     {
         var rng = new Random(12345);
-        var player = new PlayerFrame { Sin = 1f, Cos = 0f, X = 0f, Y = 0f, Z = 0f };
+        var player = PlayerAt(0f, 0f, 0f, sin: 1f, cos: 0f);
         int trials = 0, violatingTrials = 0, orderDependent = 0;
         string? firstViolation = null;
 

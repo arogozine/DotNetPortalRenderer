@@ -2,8 +2,10 @@ using RenderingEngine.Loading.Build;
 using RenderingEngine.Loading.Common;
 using SoftwareRendererModels.FixedState;
 using System.Numerics;
+using Tests.RenderingEngine.Rendering;
 using Xunit;
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
+using static Tests.RenderingEngine.Rendering.TestMaps;
 
 namespace Tests.RenderingEngine.Loading.Build;
 
@@ -42,33 +44,21 @@ public class BuildOffsetPassTests
         return texture;
     }
 
-    private static LineBuilder Wall(int sectorTo, TextureInfoBuilder middle, bool oneWay) => new()
+    private static LineBuilder Wall(int sectorTo, TextureInfoBuilder middle, bool oneWay)
     {
-        Id = 0,
-        PointA = new LineVector(0, Vector2.Zero),
-        PointB = new LineVector(1, Vector2.UnitX),
-        SectorTo = sectorTo,
-        UpperTexture = WallTexture(),
-        MiddleTexture = middle,
-        LowerTexture = WallTexture(),
-        IsOneWay = oneWay,
-        UpperShade = 0,
-        LowerShade = 0
-    };
+        LineBuilder line = TestMaps.Wall(0, Vector2.Zero, Vector2.UnitX, middle, sectorTo);
+        line.UpperTexture = WallTexture();
+        line.LowerTexture = WallTexture();
+        line.IsOneWay = oneWay;
+
+        return line;
+    }
 
     private static SectorBuilder Sector(int id, int floor, int ceiling, LineBuilder wall)
     {
-        var sector = new SectorBuilder
-        {
-            Id = id,
-            Settings = default,
-            Floor = floor,
-            Ceiling = ceiling,
-            FloorTexture = Solid(BGRA.White),
-            CeilingTexture = Solid(BGRA.White),
-            FloorShade = 0,
-            CeilingShade = 0
-        };
+        SectorBuilder sector = EmptySector(id);
+        sector.Floor = floor;
+        sector.Ceiling = ceiling;
         sector.Walls.Add(wall);
 
         return sector;

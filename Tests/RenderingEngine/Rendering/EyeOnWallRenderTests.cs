@@ -1,10 +1,9 @@
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
+using static Tests.RenderingEngine.Rendering.TestMaps;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Loading.Common;
-using RenderingEngine.Rendering;
-using RenderingEngine.Rendering.Textures;
 
 namespace Tests.RenderingEngine.Rendering;
 
@@ -16,34 +15,13 @@ public unsafe class EyeOnWallRenderTests
     private const int Height = 200;
     private const float Size = 256f;
     private const int Angles = 16;
-    private const short Lit = 255;
 
-    private static LineBuilder Line(int id, Vector2 a, Vector2 b, int? sectorTo = null) => new()
-    {
-        Id = id,
-        PointA = new LineVector(id * 2, a),
-        PointB = new LineVector((id * 2) + 1, b),
-        SectorTo = sectorTo,
-        UpperTexture = null,
-        MiddleTexture = sectorTo is null ? Solid(BGRA.White) : null,
-        LowerTexture = null,
-        UpperShade = Lit,
-        LowerShade = Lit
-    };
+    private static LineBuilder Line(int id, Vector2 a, Vector2 b, int? sectorTo = null) =>
+        Wall(id, a, b, sectorTo is null ? Solid(BGRA.White) : null, sectorTo);
 
     private static SectorBuilder Room(int id, params LineBuilder[] lines)
     {
-        var sector = new SectorBuilder
-        {
-            Id = id,
-            Settings = MapSectorSettings.None,
-            Floor = 0,
-            Ceiling = 128,
-            FloorTexture = Solid(BGRA.Green),
-            CeilingTexture = Solid(BGRA.Blue),
-            FloorShade = Lit,
-            CeilingShade = Lit
-        };
+        SectorBuilder sector = EmptySector(id);
 
         sector.Walls.AddRange(lines);
         return sector;
@@ -64,9 +42,7 @@ public unsafe class EyeOnWallRenderTests
             Line(6, new Vector2(Size * 2, Size), new Vector2(Size * 2, 0)),
             Line(7, new Vector2(Size * 2, 0), new Vector2(Size, 0)));
 
-        TexturePropertiesPass.DetermineUntiledTextures([west, east]);
-
-        return [TestSectors.Parse(west.Build()), TestSectors.Parse(east.Build())];
+        return Map(west, east);
     }
 
     [Theory]
@@ -79,12 +55,12 @@ public unsafe class EyeOnWallRenderTests
     {
         RenderableSector[] sectors = CreateRooms();
 
-        using var renderer = new DoomRenderer(Width, Height, new TextureStore()) { Sprites = [], Sectors = sectors };
+        using var renderer = CreateDoomRenderer(Width, Height, sectors);
 
         for (int step = 0; step < Angles; step++)
         {
             (float sin, float cos) = MathF.SinCos(MathF.Tau * step / Angles);
-            var player = new PlayerFrame { Sector = 0, Sin = sin, Cos = cos, X = x, Y = y, Z = 41f };
+            var player = PlayerAt(x, y, sin: sin, cos: cos);
             Span<uint> buffer = new(renderer.Buffer, Width * Height);
             buffer.Clear();
 

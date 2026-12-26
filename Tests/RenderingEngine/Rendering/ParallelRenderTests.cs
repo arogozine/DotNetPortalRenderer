@@ -1,10 +1,9 @@
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
+using static Tests.RenderingEngine.Rendering.TestMaps;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine.Loading.Common;
-using RenderingEngine.Rendering;
-using RenderingEngine.Rendering.Textures;
 
 namespace Tests.RenderingEngine.Rendering;
 
@@ -15,37 +14,16 @@ public unsafe class ParallelRenderTests
     private const int Width = 320;
     private const int Height = 200;
     private const int CenterRow = Height / 2;
-    private const short Lit = 255;
 
     private static readonly BGRA Cyan = new(255, 255, 0);
     private static readonly BGRA Orange = new(0, 128, 255);
 
-    private static LineBuilder Wall(int id, Vector2 a, Vector2 b, BGRA color, int? neighbor = null) => new()
-    {
-        Id = id,
-        PointA = new LineVector(id * 2, a),
-        PointB = new LineVector((id * 2) + 1, b),
-        SectorTo = neighbor,
-        UpperTexture = null,
-        MiddleTexture = neighbor is null ? Solid(color) : null,
-        LowerTexture = null,
-        UpperShade = Lit,
-        LowerShade = Lit
-    };
+    private static LineBuilder Wall(int id, Vector2 a, Vector2 b, BGRA color, int? neighbor = null) =>
+        TestMaps.Wall(id, a, b, neighbor is null ? Solid(color) : null, neighbor);
 
     private static SectorBuilder Sector(int id, BGRA floor, params LineBuilder[] walls)
     {
-        var sector = new SectorBuilder
-        {
-            Id = id,
-            Settings = MapSectorSettings.None,
-            Floor = 0,
-            Ceiling = 128,
-            FloorTexture = Solid(floor),
-            CeilingTexture = Solid(BGRA.Blue),
-            FloorShade = Lit,
-            CeilingShade = Lit
-        };
+        SectorBuilder sector = EmptySector(id, Solid(floor));
 
         foreach (LineBuilder wall in walls)
         {
@@ -79,22 +57,14 @@ public unsafe class ParallelRenderTests
             Wall(11, new Vector2(256, 128), new Vector2(256, 256), BGRA.White, neighbor: 0),
             Wall(12, new Vector2(256, 256), new Vector2(512, 256), BGRA.Yellow));
 
-        TexturePropertiesPass.DetermineUntiledTextures([hall, lowerRoom, upperRoom]);
-        RenderableSector[] sectors =
-        [
-            TestSectors.Parse(hall.Build()),
-            TestSectors.Parse(lowerRoom.Build()),
-            TestSectors.Parse(upperRoom.Build())
-        ];
-
-        return sectors;
+        return Map(hall, lowerRoom, upperRoom);
     }
 
     private static List<uint[]> Render(int frames)
     {
-        using var renderer = new DoomRenderer(Width, Height, new TextureStore()) { Sprites = [], Sectors = CreateHallWithTwoRooms() };
+        using var renderer = CreateDoomRenderer(Width, Height, CreateHallWithTwoRooms());
 
-        var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = 64f, Y = 128f, Z = 41f };
+        var player = PlayerAt(64f, 128f);
         var rendered = new List<uint[]>(frames);
 
         for (int i = 0; i < frames; i++)
@@ -114,8 +84,8 @@ public unsafe class ParallelRenderTests
     public void DrawFrame_SectorFails_ThrowsAndRendersCorrectlyOnceRepaired(int room)
     {
         RenderableSector[] sectors = CreateHallWithTwoRooms();
-        using var renderer = new DoomRenderer(Width, Height, new TextureStore()) { Sprites = [], Sectors = sectors };
-        var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = 64f, Y = 128f, Z = 41f };
+        using var renderer = CreateDoomRenderer(Width, Height, sectors);
+        var player = PlayerAt(64f, 128f);
 
         uint[] expected = new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray();
 

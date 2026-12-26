@@ -1,15 +1,13 @@
+using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
 using SoftwareRendererModels.FixedState;
 using SoftwareRendererModels.RenderState;
 using System.Numerics;
 using RenderingEngine;
-using RenderingEngine.Loading;
 using RenderingEngine.Loading.Common;
-using RenderingEngine.Rendering;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Mirrors;
 using RenderingEngine.Rendering.Sprites;
-using RenderingEngine.Rendering.Textures;
 using Tests.RenderingEngine.Rendering.Walls;
 
 namespace Tests.RenderingEngine.Rendering.Sprites;
@@ -108,7 +106,7 @@ public unsafe class SpriteOffsetTests
         var spriteFrames = new SpriteFrameBuffer();
         var transform = new SpriteTransform(spriteFrames);
         PlayerFrame player = WallTestFactory.CreatePlayer();
-        RenderableSprite sprite = GameRenderStateLoader.ParseSprite(Build<SpriteBuilder>(true, 0f, TextureRenderingOptions.None), 0);
+        RenderableSprite sprite = TestSprites.Parse(Build<SpriteBuilder>(true, 0f, TextureRenderingOptions.None), 0);
         var mirror = new MirrorView(1, null, MirrorView.CreateReflection(new Vector2(300, 0), new Vector2(300, 5), Matrix3x2.Identity));
 
         float direct = Offset(transform.Place(sprite, new SpriteCamera(player, null)));
@@ -128,12 +126,8 @@ public unsafe class SpriteOffsetTests
     {
         SpriteDefinition definition = Build<SpriteBuilder>(offsets, 0f, options);
 
-        using var renderer = new DoomRenderer(Width, Height, new TextureStore())
-        {
-            Sprites = [GameRenderStateLoader.ParseSprite(definition, 0)],
-            Sectors = Room(512)
-        };
-        var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = 64, Y = Location.Y, Z = 41f };
+        using var renderer = CreateDoomRenderer(Width, Height, Room(512), [TestSprites.Parse(definition, 0)]);
+        var player = PlayerAt(64, Location.Y);
 
         return new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray();
     }

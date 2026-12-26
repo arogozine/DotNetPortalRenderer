@@ -68,9 +68,7 @@ internal static unsafe class PerfRun
     private static MapRun Load(Arguments arguments, int rounds)
     {
         var session = new GameSession(arguments);
-        PortalRenderer renderer = session.ResourceType == GameResourceType.Doom
-            ? new DoomRenderer(Width, Height, session.Textures) { Sprites = session.Map.Sprites, Sectors = session.Map.Sectors }
-            : new BuildRenderer(Width, Height, session.Textures) { Sprites = session.Map.Sprites, Sectors = session.Map.Sectors };
+        PortalRenderer renderer = PortalRenderer.Create(session.ResourceType, session.Map, session.Textures, Width, Height);
 
         PlayerFrame[] views = Viewpoints.Of(session)
             .SelectMany(static place => Enumerable.Range(0, AngleSteps).Select(step =>

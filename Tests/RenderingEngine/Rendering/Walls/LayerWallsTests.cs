@@ -1,8 +1,7 @@
+using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
 using SoftwareRendererModels.RenderState;
-using RenderingEngine.Loading;
 using RenderingEngine.Rendering;
-using RenderingEngine.Rendering.Textures;
 using RenderingEngine.Rendering.Walls;
 
 namespace Tests.RenderingEngine.Rendering.Walls;
@@ -15,8 +14,8 @@ public unsafe class LayerWallsTests
 
     private static DoomRenderer Draw(RenderableSector[] sectors)
     {
-        var renderer = new DoomRenderer(Width, Height, new TextureStore()) { Sprites = [], Sectors = sectors };
-        var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = 64, Y = 128, Z = 41f };
+        var renderer = CreateDoomRenderer(Width, Height, sectors);
+        var player = PlayerAt(64, 128);
 
         _ = renderer.DrawFrame(player);
 
@@ -74,7 +73,7 @@ public unsafe class LayerWallsTests
     public void Clear_NextFrame_KeepsOnlyItsOwnLayers()
     {
         using DoomRenderer renderer = Draw(Room(512));
-        var player = new PlayerFrame { Sector = 0, Sin = 0f, Cos = 1f, X = 64, Y = 128, Z = 41f };
+        var player = PlayerAt(64, 128);
 
         _ = renderer.DrawFrame(player);
 
