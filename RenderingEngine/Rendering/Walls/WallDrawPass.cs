@@ -68,7 +68,7 @@ internal sealed unsafe class WallDrawPass
         int* topPtr,
         int* bottomPtr)
     {
-        ref uint wallTextureRef = ref _textures.GetBinaryRef<uint>(textureInfo.Texture, textureInfo.Palette, shade,
+        ref readonly uint wallTextureRef = ref _textures.GetBinaryRef<uint>(textureInfo.Texture, textureInfo.Palette, shade,
             SpanDrawer.ColumnTransform(textureInfo.RenderingOptions));
 
         _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCount);

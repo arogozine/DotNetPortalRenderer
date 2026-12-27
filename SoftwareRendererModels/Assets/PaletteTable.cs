@@ -24,7 +24,7 @@ public sealed class PaletteTable
         shadeLookup[shade] = lookup;
     }
 
-    public BGRA[] Apply(ReadOnlySpan<byte> lookup, int paletteId, int shade)
+    public BGRA[] Apply(scoped ReadOnlySpan<byte> lookup, int paletteId, int shade)
     {
         if (!_paletteToShade.ContainsKey(paletteId))
         {

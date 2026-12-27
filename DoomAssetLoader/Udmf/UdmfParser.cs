@@ -7,7 +7,7 @@ namespace DoomAssetLoader.Udmf;
 // partial requried for GeneratedRegex
 internal static partial class UdmfParser
 {
-    public static UdmfMapData Parse(ReadOnlySpan<char> textmapContent)
+    public static UdmfMapData Parse(scoped ReadOnlySpan<char> textmapContent)
     {
         var mapData = new UdmfMapData();
 

@@ -4,7 +4,6 @@ using SoftwareRendererModels.Assets;
 using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Rendering;
-using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Mirrors;
 using RenderingEngine.Rendering.Sprites;
 using RenderingEngine.Rendering.Walls;
@@ -23,7 +22,7 @@ public class SpriteFrameUpdate
     private readonly LayerWalls _layers = new();
     private FrameContext _frame;
     private MirrorView _view = null!;
-    private HashSet<int> _viewSectorIds = null!;
+    private SectorSet _viewSectorIds = null!;
 
     // whether the sprites choose a tile by view angle, as monsters do
     [Params(false, true)]

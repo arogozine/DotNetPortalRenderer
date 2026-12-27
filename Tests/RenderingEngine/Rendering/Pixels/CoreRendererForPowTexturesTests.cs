@@ -1,4 +1,4 @@
-using Tooling;
+﻿using Tooling;
 using System.Numerics;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
@@ -21,7 +21,7 @@ public unsafe class CoreRendererForPowTexturesTests : CoreRendererTestBase
     [Fact]
     public void RenderWallColumn_FillsColumnWithTextureColor()
     {
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
 
         fixed (uint* screenPtr = screen)
         fixed (uint* texturePtr = Texture)
@@ -45,7 +45,7 @@ public unsafe class CoreRendererForPowTexturesTests : CoreRendererTestBase
     [Fact]
     public void RenderWallColumn_NoopWhenStartEqualsEnd()
     {
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
 
         fixed (uint* screenPtr = screen)
         fixed (uint* texturePtr = Texture)
@@ -66,7 +66,7 @@ public unsafe class CoreRendererForPowTexturesTests : CoreRendererTestBase
     [Fact]
     public void RenderWallColumn2_FillsColumnAndReturnsAdvancedTexturePosition()
     {
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
 
         const uint incr = 1u << 16;
         const uint startY = 5;
@@ -95,7 +95,7 @@ public unsafe class CoreRendererForPowTexturesTests : CoreRendererTestBase
     [Fact]
     public void RenderMultipleWallLines_FillsColumnsWithTextureColor()
     {
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
 
         const uint count = 3;
         const uint x = 20;
@@ -136,7 +136,7 @@ public unsafe class CoreRendererForPowTexturesTests : CoreRendererTestBase
         if (!Vector128.IsHardwareAccelerated)
             return;
 
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
 
         int count = Vector128<uint>.Count;
         const uint x = 100;
@@ -177,7 +177,7 @@ public unsafe class CoreRendererForPowTexturesTests : CoreRendererTestBase
         if (!Vector256.IsHardwareAccelerated)
             return;
 
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
 
         int count = Vector256<uint>.Count;
         const uint x = 200;
@@ -215,7 +215,7 @@ public unsafe class CoreRendererForPowTexturesTests : CoreRendererTestBase
     [Fact]
     public void RenderWall_FillsColumnsWithTextureColor()
     {
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
 
         const int spriteFromX = 0;
         const int spriteToX = 15;
@@ -269,7 +269,7 @@ public unsafe class CoreRendererForPowTexturesTests : CoreRendererTestBase
     [Fact]
     public void RenderWall_SkipsColumnsWithZeroCount()
     {
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
         const int colCount = 3;
 
         using AlignedMemoryPool buffers = CreateWallBuffers(colCount);
@@ -311,7 +311,7 @@ public unsafe class CoreRendererForPowTexturesTests : CoreRendererTestBase
     [Fact]
     public void RenderWallColumn_TilesY()
     {
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
         const uint x = 5;
         const uint startY = 100;
         const uint endY = 228; // 128 rows = 2 × TextureHeight
@@ -337,7 +337,7 @@ public unsafe class CoreRendererForPowTexturesTests : CoreRendererTestBase
     [Fact]
     public void RenderWallColumn2_TilesY()
     {
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
         const uint x = 10;
         const uint startY = 100;
         const uint endY = 228; // 128 rows = 2 × TextureHeight
@@ -365,7 +365,7 @@ public unsafe class CoreRendererForPowTexturesTests : CoreRendererTestBase
     [Fact]
     public void RenderMultipleWallLines_TilesY()
     {
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
         const uint count = 3;
         const uint x = 20;
         const uint startY = 100;
@@ -408,7 +408,7 @@ public unsafe class CoreRendererForPowTexturesTests : CoreRendererTestBase
         if (!Vector128.IsHardwareAccelerated)
             return;
 
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
         int count = Vector128<uint>.Count;
         const uint x = 100;
         const uint startY = 100;
@@ -451,7 +451,7 @@ public unsafe class CoreRendererForPowTexturesTests : CoreRendererTestBase
         if (!Vector256.IsHardwareAccelerated)
             return;
 
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
         int count = Vector256<uint>.Count;
         const uint x = 200;
         const uint startY = 100;
@@ -491,7 +491,7 @@ public unsafe class CoreRendererForPowTexturesTests : CoreRendererTestBase
     [Fact]
     public void RenderWall_TilesY()
     {
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
         const int spriteFromX = 0;
         const int spriteToX = 15;
         const int colCount = spriteToX - spriteFromX + 1; // 16
@@ -557,7 +557,7 @@ public unsafe class CoreRendererForPowTexturesTests : CoreRendererTestBase
         const int minBottom = 250 - (laneCount - 1) * 10; // 180
         const int maxBottom = 250;
 
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
 
         int[] fromY = new int[laneCount];
         int[] toY = new int[laneCount];

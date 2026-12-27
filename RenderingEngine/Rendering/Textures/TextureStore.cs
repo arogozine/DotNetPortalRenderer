@@ -18,7 +18,7 @@ internal sealed class TextureStore
         where T : unmanaged
     {
         BGRA[] binary = GetImage(new Key(texture, palette, shade, transform));
-        Span<T> span = MemoryMarshal.Cast<BGRA, T>(binary.AsSpan());
+        ReadOnlySpan<T> span = MemoryMarshal.Cast<BGRA, T>(binary.AsSpan());
         return ref MemoryMarshal.GetReference(span);
     }
 

@@ -31,7 +31,7 @@ internal sealed class WallSelector
     public void ResetFrame() => _rotatedWalls.ClearAndOptimize();
 
     public Span<MapWall> DetermineWallsToRender(in FrameContext frame, MapSector sector,
-        ReadOnlySpan<MapWall> portalWallsToOcclude, NeighborsToRender sectorInfo)
+        scoped ReadOnlySpan<MapWall> portalWallsToOcclude, NeighborsToRender sectorInfo)
     {
         Span<MapWall> rotatedWalls = CalculateRotatedWallsRelativeToPlayer(in frame, sector);
 

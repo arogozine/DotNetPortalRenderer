@@ -29,9 +29,9 @@ internal static class ViewSlopeMath
         // Then we search for a 3rd point that has a unique Z
 
         MapWall wall0 = sector.Walls[0];
-        ref WallFrame wall0Frame = ref walls.For(wall0);
+        ref readonly WallFrame wall0Frame = ref walls.For(wall0);
         MapWall wall1 = sector.Walls[1];
-        ref WallFrame wall1Frame = ref walls.For(wall1);
+        ref readonly WallFrame wall1Frame = ref walls.For(wall1);
 
         Vector2 p1 = wall0Frame.R1;
         Vector2 p2 = wall1Frame.R1;
@@ -86,14 +86,14 @@ internal static class ViewSlopeMath
             return (state.Floor, state.Ceiling);
         }
 
-        ref WallFrame firstWallFrame = ref walls.For(sector.Walls[0]);
+        ref readonly WallFrame firstWallFrame = ref walls.For(sector.Walls[0]);
 
         return SlopeMath.CalculateZAtPoint(in state, point, firstWallFrame.R1, firstWallFrame.R2);
     }
 
     internal static (float floorZ_a, float ceilingZ_a, float floorZ_b, float ceilingZ_b) CalculateSlopedFloorCeiling(MapSector sector, in SectorState state, MapWall parentWall, WallFrameBuffer walls)
     {
-        ref WallFrame parentWallFrame = ref walls.For(parentWall);
+        ref readonly WallFrame parentWallFrame = ref walls.For(parentWall);
         (float floorZ_a, float ceilingZ_a) = CalculateZAtRotatedPoint(sector, in state, parentWallFrame.C1, walls);
         (float floorZ_b, float ceilingZ_b) = CalculateZAtRotatedPoint(sector, in state, parentWallFrame.C2, walls);
 

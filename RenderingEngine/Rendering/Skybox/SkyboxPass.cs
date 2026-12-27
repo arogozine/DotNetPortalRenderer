@@ -38,7 +38,7 @@ internal sealed unsafe class SkyboxPass
         GameTextureInfo textureInfo = state.CeilingTexture;
         GameTexture texture = textureInfo.Texture;
 
-        ref uint ceilingTextureRef = ref _textures.GetBinaryRef<uint>(texture, textureInfo.Palette, state.CeilingShade, TextureTransform.Normal);
+        ref readonly uint ceilingTextureRef = ref _textures.GetBinaryRef<uint>(texture, textureInfo.Palette, state.CeilingShade, TextureTransform.Normal);
 
         uint* screenPtr = (uint*)_buffer;
         
@@ -67,7 +67,7 @@ internal sealed unsafe class SkyboxPass
         GameTextureInfo textureInfo = state.FloorTexture;
         GameTexture texture = textureInfo.Texture;
 
-        ref uint floorTextureRef = ref _textures.GetBinaryRef<uint>(texture, textureInfo.Palette, state.FloorShade, TextureTransform.Normal);
+        ref readonly uint floorTextureRef = ref _textures.GetBinaryRef<uint>(texture, textureInfo.Palette, state.FloorShade, TextureTransform.Normal);
 
         uint* screenPtr = (uint*)_buffer;
         
@@ -121,7 +121,7 @@ internal sealed unsafe class SkyboxPass
 
         MapWall wall = renderableWall.Wall;
         short shade = wall.Shade ?? frame.Sectors.StateOf(wall.Sector).WallShade;
-        ref uint wallTextureRef = ref _textures.GetBinaryRef<uint>(wallTexture.Texture, wallTexture.Palette, shade, TextureTransform.Normal);
+        ref readonly uint wallTextureRef = ref _textures.GetBinaryRef<uint>(wallTexture.Texture, wallTexture.Palette, shade, TextureTransform.Normal);
 
         uint* screenPtr = (uint*)_buffer;
 

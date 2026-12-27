@@ -306,10 +306,10 @@ public class SlopeCalculationTests
 
 
         SectorBuilder slopedSector = BuildMapConverter.ParseSectorType(10, in sector308, new AssetStore());
-        slopedSector.Walls.Add(ParseWallType(2025, 2025, in wall2025, in wall2026, in wall2026));
-        slopedSector.Walls.Add(ParseWallType(2026, 2026, in wall2026, in wall2027, in wall2027));
-        slopedSector.Walls.Add(ParseWallType(2027, 2027, in wall2027, in wall2028, in wall2028));
-        slopedSector.Walls.Add(ParseWallType(2028, 2028, in wall2028, in wall2025, in wall2025));
+        slopedSector.Walls.Add(ParseWallType(2025, in wall2025, in wall2026, in wall2026));
+        slopedSector.Walls.Add(ParseWallType(2026, in wall2026, in wall2027, in wall2027));
+        slopedSector.Walls.Add(ParseWallType(2027, in wall2027, in wall2028, in wall2028));
+        slopedSector.Walls.Add(ParseWallType(2028, in wall2028, in wall2025, in wall2025));
 
         return TestSectors.Build(slopedSector);
     }
@@ -490,17 +490,17 @@ public class SlopeCalculationTests
         SectorBuilder upperSector = BuildMapConverter.ParseSectorType(10, in sector10, new AssetStore());
         SectorBuilder slopedSector = BuildMapConverter.ParseSectorType(12, in sector12, new AssetStore());
 
-        slopedSector.Walls.Add(ParseWallType(51, 51, in wall51, in wall52, in wall52));
-        slopedSector.Walls.Add(ParseWallType(52, 52, in wall52, in wall53, in wall53));
-        slopedSector.Walls.Add(ParseWallType(53, 53, in wall53, in wall54, in wall54));
-        slopedSector.Walls.Add(ParseWallType(54, 54, in wall54, in wall55, in wall55));
-        slopedSector.Walls.Add(ParseWallType(55, 55, in wall55, in wall56, in wall56));
-        slopedSector.Walls.Add(ParseWallType(56, 51, in wall56, in wall51, in wall51));
+        slopedSector.Walls.Add(ParseWallType(51, in wall51, in wall52, in wall52));
+        slopedSector.Walls.Add(ParseWallType(52, in wall52, in wall53, in wall53));
+        slopedSector.Walls.Add(ParseWallType(53, in wall53, in wall54, in wall54));
+        slopedSector.Walls.Add(ParseWallType(54, in wall54, in wall55, in wall55));
+        slopedSector.Walls.Add(ParseWallType(55, in wall55, in wall56, in wall56));
+        slopedSector.Walls.Add(ParseWallType(56, in wall56, in wall51, in wall51));
 
         return (TestSectors.Build(slopedSector), TestSectors.Build(upperSector));
     }
 
-    internal static LineBuilder ParseWallType(int index, int j, in WallType wall, in WallType nextWall, in WallType point2Wall)
+    internal static LineBuilder ParseWallType(int index, in WallType wall, in WallType nextWall, in WallType point2Wall)
     {
         return new LineBuilder
         {

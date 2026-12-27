@@ -1,4 +1,4 @@
-using Tooling;
+﻿using Tooling;
 
 namespace Tests.RenderingEngine.Rendering.Pixels;
 
@@ -52,7 +52,7 @@ public abstract class CoreRendererTestBase
     }
 
     protected static void AssertOnlyRectRendered(
-        ReadOnlySpan<uint> screen, int screenWidth,
+        scoped ReadOnlySpan<uint> screen, int screenWidth,
         int xFrom, int xToExclusive, int yFrom, int yToExclusive)
     {
         int height = screen.Length / screenWidth;
@@ -67,7 +67,7 @@ public abstract class CoreRendererTestBase
         }
     }
 
-    protected static void AssertScreenEmpty(ReadOnlySpan<uint> screen)
+    protected static void AssertScreenEmpty(scoped ReadOnlySpan<uint> screen)
     {
         for (int i = 0; i < screen.Length; i++)
         {

@@ -1,4 +1,4 @@
-﻿using BuildAssetLoader.Map;
+using BuildAssetLoader.Map;
 using SoftwareRendererModels.Assets;
 using System.Numerics;
 using Loading.Common;
@@ -8,7 +8,9 @@ namespace Loading.Build;
 // AI Assisted
 internal static class BuildSpriteConverter
 {
-    internal static SpriteBuilder[] ExtractSprites(Span<SpriteType> spritesTypes, Span<SectorType> grpSectors,
+    internal static SpriteBuilder[] ExtractSprites(
+        scoped Span<SpriteType> spritesTypes,
+        scoped Span<SectorType> grpSectors,
         Dictionary<int, ConAnimationImporter.SpriteAnimationInfo> spriteToAngleFrames, AssetStore assets)
     {
         var lookup = ParseGameSpriteAnimation();
@@ -16,9 +18,9 @@ internal static class BuildSpriteConverter
 
         for (int i = 0; i < spritesTypes.Length; i++)
         {
-            ref SpriteType sprite = ref spritesTypes[i];
+            ref readonly SpriteType sprite = ref spritesTypes[i];
 
-            ref SectorType sector = ref grpSectors[sprite.SectorNumber];
+            ref readonly SectorType sector = ref grpSectors[sprite.SectorNumber];
 
             float angle = BuildMapConverter.DetermineAngleInRadians(sprite.Angle);
 

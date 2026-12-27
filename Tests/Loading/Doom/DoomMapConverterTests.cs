@@ -1,3 +1,4 @@
+using DoomAssetLoader.Map;
 using DoomAssetLoader.Wad;
 using SoftwareRendererModels.Assets;
 using SoftwareRendererModels.Map;
@@ -247,6 +248,28 @@ public class DoomMapConverterTests
 
         Assert.All(sectors[0].Walls, static wall => Assert.Equal((null, null), (wall.Shade, wall.LowerShade)));
         Assert.All(sectors[1].Walls, static wall => Assert.Equal((FullShade, null), (wall.Shade, wall.LowerShade)));
+    }
+
+    [Fact]
+    public void GetSectorToLineDefs_BinarySidedefs_ListsEachLineUnderTheSectorsItFaces()
+    {
+        Sidedef[] sideDefs = [new(8, 16, "-", "-", "WALL", 0), new(0, 0, "UPPER", "LOWER", "-", 1)];
+        Linedef[] lineDefs =
+        [
+            new(0, 1, default, 0, 0, sidedefLeft: -1, sidedefRight: 0),
+            new(1, 2, default, 0, 0, sidedefLeft: 1, sidedefRight: 0)
+        ];
+
+        var sectors = DoomMapConverter.GetSectorToLineDefs(lineDefs, sideDefs, 2);
+
+        Assert.Equal([(0, true, null), (1, true, 1)],
+            sectors[0].Select(static line => (line.LineDefId, line.Left, line.ParentSectorId)));
+        Assert.Equal((null, "WALL", null), (sectors[0][0].UpperTexture, sectors[0][0].MiddleTexture, sectors[0][0].LowerTexture));
+        Assert.Equal((8, 16), (sectors[0][0].XOffsetMid, sectors[0][0].YOffsetMid));
+
+        DoomMapConverter.LineInfo back = Assert.Single(sectors[1]);
+        Assert.Equal((1, false, 0), (back.LineDefId, back.Left, back.ParentSectorId));
+        Assert.Equal(("UPPER", null, "LOWER"), (back.UpperTexture, back.MiddleTexture, back.LowerTexture));
     }
 
     // the shades that the sector and its walls are drawn with

@@ -1,4 +1,4 @@
-using RenderingEngine.Snapshot;
+﻿using RenderingEngine.Snapshot;
 using Tooling;
 using System.Numerics;
 using SoftwareRendererModels.Assets;
@@ -67,7 +67,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
 
     // per-frame collections, reused to avoid allocations
     private readonly List<NeighborsToRender> _sectorRenderQueue = [];
-    private readonly HashSet<int> _renderedSectors = [];
+    private readonly SectorSet _renderedSectors = [];
     private readonly List<TransparentWall> _transparentWalls = [];  // front to back
 
     private bool _disposed;
@@ -369,7 +369,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
 
         try
         {
-            Span<NeighborsToRender> queueA = CollectionsMarshal.AsSpan(_threadStateA.SectorQueue);
+            ReadOnlySpan<NeighborsToRender> queueA = CollectionsMarshal.AsSpan(_threadStateA.SectorQueue);
             for (int s = 0; s < queueA.Length; s++)
             {
                 ProcessSectorEntry(in frame, queueA[s], _threadStateA);
@@ -409,7 +409,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
             return;
         }
 
-        Span<NeighborsToRender> queue = CollectionsMarshal.AsSpan(_sectorRenderQueue);
+        ReadOnlySpan<NeighborsToRender> queue = CollectionsMarshal.AsSpan(_sectorRenderQueue);
 
         if (count == 1)
         {
@@ -426,7 +426,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
     // runs on the worker thread. Sectors in the second queue are rendered with their own thread state.
     private void RenderQueuedSectorsOnWorker()
     {
-        Span<NeighborsToRender> queueB = CollectionsMarshal.AsSpan(_threadStateB.SectorQueue);
+        ReadOnlySpan<NeighborsToRender> queueB = CollectionsMarshal.AsSpan(_threadStateB.SectorQueue);
 
         for (int s = 0; s < queueB.Length; s++)
         {
@@ -454,7 +454,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         wallSelector.CalculateNeighborSlopeReferences(in frame, sector);
 
         // 1. Filter out walls outside the player's view and sort them closest to furthest
-        Span<MapWall> walls = wallSelector.DetermineWallsToRender(in frame, sector, sectorInfo.ParentWalls, sectorInfo);
+        ReadOnlySpan<MapWall> walls = wallSelector.DetermineWallsToRender(in frame, sector, sectorInfo.ParentWalls, sectorInfo);
 
         // 2. Determine where ceiling, floor, and walls start and end
         (RenderColumnStatus sectorStatus, int sectorFromX, int sectorToX) =

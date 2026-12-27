@@ -1,10 +1,8 @@
 using static Tests.RenderingEngine.Rendering.TestMaps;
 using RenderingEngine;
 using SoftwareRendererModels.Map;
-using System.Numerics;
 using RenderingEngine.Geometry;
 using RenderingEngine.Simulation;
-using Tests.RenderingEngine.Rendering;
 
 namespace Tests.RenderingEngine.Simulation;
 

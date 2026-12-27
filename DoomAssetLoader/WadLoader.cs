@@ -87,7 +87,7 @@ public sealed class WadLoader
         bool isDecorate = false;
         string? mapName = null;
 
-        Span<string> pNames = default;
+        ReadOnlySpan<string> pNames = default;
 
 
         // Try getting the PNAMES lump first
@@ -265,7 +265,7 @@ public sealed class WadLoader
         return wadFile;
     }
 
-    private static string GetStringFromBytes(ReadOnlySpan<byte> asciiBytes)
+    private static string GetStringFromBytes(scoped ReadOnlySpan<byte> asciiBytes)
     {
         int index = asciiBytes.IndexOf((byte)0);
 

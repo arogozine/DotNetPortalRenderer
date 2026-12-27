@@ -1,6 +1,5 @@
 using SoftwareRendererModels.Assets;
 using SoftwareRendererModels.Map;
-using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Sprites;
 
 namespace Tests.RenderingEngine.Rendering.Sprites;

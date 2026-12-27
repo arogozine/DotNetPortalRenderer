@@ -1,4 +1,4 @@
-using Tooling;
+﻿using Tooling;
 
 namespace Tests;
 
@@ -14,7 +14,7 @@ public class ArrayExtensionsTests
         int[] array = [1, 2, 3, 4];
         int[] original = array;
 
-        Span<int> span = Array.EnsureCapacityUnclearedSpan(ref array, size);
+        ReadOnlySpan<int> span = Array.EnsureCapacityUnclearedSpan(ref array, size);
 
         Assert.Same(original, array);
         Assert.Equal(size, span.Length);
@@ -29,7 +29,7 @@ public class ArrayExtensionsTests
     {
         int[] array = [1, 2, 3, 4];
 
-        Span<int> span = Array.EnsureCapacityUnclearedSpan(ref array, size);
+        ReadOnlySpan<int> span = Array.EnsureCapacityUnclearedSpan(ref array, size);
 
         Assert.Equal(capacity, array.Length);
         Assert.Equal(size, span.Length);

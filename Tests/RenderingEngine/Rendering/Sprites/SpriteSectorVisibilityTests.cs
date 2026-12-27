@@ -3,7 +3,7 @@ using static Tests.RenderingEngine.Rendering.Mirrors.MirrorTestFactory;
 using SoftwareRendererModels.Assets;
 using SoftwareRendererModels.Map;
 using System.Numerics;
-using RenderingEngine;
+using RenderingEngine.Rendering;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Sprites;
 
@@ -37,9 +37,21 @@ public class SpriteSectorVisibilityTests
     private static TestSprite Floor(Vector2 min, Vector2 max) =>
         TestSprites.Floor(min, new Vector2(max.X, min.Y), new Vector2(min.X, max.Y), max, id: 3, index: 2);
 
+    private static SectorSet SetOf(int[] ids)
+    {
+        SectorSet set = [];
+
+        foreach (int id in ids)
+        {
+            set.Add(id);
+        }
+
+        return set;
+    }
+
     private bool IsVisible(SpriteState sprite, params int[] rendered) =>
         new SpriteSectorVisibility()
-            .IsVisible(in sprite, new SpriteFrame { Sprite = sprite.Sprite, Texture = sprite.Sprite.Texture }, Rooms, rendered.ToHashSet(), Vector2.UnitX);
+            .IsVisible(in sprite, new SpriteFrame { Sprite = sprite.Sprite, Texture = sprite.Sprite.Texture }, Rooms, SetOf(rendered), Vector2.UnitX);
 
     [Fact]
     public void IsVisible_OriginSectorRendered_IsVisible()
@@ -61,7 +73,7 @@ public class SpriteSectorVisibilityTests
     public void MayReachThenIsVisible_SpriteOutsideTheRenderedSectors_IsKeptOnlyWhenItReachesThem(float x, bool expected)
     {
         SpriteState sprite = Basic(new Vector2(x, 5));
-        HashSet<int> rendered = [1];
+        SectorSet rendered = [1];
         SpriteSectorVisibility.Bounds bounds = SpriteSectorVisibility.BoundsOf(Rooms, rendered);
         (float width, _) = sprite.Sprite.Texture.GetScaledDimensions();
 

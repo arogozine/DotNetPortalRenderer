@@ -158,7 +158,7 @@ internal static class SpriteOcclusion
     private static int OrderByLine(in SpriteOrderKey line, Vector2 otherA, Vector2 otherB)
     {
         Vector2 direction = line.B - line.A;
-        float tolerance = Epsilon * direction.Length();
+        float tolerance = Epsilon * line.Length;
 
         float eye = Vector2.Cross(direction, -line.A);
 

@@ -11,7 +11,7 @@ internal static class DoomOffsetPass
 
     internal static void RecalculateOffsets(List<SectorBuilder> sectorList, AssetStore assets)
     {
-        Span<SectorBuilder> sectors = CollectionsMarshal.AsSpan(sectorList);
+        ReadOnlySpan<SectorBuilder> sectors = CollectionsMarshal.AsSpan(sectorList);
 
         foreach (SectorBuilder sector in sectors)
         {

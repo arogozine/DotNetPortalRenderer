@@ -1,4 +1,4 @@
-using SoftwareRendererModels.Map;
+﻿using SoftwareRendererModels.Map;
 using SoftwareRendererModels.Geometry;
 
 namespace Loading.Common;
@@ -11,7 +11,7 @@ internal static class TexturePropertiesPass
 
     internal static void DetermineUntiledTextures(List<SectorBuilder> sectorList)
     {
-        Span<SectorBuilder> sectors = CollectionsMarshal.AsSpan(sectorList);
+        ReadOnlySpan<SectorBuilder> sectors = CollectionsMarshal.AsSpan(sectorList);
 
         for (int s = 0; s < sectors.Length; s++)
         {

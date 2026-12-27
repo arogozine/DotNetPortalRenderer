@@ -1,4 +1,4 @@
-using RenderingEngine.Snapshot;
+﻿using RenderingEngine.Snapshot;
 using SoftwareRendererModels.Assets;
 using SoftwareRendererModels.Map;
 using RenderingEngine.Rendering.Memory;
@@ -54,7 +54,7 @@ internal sealed class SpriteCollector
     /// <param name="viewSectorIds">ids of the sectors that were drawn in the view</param>
     /// <param name="view">a mirrored view, whose sprites are copies. Null for the player's own view.</param>
     /// <returns>the sprites of the view that can be seen, in drawing order. Valid until the next call.</returns>
-    public ReadOnlySpan<SpriteInstance> AddView(in FrameContext frame, IReadOnlySet<int> viewSectorIds, MirrorView? view)
+    public ReadOnlySpan<SpriteInstance> AddView(in FrameContext frame, SectorSet viewSectorIds, MirrorView? view)
     {
         _visible.Clear();
 

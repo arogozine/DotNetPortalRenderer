@@ -37,7 +37,7 @@ public class TextureStoreTests
         ref uint first = ref store.GetBinaryRef<uint>(texture, 0, 0, TextureTransform.Normal);
         ref uint second = ref store.GetBinaryRef<uint>(texture, 0, 0, TextureTransform.Normal);
 
-        Assert.True(Unsafe.AreSame(ref first, ref second));
+        Assert.True(Unsafe.AreSame(in first, in second));
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public class TextureStoreTests
         ref uint bright = ref store.GetBinaryRef<uint>(texture, 0, 0, TextureTransform.Normal);
         ref uint dark = ref store.GetBinaryRef<uint>(texture, 0, 200, TextureTransform.Normal);
 
-        Assert.False(Unsafe.AreSame(ref bright, ref dark));
+        Assert.False(Unsafe.AreSame(in bright, in dark));
         Assert.NotEqual(Read(ref bright), Read(ref dark));
     }
 

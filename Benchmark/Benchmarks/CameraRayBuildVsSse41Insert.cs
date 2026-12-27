@@ -1,4 +1,4 @@
-using BenchmarkDotNet.Attributes;
+﻿using BenchmarkDotNet.Attributes;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
@@ -73,7 +73,6 @@ public class CameraRayBuildVsSse41Insert
         cameraRay += cameraWidthIncr;
 
         cameraRayV = Sse41.Insert(cameraRayV, BitConverter.SingleToInt32Bits(cameraRay), 3);
-        cameraRay += cameraWidthIncr;
 
         /*
         for (byte i = 0; i < Vector128<float>.Count; i++)

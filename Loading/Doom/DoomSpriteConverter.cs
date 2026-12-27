@@ -1,4 +1,4 @@
-﻿using SoftwareRendererModels.Geometry;
+using SoftwareRendererModels.Geometry;
 using DoomAssetLoader.Decorate;
 using DoomAssetLoader.Map;
 using DoomAssetLoader.Udmf;
@@ -15,7 +15,7 @@ namespace Loading.Doom;
 [SkipLocalsInit]
 internal static class DoomSpriteConverter
 {
-    internal static List<SpriteBuilder> ExtractSprites(ReadOnlySpan<UdmfThing> things, List<DecorateActor>? decorateActors, AssetStore assets)
+    internal static List<SpriteBuilder> ExtractSprites(scoped ReadOnlySpan<UdmfThing> things, List<DecorateActor>? decorateActors, AssetStore assets)
     {
         var spriteLookup = GetMultiAngleSprites(assets);
         Dictionary<int, GameSpriteAnimation> decorateSpriteLookup = decorateActors is { Count: > 0 }
@@ -255,7 +255,7 @@ internal static class DoomSpriteConverter
         return DetermineAngleInRadians(angle);
     }
 
-    internal static List<SpriteBuilder> ExtractSprites(Span<Thing> things, AssetStore assets)
+    internal static List<SpriteBuilder> ExtractSprites(scoped Span<Thing> things, AssetStore assets)
     {
         var spriteLookup = GetMultiAngleSprites(assets);
 
@@ -263,7 +263,7 @@ internal static class DoomSpriteConverter
 
         for (int i = 0; i < things.Length; i++)
         {
-            ref Thing thing = ref things[i];
+            ref readonly Thing thing = ref things[i];
 
             switch (thing.Type)
             {
@@ -308,7 +308,7 @@ internal static class DoomSpriteConverter
     /// <summary>
     /// Doom does not say which sector a thing is in, but the engine needs to know. Sprites outside every sector get -1.
     /// </summary>
-    internal static SpriteState[] BuildSprites(List<SpriteBuilder> sprites, ReadOnlySpan<MapSector> sectors)
+    internal static SpriteState[] BuildSprites(List<SpriteBuilder> sprites, scoped ReadOnlySpan<MapSector> sectors)
     {
         var states = new SpriteState[sprites.Count];
 

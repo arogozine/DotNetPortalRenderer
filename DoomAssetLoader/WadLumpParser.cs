@@ -19,8 +19,8 @@ public static class WadLumpParser
             throw new ArgumentException("Not a patch / sprite lump");
         }
 
-        Span<byte> bytes = textureLump.Bytes;
-        scoped Span<byte> pngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+        ReadOnlySpan<byte> bytes = textureLump.Bytes;
+        scoped ReadOnlySpan<byte> pngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
         return bytes.StartsWith(pngSignature);
     }
@@ -34,7 +34,7 @@ public static class WadLumpParser
             throw new ArgumentException("Not a patch / sprite lump");
         }
 
-        Span<byte> bytes = patchLump.Bytes;
+        ReadOnlySpan<byte> bytes = patchLump.Bytes;
         ushort width = MemoryMarshal.Read<ushort>(bytes[0..2]);
         ushort height = MemoryMarshal.Read<ushort>(bytes[2..4]);
         short leftOffset = MemoryMarshal.Read<short>(bytes[4..6]);
@@ -87,7 +87,7 @@ public static class WadLumpParser
     {
         WadLumpCheck(texture, "TEXTURE");
 
-        Span<byte> bytes = texture.Bytes;     
+        ReadOnlySpan<byte> bytes = texture.Bytes;     
 
         // 4-byte long integer N which is the number of textures
         int numberOfTextures = MemoryMarshal.Read<int>(bytes[0..4]);
@@ -220,12 +220,12 @@ public static class WadLumpParser
 
         WadLumpCheck(sideDefLump, LumpType.SideDefs, divisor: sideDefSize);
 
-        Span<byte> bytes = sideDefLump.Bytes;
+        ReadOnlySpan<byte> bytes = sideDefLump.Bytes;
         Span<Sidedef> sideDefs = new Sidedef[bytes.Length / sideDefSize];
 
         for (int i = 0, s = 0; i < bytes.Length; i += sideDefSize, s++)
         {
-            Span<byte> sideDefBytes = bytes.Slice(i, sideDefSize);
+            ReadOnlySpan<byte> sideDefBytes = bytes.Slice(i, sideDefSize);
 
             ushort xOffSet = MemoryMarshal.Read<ushort>(sideDefBytes[..2]);
             ushort yOffSet = MemoryMarshal.Read<ushort>(sideDefBytes[2..4]);
@@ -253,12 +253,12 @@ public static class WadLumpParser
 
         WadLumpCheck(sectorLump, LumpType.Sectors, divisor: sectorSize);
 
-        Span<byte> bytes = sectorLump.Bytes;
+        ReadOnlySpan<byte> bytes = sectorLump.Bytes;
         Span<Sector> sideDefs = new Sector[bytes.Length / sectorSize];
 
         for (int i = 0, s = 0; i < bytes.Length; i += sectorSize, s++)
         {
-            Span<byte> sideDefBytes = bytes.Slice(i, sectorSize);
+            ReadOnlySpan<byte> sideDefBytes = bytes.Slice(i, sectorSize);
 
             short floorHeight = MemoryMarshal.Read<short>(sideDefBytes[..2]);
             short ceilingHeight = MemoryMarshal.Read<short>(sideDefBytes[2..4]);

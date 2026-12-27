@@ -22,7 +22,7 @@ internal sealed class WallOrdering
         _frames = frames;
     }
 
-    public Span<MapWall> OrderFrontToBack(ReadOnlySpan<MapWall> walls)
+    public Span<MapWall> OrderFrontToBack(scoped ReadOnlySpan<MapWall> walls)
     {
         Span<WallBunch> bunches = BuildBunches(walls);
 
@@ -33,7 +33,7 @@ internal sealed class WallOrdering
     /// a bunch is a chain of walls joined end to start that only advances left to right on screen,
     /// so its walls can never hide each other. Walls are stored contiguously per bunch in <see cref="_chained"/>.
     /// </summary>
-    private Span<WallBunch> BuildBunches(ReadOnlySpan<MapWall> walls)
+    private Span<WallBunch> BuildBunches(scoped ReadOnlySpan<MapWall> walls)
     {
         int count = walls.Length;
 
@@ -114,7 +114,7 @@ internal sealed class WallOrdering
         return _bunches.AsSpan(0, bunchCount);
     }
 
-    private Span<MapWall> OrderByClosestBunch(Span<WallBunch> bunches, int wallCount)
+    private Span<MapWall> OrderByClosestBunch(scoped Span<WallBunch> bunches, int wallCount)
     {
         Span<MapWall> visible = Array.EnsureCapacityUnclearedSpan(ref _visible, wallCount);
         int length = 0;
@@ -138,7 +138,7 @@ internal sealed class WallOrdering
     /// Build's selection pass. "In front of" is only a partial order, so bunches that could not be
     /// compared with the current best are revisited whenever the best changes.
     /// </summary>
-    private int FindClosestBunch(Span<WallBunch> bunches)
+    private int FindClosestBunch(scoped Span<WallBunch> bunches)
     {
         int closest = 0;
         bunches[0].Compared = true;

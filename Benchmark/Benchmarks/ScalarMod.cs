@@ -84,7 +84,7 @@ public class ScalarMod
     [Benchmark]
     public void VectorAssistedMod_Unsafe2()
     {
-        Span<int> numbers = stackalloc int[Vector<int>.Count];
+        ReadOnlySpan<int> numbers = stackalloc int[Vector<int>.Count];
 
         for (int i = 0; i < _data.Length; i += Vector<int>.Count)
         {

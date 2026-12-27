@@ -1,4 +1,4 @@
-using SoftwareRendererModels.Assets;
+﻿using SoftwareRendererModels.Assets;
 using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Geometry;
@@ -266,7 +266,7 @@ internal sealed class SpriteProjection
 
         return;
 
-        static int ClipPolygon(ReadOnlySpan<Vector2> from, int fromCount, Span<Vector2> to, float a, float b, float c)
+        static int ClipPolygon(scoped Span<Vector2> from, int fromCount, scoped Span<Vector2> to, float a, float b, float c)
         {
             if (fromCount < 3)
             {

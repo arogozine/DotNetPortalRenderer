@@ -80,7 +80,7 @@ internal sealed unsafe class SpritePass
             }
         }
 
-        void Clamp(Span<int> windowTop, Span<int> windowBottom)
+        void Clamp(scoped Span<int> windowTop, Span<int> windowBottom)
         {
             int* ceilingStartPtr = _window.CeilingStartPtr;
             int* floorEndPtr = _window.FloorEndPtr;
@@ -176,7 +176,7 @@ internal sealed unsafe class SpritePass
     private unsafe void DrawFaceSprite(SpriteInstance sprite, short shade, int depth, ColumnScratch scratch)
     {
         ReadOnlySpan<int> columnLayers = _clipper.ColumnLayers(sprite);
-        ref SpriteFrame spriteFrame = ref _spriteFrames.For(sprite);
+        ref readonly SpriteFrame spriteFrame = ref _spriteFrames.For(sprite);
         uint* texelXPtr = (uint*)_texels.TexelXPtr;
         uint* texelYPtr = (uint*)_texels.TexelYPtr;
         uint* texelYStepPtr = (uint*)_texels.TexelYStepPtr;
@@ -186,8 +186,8 @@ internal sealed unsafe class SpritePass
 
         int bufferOffset = _pixelWidth * depth;
 
-        Span<int> windowTopSpan = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[bufferOffset..];
-        Span<int> windowBottomSpan = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[bufferOffset..];
+        ReadOnlySpan<int> windowTopSpan = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[bufferOffset..];
+        ReadOnlySpan<int> windowBottomSpan = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[bufferOffset..];
 
         GameTextureInfo texture = spriteFrame.Texture;
 
@@ -267,7 +267,7 @@ internal sealed unsafe class SpritePass
         DrawSpriteShared(shade, spriteFrame.Flipped, in spans, true, texture);
     }
 
-    private unsafe void DrawWallSprite(SpriteInstance sprite, short shade, int depth, ColumnScratch scratch)
+    private void DrawWallSprite(SpriteInstance sprite, short shade, int depth, ColumnScratch scratch)
     {
         ReadOnlySpan<int> columnLayers = _clipper.ColumnLayers(sprite);
         ref readonly SpriteFrame spriteFrame = ref _spriteFrames.For(sprite);
@@ -280,8 +280,8 @@ internal sealed unsafe class SpritePass
 
         int bufferOffset = _pixelWidth * depth;
 
-        Span<int> windowTop = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[bufferOffset..];
-        Span<int> windowBottom = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[bufferOffset..];
+        ReadOnlySpan<int> windowTop = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[bufferOffset..];
+        ReadOnlySpan<int> windowBottom = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[bufferOffset..];
 
         GameTextureInfo texture = spriteFrame.Texture;
 
@@ -375,7 +375,7 @@ internal sealed unsafe class SpritePass
         uint* screenPtr = (uint*)_buffer;
         bool opaque = Math.Clamp(texture.Alpha, 0f, 1f) == 1f;
 
-        ref uint textureRef = ref _textures.GetBinaryRef<uint>(texture.Texture, texture.Palette, shade,
+        ref readonly uint textureRef = ref _textures.GetBinaryRef<uint>(texture.Texture, texture.Palette, shade,
             SpanDrawer.ColumnTransform(texture.RenderingOptions, flipped));
 
         fixed (uint* texturePtr = &textureRef)
@@ -410,8 +410,8 @@ internal sealed unsafe class SpritePass
         int depth,
         ColumnScratch scratch)
     {
-        ref SpriteFrame spriteFrame = ref _spriteFrames.For(sprite);
-        ref FloorOutline outline = ref _spriteFrames.Outline(sprite);
+        ref readonly SpriteFrame spriteFrame = ref _spriteFrames.For(sprite);
+        ref readonly FloorOutline outline = ref _spriteFrames.Outline(sprite);
         (float xScale, float yScale) = spriteFrame.Texture.GetScale();
         (int from, int to) = (spriteFrame.XLeft, spriteFrame.XRight);
 
@@ -424,8 +424,8 @@ internal sealed unsafe class SpritePass
 
         int bufferOffset = _pixelWidth * depth;
 
-        Span<int> windowTopSpan = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[bufferOffset..];
-        Span<int> windowBottomSpan = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[bufferOffset..];
+        ReadOnlySpan<int> windowTopSpan = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[bufferOffset..];
+        ReadOnlySpan<int> windowBottomSpan = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[bufferOffset..];
 
         spriteWindowTop[from..(to + 1)].Fill(int.MaxValue);
         spriteWindowBottom[from..(to + 1)].Fill(int.MinValue);
@@ -435,7 +435,7 @@ internal sealed unsafe class SpritePass
 
         TextureTransform transform = texture.RenderingOptions.IsFlippedX ? TextureTransform.FlippedX : TextureTransform.Normal;
 
-        ref uint floorTextureRef = ref _textures.GetBinaryRef<uint>(texture.Texture, texture.Palette, shade,
+        ref readonly uint floorTextureRef = ref _textures.GetBinaryRef<uint>(texture.Texture, texture.Palette, shade,
             transform);
         uint* screenPtr = (uint*)_buffer;
         ref readonly EyeVectors eyeV = ref frame.EyeV;
@@ -515,7 +515,7 @@ internal sealed unsafe class SpritePass
 
     // per-column top and bottom of the projected, clipped floor polygon
     private static void PopulateFloorTextureBounds(
-        Span<int> spriteWindowTop,
+        scoped Span<int> spriteWindowTop,
         Span<int> spriteWindowBottom,
         in FloorOutline outline)
     {

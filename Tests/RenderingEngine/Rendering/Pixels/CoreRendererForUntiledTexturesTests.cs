@@ -1,4 +1,4 @@
-using Tooling;
+﻿using Tooling;
 using System.Runtime.Intrinsics;
 using RenderingEngine.Rendering.Pixels;
 
@@ -10,7 +10,7 @@ public unsafe class CoreRendererForUntiledTexturesTests : CoreRendererTestBase
     [Fact]
     public void RenderWallColumn_FillsColumnWithTextureColor()
     {
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
 
         fixed (uint* screenPtr = screen)
         fixed (uint* texturePtr = Texture)
@@ -30,7 +30,7 @@ public unsafe class CoreRendererForUntiledTexturesTests : CoreRendererTestBase
     [Fact]
     public void RenderWallColumn_NoopWhenStartEqualsEnd()
     {
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
 
         fixed (uint* screenPtr = screen)
         fixed (uint* texturePtr = Texture)
@@ -47,7 +47,7 @@ public unsafe class CoreRendererForUntiledTexturesTests : CoreRendererTestBase
     [Fact]
     public void RenderWallColumn2_FillsColumnAndReturnsAdvancedTexturePosition()
     {
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
         const uint incr = 1u << 16;
         const uint startY = 5;
         const uint endY = 8;
@@ -71,7 +71,7 @@ public unsafe class CoreRendererForUntiledTexturesTests : CoreRendererTestBase
     [Fact]
     public void RenderMultipleWallLines_FillsColumnsWithTextureColor()
     {
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
         const uint count = 3;
         const uint x = 20;
         const uint startY = 50;
@@ -111,7 +111,7 @@ public unsafe class CoreRendererForUntiledTexturesTests : CoreRendererTestBase
         if (!Vector128.IsHardwareAccelerated)
             return;
 
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
         int count = Vector128<uint>.Count;
         const uint x = 100;
         const uint startY = 30;
@@ -151,7 +151,7 @@ public unsafe class CoreRendererForUntiledTexturesTests : CoreRendererTestBase
         if (!Vector256.IsHardwareAccelerated)
             return;
 
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
         int count = Vector256<uint>.Count;
         const uint x = 200;
         const uint startY = 20;
@@ -188,7 +188,7 @@ public unsafe class CoreRendererForUntiledTexturesTests : CoreRendererTestBase
     [Fact]
     public void RenderWall_FillsColumnsWithTextureColor()
     {
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
         const int spriteFromX = 0;
         const int spriteToX = 15;
         const int colCount = spriteToX - spriteFromX + 1; // 16
@@ -241,7 +241,7 @@ public unsafe class CoreRendererForUntiledTexturesTests : CoreRendererTestBase
     [Fact]
     public void RenderWall_SkipsColumnsWithZeroCount()
     {
-        Span<uint> screen = ClearScreen();
+        ReadOnlySpan<uint> screen = ClearScreen();
         const int colCount = 3;
 
         using AlignedMemoryPool buffers = CreateWallBuffers(colCount);

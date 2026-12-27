@@ -194,26 +194,6 @@ public class MinMaxCalculate
     */
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static (uint min, uint max) GetMinMaxValue2(Vector256<uint> value)
-    {
-        var valueLower = value.GetLower();
-        var valueUpper = value.GetUpper();
-
-        var value128min = Vector128.MinNative(valueLower, valueUpper);
-        var value128Shuffledmin = Vector128.ShuffleNative(value128min, Vector128.Create(2U, 3U, 0U, 1U));
-        value128min = Vector128.MinNative(value128min, value128Shuffledmin);
-
-        var value128max = Vector128.MaxNative(valueLower, valueUpper);
-        var value128Shuffledmax = Vector128.ShuffleNative(value128max, Vector128.Create(2U, 3U, 0U, 1U));
-        value128max = Vector128.MaxNative(value128max, value128Shuffledmax);
-
-        uint min = Math.Min(value128min[0], value128min[1]);
-        uint max = Math.Max(value128max[0], value128max[1]);
-
-        return (min, max);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static (uint min, uint max) GetMinMaxValue(Vector256<uint> value)
     {
         var valueLower = value.GetLower();
@@ -268,10 +248,4 @@ public class MinMaxCalculate
 
         return (vMin.ToScalar(), vMax.ToScalar());
     }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static uint Min(uint a, uint b) => a < b ? a : b;
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static uint Max(uint a, uint b) => a > b ? a : b;
 }

@@ -41,7 +41,7 @@ internal static class GrpReader
         // Shades for Palette 0
         for (int i = 0; i < paletteFile.PalLookups.Length; i++)
         {
-            Span<byte> lookup = paletteFile.PalLookups[i];
+            ReadOnlySpan<byte> lookup = paletteFile.PalLookups[i];
 
             BGRA[] palette = new BGRA[lookup.Length];
 
@@ -69,7 +69,7 @@ internal static class GrpReader
             // full black
             if (s == 3)
             {
-                Span<byte> lookup = paletteFile.PalLookups[0];
+                ReadOnlySpan<byte> lookup = paletteFile.PalLookups[0];
 
                 BGRA[] palette = new BGRA[lookup.Length];
 
@@ -99,8 +99,8 @@ internal static class GrpReader
             // Shades
             for (int i = 0; i < paletteFile.PalLookups.Length; i++)
             {
-                Span<byte> swapTable = lookupFile.PaletteSwapTables[s];
-                Span<byte> lookup0 = paletteFile.PalLookups[i];
+                ReadOnlySpan<byte> swapTable = lookupFile.PaletteSwapTables[s];
+                ReadOnlySpan<byte> lookup0 = paletteFile.PalLookups[i];
 
                 Span<byte> lookup = new byte[swapTable.Length];
 

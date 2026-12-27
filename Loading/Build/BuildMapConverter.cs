@@ -1,4 +1,4 @@
-﻿using BuildAssetLoader.Map;
+using BuildAssetLoader.Map;
 using SoftwareRendererModels.Assets;
 using SoftwareRendererModels.Map;
 using System.Numerics;
@@ -104,7 +104,7 @@ internal static class BuildMapConverter
 
         for (int i = 0; i < grpSectors.Length; i++)
         {
-            ref SectorType sector = ref grpSectors[i];
+            ref readonly SectorType sector = ref grpSectors[i];
 
             SectorBuilder mapSector = ParseSectorType(i, in sector, assets);
 
@@ -113,9 +113,9 @@ internal static class BuildMapConverter
 
             for (int j = wallStart; j < wallEnd; j++)
             {
-                ref WallType wall = ref walls[j];
-                ref WallType point2Wall = ref walls[wall.Point2];
-                ref WallType nextWall = ref wall;
+                ref readonly WallType wall = ref walls[j];
+                ref readonly WallType point2Wall = ref walls[wall.Point2];
+                ref readonly WallType nextWall = ref wall;
 
                 // If the wall has cstat 2 applied to it (CSTAT_WALL_BOTTOM_SWAP) than the bottom half's attributes are applied to the current wall's nextwall
                 // https://wiki.eduke32.com/wiki/Cstat_(wall)

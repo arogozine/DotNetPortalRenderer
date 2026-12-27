@@ -33,8 +33,8 @@ internal static class WallComparer
 
     private static bool TryGetSide(MapWall line, MapWall wall, WallFrameBuffer walls, out bool onCameraSide)
     {
-        ref WallFrame lineFrame = ref walls.For(line);
-        ref WallFrame wallFrame = ref walls.For(wall);
+        ref readonly WallFrame lineFrame = ref walls.For(line);
+        ref readonly WallFrame wallFrame = ref walls.For(wall);
         Vector2 origin = lineFrame.R1;
         Vector2 direction = lineFrame.R2 - origin;
 

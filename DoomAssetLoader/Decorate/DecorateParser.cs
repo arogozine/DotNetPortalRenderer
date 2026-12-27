@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 
 namespace DoomAssetLoader.Decorate;
 
@@ -13,7 +13,7 @@ namespace DoomAssetLoader.Decorate;
 /// </summary>
 public static class DecorateParser
 {
-    public static List<DecorateActor> Parse(ReadOnlySpan<char> decorateContent)
+    public static List<DecorateActor> Parse(scoped ReadOnlySpan<char> decorateContent)
     {
         List<DecorateToken> tokens = DecorateLexer.Tokenize(decorateContent);
         List<DecorateActor> actors = [];

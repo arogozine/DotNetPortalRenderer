@@ -1,4 +1,4 @@
-using SoftwareRendererModels.Assets;
+﻿using SoftwareRendererModels.Assets;
 using SoftwareRendererModels.Map;
 using SoftwareRendererModels.Geometry;
 using System.Numerics;
@@ -17,7 +17,7 @@ internal sealed class SpriteSectorVisibility
 
     public readonly record struct Bounds(Vector2 Min, Vector2 Max);
 
-    private readonly HashSet<int> _visited = [];
+    private readonly SectorSet _visited = [];
     private readonly Stack<int> _pending = new();
 
     /// <summary>
@@ -29,8 +29,8 @@ internal sealed class SpriteSectorVisibility
     public bool IsVisible(
         in SpriteState sprite,
         in SpriteFrame frame,
-        ReadOnlySpan<MapSector> sectors,
-        IReadOnlySet<int> renderedSectors,
+        scoped ReadOnlySpan<MapSector> sectors,
+        SectorSet renderedSectors,
         Vector2 billboardAxis)
     {
         int origin = sprite.SectorId;
@@ -85,25 +85,14 @@ internal sealed class SpriteSectorVisibility
     }
 
     /// <summary>the box around the rendered sectors. A sprite outside it cannot reach any of them.</summary>
-    public static Bounds BoundsOf(ReadOnlySpan<MapSector> sectors, IReadOnlySet<int> renderedSectors)
+    public static Bounds BoundsOf(scoped ReadOnlySpan<MapSector> sectors, SectorSet renderedSectors)
     {
         Vector2 min = new(float.MaxValue);
         Vector2 max = new(float.MinValue);
 
-        // HashSet's own enumerator does not allocate
-        if (renderedSectors is HashSet<int> set)
+        foreach (int sectorId in renderedSectors.Ids)
         {
-            foreach (int sectorId in set)
-            {
-                Include(sectors[sectorId], ref min, ref max);
-            }
-        }
-        else
-        {
-            foreach (int sectorId in renderedSectors)
-            {
-                Include(sectors[sectorId], ref min, ref max);
-            }
+            Include(sectors[sectorId], ref min, ref max);
         }
 
         // room for the tolerance of the intersection tests
@@ -124,7 +113,7 @@ internal sealed class SpriteSectorVisibility
     /// False means the sprite is not visible.
     /// </summary>
     /// <param name="widestView">the width of the widest tile the sprite can show</param>
-    public static bool MayReach(in SpriteState sprite, float widestView, in Bounds bounds, IReadOnlySet<int> renderedSectors,
+    public static bool MayReach(in SpriteState sprite, float widestView, in Bounds bounds, SectorSet renderedSectors,
         Vector2 billboardAxis)
     {
         if (renderedSectors.Contains(sprite.SectorId))
@@ -148,7 +137,7 @@ internal sealed class SpriteSectorVisibility
     }
 
     // where the sprite is in the map. Returns the number of points.
-    private static int Footprint(in SpriteState sprite, float width, Vector2 billboardAxis, Span<Vector2> footprint)
+    private static int Footprint(in SpriteState sprite, float width, Vector2 billboardAxis, scoped Span<Vector2> footprint)
     {
         if (sprite.Sprite is MapFloorSprite floorSprite)
         {
@@ -177,7 +166,7 @@ internal sealed class SpriteSectorVisibility
         return 2;
     }
 
-    private static bool Reaches(in SpriteState sprite, ReadOnlySpan<Vector2> footprint, MapWall wall)
+    private static bool Reaches(in SpriteState sprite, scoped ReadOnlySpan<Vector2> footprint, MapWall wall)
     {
         // two points make one side, more make a closed outline
         int sides = footprint.Length == 2 ? 1 : footprint.Length;

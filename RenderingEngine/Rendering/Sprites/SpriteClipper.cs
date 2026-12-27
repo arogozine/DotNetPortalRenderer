@@ -1,4 +1,4 @@
-using Tooling;
+﻿using Tooling;
 using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
@@ -40,7 +40,8 @@ internal sealed class SpriteClipper
     // for each column of a floor sprite, the depth up to which the floor has been handed to layers
     private readonly float[] _reached;
 
-    private readonly HashSet<int> _ancestorViews = [];
+    private readonly int[] _ancestorViews = new int[EngineConstants.MaxMirrorReflections + 1];
+    private int _ancestorCount;
 
     public SpriteClipper(FrameResources resources)
     {
@@ -103,16 +104,16 @@ internal sealed class SpriteClipper
     public void BeginView(MirrorView? view)
     {
         _viewId = view?.Id ?? 0;
-        _ancestorViews.Clear();
+        _ancestorCount = 0;
 
         if (view is not null)
         {
             // the views on the way to this one, starting with the real one
-            _ = _ancestorViews.Add(0);
+            _ancestorViews[_ancestorCount++] = 0;
 
             for (MirrorView? parent = view.Parent; parent is not null; parent = parent.Parent)
             {
-                _ = _ancestorViews.Add(parent.Id);
+                _ancestorViews[_ancestorCount++] = parent.Id;
             }
         }
     }
@@ -138,7 +139,7 @@ internal sealed class SpriteClipper
         return frame.FarLayer != Hidden;
     }
 
-    private void ClipUpright(ref SpriteFrame frame, ReadOnlySpan<LayerWall> walls, int layerCount, int viewId, float slack)
+    private void ClipUpright(ref SpriteFrame frame, scoped ReadOnlySpan<LayerWall> walls, int layerCount, int viewId, float slack)
     {
         int count = frame.XRight - frame.XLeft + 1;
 
@@ -169,7 +170,7 @@ internal sealed class SpriteClipper
         }
     }
 
-    private void ClipFloor(ref SpriteFrame frame, ReadOnlySpan<LayerWall> walls, int layerCount, int viewId)
+    private void ClipFloor(ref SpriteFrame frame, scoped ReadOnlySpan<LayerWall> walls, int layerCount, int viewId)
     {
         int count = frame.XRight - frame.XLeft + 1;
         float yFloor = frame.Bottom;
@@ -232,7 +233,7 @@ internal sealed class SpriteClipper
     /// follows one column of the floor through a layer. <paramref name="far"/> becomes the depth the layer draws it up to,
     /// and the result is the depth the layers after it start from, infinity when nothing is left for them.
     /// </summary>
-    private float Reach(ReadOnlySpan<LayerWall> walls, int depth, int x, float cameraRay, int viewId, float near, ref float far)
+    private float Reach(scoped ReadOnlySpan<LayerWall> walls, int depth, int x, float cameraRay, int viewId, float near, ref float far)
     {
         int index = _wallOfColumn[(depth * _width) + x];
 
@@ -247,7 +248,7 @@ internal sealed class SpriteClipper
         bool sameView = wall.ViewId == viewId;
 
         // a mirrored copy is past the walls in front of its mirror. Anything else is another space.
-        if (!sameView && !_ancestorViews.Contains(wall.ViewId))
+        if (!sameView && !IsAncestor(wall.ViewId))
         {
             return float.PositiveInfinity;
         }
@@ -264,6 +265,8 @@ internal sealed class SpriteClipper
         return wall.Solid ? float.PositiveInfinity : crossing;
     }
 
+    private bool IsAncestor(int viewId) => _ancestorViews.AsSpan(0, _ancestorCount).Contains(viewId);
+
     // the screen row of the floor at a depth, rounded like the rows of the floor sprite's outline
     private int Row(float depth, float yFloor)
     {
@@ -279,7 +282,7 @@ internal sealed class SpriteClipper
         return data;
     }
 
-    private int FindLayer(ReadOnlySpan<LayerWall> walls, int layerCount, int x, Vector2 point, int viewId, float slack)
+    private int FindLayer(scoped ReadOnlySpan<LayerWall> walls, int layerCount, int x, Vector2 point, int viewId, float slack)
     {
         for (int depth = 0; depth < layerCount; depth++)
         {
@@ -301,7 +304,7 @@ internal sealed class SpriteClipper
                 }
             }
             // a mirrored copy is past the walls in front of its mirror. Anything else is another space.
-            else if (!_ancestorViews.Contains(wall.ViewId))
+            else if (!IsAncestor(wall.ViewId))
             {
                 return Hidden;
             }

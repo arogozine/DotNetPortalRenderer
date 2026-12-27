@@ -1,5 +1,4 @@
 using BenchmarkDotNet.Attributes;
-using BenchmarkDotNet.Jobs;
 using RenderingEngine.Rendering.Pixels;
 using System.Runtime.InteropServices;
 

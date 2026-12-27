@@ -87,7 +87,7 @@ internal static class PlayerMovement
         return z < standing || state.Settings.Sloped ? standing : z;
     }
 
-    public static int? GetNewSector(PlayerState player, ReadOnlySpan<MapSector> sectors, float dx, float dy)
+    public static int? GetNewSector(PlayerState player, scoped ReadOnlySpan<MapSector> sectors, float dx, float dy)
     {
         Vector2 oldLocation = new(player.Where.X, player.Where.Y);
         Vector2 newLocation = new(player.Where.X + dx, player.Where.Y + dy);

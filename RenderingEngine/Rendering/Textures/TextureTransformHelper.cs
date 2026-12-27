@@ -4,7 +4,7 @@ namespace RenderingEngine.Rendering.Textures;
 
 internal static class TextureTransformHelper
 {
-    internal static BGRA[] RotateTexture(int height, int width, scoped Span<BGRA> img)
+    internal static BGRA[] RotateTexture(int height, int width, scoped ReadOnlySpan<BGRA> img)
     {
         // build engine rotates textures for better memory locality
         BGRA[] output = new BGRA[height * width];
@@ -29,7 +29,7 @@ internal static class TextureTransformHelper
         return output;
     }
 
-    internal static void ShadeInPlace(Span<BGRA> texture, int brightness)
+    internal static void ShadeInPlace(scoped Span<BGRA> texture, int brightness)
     {
         const uint Alpha = (uint)byte.MaxValue << 24;
 
@@ -51,7 +51,7 @@ internal static class TextureTransformHelper
         }
     }
 
-    internal static BGRA[] FlipTextureY(int height, int width, scoped Span<BGRA> img)
+    internal static BGRA[] FlipTextureY(int height, int width, scoped ReadOnlySpan<BGRA> img)
     {
         BGRA[] flippedImage = new BGRA[img.Length];
 
@@ -68,7 +68,7 @@ internal static class TextureTransformHelper
         return flippedImage;
     }
 
-    internal static BGRA[] FlipTextureX(int height, int width, scoped Span<BGRA> img)
+    internal static BGRA[] FlipTextureX(int height, int width, scoped ReadOnlySpan<BGRA> img)
     {
         BGRA[] flippedImage = new BGRA[img.Length];
 

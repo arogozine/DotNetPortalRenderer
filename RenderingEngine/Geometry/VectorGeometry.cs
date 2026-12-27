@@ -1,4 +1,3 @@
-using SoftwareRendererModels.Geometry;
 using System.Numerics;
 
 namespace RenderingEngine.Geometry;

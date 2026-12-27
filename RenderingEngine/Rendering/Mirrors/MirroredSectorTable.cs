@@ -62,7 +62,7 @@ internal sealed class MirroredSectorTable
     /// <summary>
     /// Ids of the real sectors that were entered in <see cref="FrameViews"/>[index]. Sprites in them are drawn mirrored.
     /// </summary>
-    public IReadOnlyList<HashSet<int>> FrameSectorIds => _sprites.SectorIds;
+    public IReadOnlyList<SectorSet> FrameSectorIds => _sprites.SectorIds;
 
     public void BeginFrame()
     {

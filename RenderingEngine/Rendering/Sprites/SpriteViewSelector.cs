@@ -1,7 +1,6 @@
-using SoftwareRendererModels.Assets;
+﻿using SoftwareRendererModels.Assets;
 using SoftwareRendererModels.Map;
 using System.Numerics;
-using System.Diagnostics.CodeAnalysis;
 using RenderingEngine.Geometry;
 using Tooling;
 
@@ -107,7 +106,7 @@ internal sealed class SpriteViewSelector
     }
 
     /// <summary>the view whose angle is closest to <paramref name="angle"/>, measuring across the 0 / 2π seam.</summary>
-    internal static TextureAngle SelectView(ReadOnlySpan<TextureAngle> views, float angle)
+    internal static TextureAngle SelectView(scoped ReadOnlySpan<TextureAngle> views, float angle)
     {
         const float twoPi = 2 * MathF.PI;
 

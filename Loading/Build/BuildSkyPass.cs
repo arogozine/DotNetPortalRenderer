@@ -7,7 +7,7 @@ internal static class BuildSkyPass
 {
     internal static void DetermineSkyboxWalls(List<SectorBuilder> sectorList, AssetStore assets)
     {
-        Span<SectorBuilder> sectors = CollectionsMarshal.AsSpan(sectorList);
+        ReadOnlySpan<SectorBuilder> sectors = CollectionsMarshal.AsSpan(sectorList);
 
         foreach (SectorBuilder sector in sectors)
         {

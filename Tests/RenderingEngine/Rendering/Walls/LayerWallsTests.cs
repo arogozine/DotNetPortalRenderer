@@ -1,4 +1,4 @@
-using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
+﻿using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
 using SoftwareRendererModels.Map;
 using RenderingEngine.Rendering;
@@ -22,7 +22,7 @@ public unsafe class LayerWallsTests
         return renderer;
     }
 
-    private static List<int> Columns(ReadOnlySpan<LayerWall> walls, bool? solid = null)
+    private static List<int> Columns(scoped ReadOnlySpan<LayerWall> walls, bool? solid = null)
     {
         List<int> columns = [];
 

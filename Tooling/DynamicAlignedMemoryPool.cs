@@ -1,6 +1,4 @@
-﻿using System.Numerics;
-
-namespace Tooling;
+﻿namespace Tooling;
 
 // AI Assisted
 public unsafe class DynamicAlignedMemoryPool : IDisposable

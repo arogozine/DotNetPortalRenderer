@@ -3,7 +3,6 @@ using Loading.Common;
 using SoftwareRendererModels.Assets;
 using System.Numerics;
 using Tests.RenderingEngine.Rendering;
-using Xunit;
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
 

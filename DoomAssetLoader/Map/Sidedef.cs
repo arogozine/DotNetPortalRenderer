@@ -3,12 +3,12 @@
 /// <summary>
 /// A Doom map sidedef.
 /// </summary>
-public readonly struct Sidedef
+public sealed class Sidedef
 {
     /// <summary>
     /// Texture X-offset.
     /// </summary>
-		public readonly ushort XOffset;
+    public readonly ushort XOffset;
 
     /// <summary>
     /// Texture Y-offset.
@@ -35,11 +35,11 @@ public readonly struct Sidedef
     /// </summary>
     public readonly ushort Sector;
 
-    public readonly string? UpperTextureNullable => UpperTexture == "-" ? null : UpperTexture;
+    public string? UpperTextureNullable => UpperTexture == "-" ? null : UpperTexture;
 
-    public readonly string? MiddleTextureNullable => MiddleTexture == "-" ? null : MiddleTexture;
+    public string? MiddleTextureNullable => MiddleTexture == "-" ? null : MiddleTexture;
 
-    public readonly string? LowerTextureNullable => LowerTexture == "-" ? null : LowerTexture;
+    public string? LowerTextureNullable => LowerTexture == "-" ? null : LowerTexture;
 
     public Sidedef(ushort xOffset, ushort yOffset, string upperTexture, string lowerTexture, string middleTexture, ushort sector)
     {
@@ -50,4 +50,4 @@ public readonly struct Sidedef
         MiddleTexture = middleTexture;
         Sector = sector;
     }
-	}
+}

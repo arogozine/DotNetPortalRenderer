@@ -1,6 +1,5 @@
 ﻿using static Tests.RenderingEngine.Rendering.Mirrors.MirrorTestFactory;
 using SoftwareRendererModels.Map;
-using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Mirrors;
 
 namespace Tests.RenderingEngine.Rendering.Mirrors;

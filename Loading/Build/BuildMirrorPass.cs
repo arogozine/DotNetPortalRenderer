@@ -10,7 +10,7 @@ internal static class BuildMirrorPass
         string placeHolderMirrorTexture = BuildTextureImporter.ToTile(560);
         string mirrorTexture = BuildTextureImporter.ToTile(503);
 
-        Span<SectorBuilder> sectors = CollectionsMarshal.AsSpan(sectorList);
+        ReadOnlySpan<SectorBuilder> sectors = CollectionsMarshal.AsSpan(sectorList);
 
         foreach (SectorBuilder sector in sectors)
         {

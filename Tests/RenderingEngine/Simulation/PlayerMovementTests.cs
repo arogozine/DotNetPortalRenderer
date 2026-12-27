@@ -2,7 +2,6 @@ using static Tests.RenderingEngine.Rendering.TestMaps;
 using SoftwareRendererModels;
 using SoftwareRendererModels.Map;
 using System.Numerics;
-using RenderingEngine;
 using Loading.Common;
 using RenderingEngine.Simulation;
 using Tests.RenderingEngine.Rendering;

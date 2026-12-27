@@ -1,4 +1,4 @@
-﻿using SoftwareRendererModels.Map;
+using SoftwareRendererModels.Map;
 using RenderingEngine.Rendering.Memory;
 using Tooling;
 
@@ -65,7 +65,7 @@ internal sealed class WallCuller
         for (int i = 0; i < rotatedWalls.Length; i++)
         {
             MapWall wall = rotatedWalls[i];
-            ref WallFrame wallFrame = ref _frames.For(wall);
+            ref readonly WallFrame wallFrame = ref _frames.For(wall);
 
             if (wallFrame.XLeft <= xRight && xLeft <= wallFrame.XRight)
             {
@@ -106,7 +106,7 @@ internal sealed class WallCuller
         for (int i = 0; i < orderedWalls.Length; i++)
         {
             MapWall wall = orderedWalls[i];
-            ref WallFrame wallFrame = ref _frames.For(wall);
+            ref readonly WallFrame wallFrame = ref _frames.For(wall);
             int xLeft = wallFrame.XLeft;
             int xRight = wallFrame.XRight;
 

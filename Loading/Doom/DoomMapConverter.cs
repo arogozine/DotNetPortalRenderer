@@ -1,4 +1,4 @@
-﻿using SoftwareRendererModels;
+using SoftwareRendererModels;
 using SoftwareRendererModels.Geometry;
 using DoomAssetLoader;
 using DoomAssetLoader.Map;
@@ -18,8 +18,8 @@ internal static class DoomMapConverter
 {
     internal static MapData ExtractDoomMap(WadFile wad, string mapName, AssetStore assets)
     {
-        Span<Vertex> verticies = WadLumpParser.ReadVertexes(wad.GetMapLump(mapName, LumpType.Vertexes));
-        Span<Sidedef> sideDefs = WadLumpParser.ReadSideDefs(wad.GetMapLump(mapName, LumpType.SideDefs));
+        ReadOnlySpan<Vertex> verticies = WadLumpParser.ReadVertexes(wad.GetMapLump(mapName, LumpType.Vertexes));
+        ReadOnlySpan<Sidedef> sideDefs = WadLumpParser.ReadSideDefs(wad.GetMapLump(mapName, LumpType.SideDefs));
         Span<Linedef> lineDefs = WadLumpParser.ReadLineDefs(wad.GetMapLump(mapName, LumpType.LineDefs));
         Span<Sector> sectorDefs = WadLumpParser.ReadSectors(wad.GetMapLump(mapName, LumpType.Sectors));
         Span<Thing> things = WadLumpParser.ReadThings(wad.GetMapLump(mapName, LumpType.Things));
@@ -28,7 +28,7 @@ internal static class DoomMapConverter
         Thing? player1Start = null;
         for (int i = 0; i < things.Length; i++)
         {
-            ref Thing thing = ref things[i];
+            ref readonly Thing thing = ref things[i];
 
             if (thing.Type == ThingType.Player1Start)
             {
@@ -48,7 +48,7 @@ internal static class DoomMapConverter
 
         for (int i = 0; i < sectorDefs.Length; i++)
         {
-            ref Sector sector = ref sectorDefs[i];
+            ref readonly Sector sector = ref sectorDefs[i];
 
             if (!sectorToLinedefs.TryGetValue(i, out List<LineInfo>? lines))
             {
@@ -93,7 +93,7 @@ internal static class DoomMapConverter
 
             foreach (LineInfo lineInfo in lines)
             {
-                ref Linedef linedef = ref lineDefs[lineInfo.LineDefId];
+                ref readonly Linedef linedef = ref lineDefs[lineInfo.LineDefId];
                 Vertex vertex1 = verticies[linedef.Vertex1];
                 Vertex vertex2 = verticies[linedef.Vertex2];
 
@@ -144,7 +144,9 @@ internal static class DoomMapConverter
     }
 
     // a start outside every sector falls back to sector 0 at height 0
-    internal static (int Sector, float Height) LocatePlayerStart(ReadOnlySpan<MapSector> sectors, ReadOnlySpan<SectorState> states, float x, float y)
+    internal static (int Sector, float Height) LocatePlayerStart(
+        scoped ReadOnlySpan<MapSector> sectors,
+        scoped ReadOnlySpan<SectorState> states, float x, float y)
     {
         return SectorLocator.FindFirst(sectors, new Vector2(x, y)) is { } sector
             ? (sector, states[sectors[sector].StateId].Floor + MapConstants.PlayerHeight)
@@ -226,34 +228,34 @@ internal static class DoomMapConverter
     }
 
     public static Dictionary<int, List<LineInfo>> GetSectorToLineDefs(
-        Span<Linedef> lineDefs,
-        ReadOnlySpan<Sidedef> sideDefs,
+        scoped Span<Linedef> lineDefs,
+        scoped ReadOnlySpan<Sidedef> sideDefs,
         int sectors)
     {
         var sectorToLineDefs = new Dictionary<int, List<LineInfo>>(sectors);
 
         for (int i = 0; i < lineDefs.Length; i++)
         {
-            ref Linedef linedef = ref lineDefs[i];
+            ref readonly Linedef linedef = ref lineDefs[i];
 
             Sidedef? leftDef = linedef.HasSideDefLeft ? sideDefs[linedef.SidedefLeft] : null;
             Sidedef? rightDef = linedef.HasSideDefRight ? sideDefs[linedef.SidedefRight] : null;
 
-            if (leftDef is { } left)
+            if (leftDef is not null)
             {
-                AddSectorLineDef(left.Sector, i, rightDef?.Sector, left, linedef, true);
+                AddSectorLineDef(leftDef.Sector, i, rightDef?.Sector, leftDef, linedef, true);
             }
 
-            if (rightDef is { } right)
+            if (rightDef is not null)
             {
-                AddSectorLineDef(right.Sector, i, leftDef?.Sector, right, linedef, false);
+                AddSectorLineDef(rightDef.Sector, i, leftDef?.Sector, rightDef, linedef, false);
             }
         }
 
 
         return sectorToLineDefs;
 
-        void AddSectorLineDef(int sectorId, int linedefId, int? parentSectorId, in Sidedef sidedef, in Linedef linedef, bool left)
+        void AddSectorLineDef(int sectorId, int linedefId, int? parentSectorId, Sidedef sidedef, in Linedef linedef, bool left)
         {
             if (!sectorToLineDefs.TryGetValue(sectorId, out List<LineInfo>? sectorLineDefs))
             {

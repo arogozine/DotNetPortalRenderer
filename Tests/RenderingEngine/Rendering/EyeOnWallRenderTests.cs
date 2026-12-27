@@ -1,4 +1,4 @@
-using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
+﻿using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using static Tests.RenderingEngine.Rendering.TestMaps;
 using SoftwareRendererModels.Assets;
 using SoftwareRendererModels.Map;

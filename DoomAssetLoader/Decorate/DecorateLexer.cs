@@ -1,11 +1,11 @@
-using System.Text;
+﻿using System.Text;
 
 namespace DoomAssetLoader.Decorate;
 
 // AI Assisted
 public static class DecorateLexer
 {
-    public static List<DecorateToken> Tokenize(ReadOnlySpan<char> str)
+    public static List<DecorateToken> Tokenize(scoped ReadOnlySpan<char> str)
     {
         List<DecorateToken> tokens = [];
 
@@ -73,13 +73,13 @@ public static class DecorateLexer
 
     private static bool IsSymbol(char c) => c is '{' or '}' or '(' or ')' or ',' or ':' or ';' or '=' or '+' or '-';
 
-    private static void SkipToEndOfLine(ref int i, ReadOnlySpan<char> str)
+    private static void SkipToEndOfLine(ref int i, scoped ReadOnlySpan<char> str)
     {
         for (; i < str.Length && str[i] != '\n'; i++)
             ;
     }
 
-    private static void SkipBlockComment(ref int i, ReadOnlySpan<char> str)
+    private static void SkipBlockComment(ref int i, scoped ReadOnlySpan<char> str)
     {
         i += 2;
 
@@ -93,7 +93,7 @@ public static class DecorateLexer
         }
     }
 
-    private static DecorateToken ReadWord(ref int i, ReadOnlySpan<char> str)
+    private static DecorateToken ReadWord(ref int i, scoped ReadOnlySpan<char> str)
     {
         int start = i;
 
@@ -115,7 +115,7 @@ public static class DecorateLexer
         return new DecorateToken(DecorateTokenType.Word, new string(str[start..i]));
     }
 
-    private static DecorateToken ReadString(ref int i, ReadOnlySpan<char> str)
+    private static DecorateToken ReadString(ref int i, scoped ReadOnlySpan<char> str)
     {
         i++;
 

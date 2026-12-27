@@ -1,4 +1,4 @@
-﻿using DoomAssetLoader;
+using DoomAssetLoader;
 using DoomAssetLoader.Texture;
 using DoomAssetLoader.Wad;
 using SkiaSharp;
@@ -162,7 +162,7 @@ internal static class DoomTextureImporter
     private static void ExtractTextures(WadFile wad, WadLump textureLump, Dictionary<string, TextureInfo> textures)
     {
         Dictionary<int, RGB[]> playPal = WadLumpParser.ReadPlaypal(wad[LumpType.PlayPal]);
-        Span<string> patchNames = WadLumpParser.ReadPNames(wad[LumpType.PNames]);
+        ReadOnlySpan<string> patchNames = WadLumpParser.ReadPNames(wad[LumpType.PNames]);
         Span<TextureDefinition> textureList = WadLumpParser.ReadTexture(textureLump);
 
         const int normalPalette = 0;
@@ -277,7 +277,7 @@ internal static class DoomTextureImporter
     }
 
     [SkipLocalsInit]
-    private static ReadOnlySpan<BGRA> ToBGRA(ReadOnlySpan<RGB> rgb)
+    private static ReadOnlySpan<BGRA> ToBGRA(scoped ReadOnlySpan<RGB> rgb)
     {
         ref RGB color = ref MemoryMarshal.GetReference(rgb);
 

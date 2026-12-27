@@ -4,7 +4,6 @@ using Loading.Build;
 using Loading.Common;
 using SoftwareRendererModels.Assets;
 using SoftwareRendererModels.Map;
-using Xunit;
 
 namespace Tests.Loading.Build;
 

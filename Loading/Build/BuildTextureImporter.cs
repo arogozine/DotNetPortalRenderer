@@ -9,7 +9,7 @@ internal static class BuildTextureImporter
     {
         Dictionary<string, TextureInfo> textures = [];
 
-        Span<ArtFile> artFileSpan = CollectionsMarshal.AsSpan(artFiles);
+        ReadOnlySpan<ArtFile> artFileSpan = CollectionsMarshal.AsSpan(artFiles);
 
         // Art File can have many tiles (textures)
         // Each tile is simply an X by Y index into the palette
@@ -81,7 +81,7 @@ internal static class BuildTextureImporter
     }
 
     [SkipLocalsInit]
-    internal static ReadOnlySpan<BGRA> ToBGRA(ReadOnlySpan<RGB> rgb)
+    internal static ReadOnlySpan<BGRA> ToBGRA(scoped ReadOnlySpan<RGB> rgb)
     {
         ref RGB color = ref MemoryMarshal.GetReference(rgb);
 

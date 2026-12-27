@@ -1,6 +1,7 @@
 using System.Numerics;
 using SoftwareRendererModels.Assets;
 using SoftwareRendererModels.Map;
+using RenderingEngine.Geometry;
 using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Pixels;
 using RenderingEngine.Rendering.Textures;
@@ -43,11 +44,11 @@ internal sealed unsafe class BuildRules : GameRules
 
         int offset = PixelWidth * renderableWall.Depth;
 
-        Span<int> windowTop = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[offset..];
-        Span<int> windowBottom = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[offset..];
+        ReadOnlySpan<int> windowTop = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[offset..];
+        ReadOnlySpan<int> windowBottom = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[offset..];
 
         MapWall wall = renderableWall.Wall;
-        ref WallFrame wallFrame = ref WallFrames.For(wall);
+        ref readonly WallFrame wallFrame = ref WallFrames.For(wall);
         int wallFromXOffset = renderableWall.Offset;
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
@@ -71,10 +72,8 @@ internal sealed unsafe class BuildRules : GameRules
         int textureHeightShifted = (int)texture.Height << 16;
 
         bool texHeightDivisible2 = SharedHelpers.IsPowerOfTwo(textureHeight);
-        if (texHeightDivisible2)
-        {
-            textureHeight--;
-        }
+        int textureWidthMask = textureHeight - 1;
+        FastMod textureWidthMod = texHeightDivisible2 ? default : new(textureHeight);
         int xOffset = textureInfo.XOffset;
         int yOffset = textureInfo.YOffset;
         (float xScale, float yScale) = (textureInfo.XScale!.Value, textureInfo.YScale!.Value);
@@ -119,7 +118,7 @@ internal sealed unsafe class BuildRules : GameRules
 
             int textureXPos = float.ConvertToIntegerNative<int>(distanceY * xScale);
             textureXPos += xOffset;
-            textureXPos = texHeightDivisible2 ? (textureXPos & textureHeight) : (textureXPos % textureHeight);
+            textureXPos = texHeightDivisible2 ? (textureXPos & textureWidthMask) : textureWidthMod.Remainder(textureXPos);
             textureXPos *= textureWidth;
 
             float textureYIncr = (textureWidth * yScale) / (wallEndY - wallStartY);

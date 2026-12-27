@@ -1,4 +1,4 @@
-using SoftwareRendererModels.Map;
+﻿using SoftwareRendererModels.Map;
 using System.Numerics;
 using Tooling;
 
@@ -17,7 +17,7 @@ internal static class SectorLocator
     /// <summary>
     /// The first sector, in map order, that contains <paramref name="point"/>
     /// </summary>
-    public static int? FindFirst(ReadOnlySpan<MapSector> sectors, Vector2 point)
+    public static int? FindFirst(scoped ReadOnlySpan<MapSector> sectors, Vector2 point)
     {
         for (int i = 0; i < sectors.Length; i++)
         {
@@ -33,7 +33,7 @@ internal static class SectorLocator
     /// <summary>
     /// The nearest sector containing <paramref name="point"/> that can be reached from <paramref name="startSector"/> through portals
     /// </summary>
-    public static int? FindConnected(ReadOnlySpan<MapSector> sectors, int startSector, Vector2 point)
+    public static int? FindConnected(scoped ReadOnlySpan<MapSector> sectors, int startSector, Vector2 point)
     {
         HashSet<int> checkedSectors = _checkedSectors ??= [];
         Queue<int> uncheckedSectors = _uncheckedSectors ??= new();
@@ -66,7 +66,7 @@ internal static class SectorLocator
     /// <summary>
     /// Of all the sectors containing <paramref name="point"/>, the one <see cref="SectorInSectorComparer"/> orders first
     /// </summary>
-    public static int? FindInnermost(ReadOnlySpan<MapSector> sectors, Vector2 point)
+    public static int? FindInnermost(scoped ReadOnlySpan<MapSector> sectors, Vector2 point)
     {
         List<MapSector> candidates = [];
 

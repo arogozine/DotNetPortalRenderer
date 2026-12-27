@@ -7,7 +7,7 @@ namespace BuildAssetLoader.Con;
 
 public static class ConParser
 {
-    public static List<ConToken> Parse(ReadOnlySpan<char> str)
+    public static List<ConToken> Parse(scoped ReadOnlySpan<char> str)
     {
         List<ConToken> tokens = [];
 
@@ -80,7 +80,7 @@ public static class ConParser
         }
     }
 
-    private static void SkipStartingSpace(ref int i, ReadOnlySpan<char> str)
+    private static void SkipStartingSpace(ref int i, scoped ReadOnlySpan<char> str)
     {
         Debug.Assert(str.Length > i);
 
@@ -112,7 +112,7 @@ public static class ConParser
         return str[start..end];
     }
 
-    private static bool SkipCommentBlock(ref int i, ReadOnlySpan<char> str)
+    private static bool SkipCommentBlock(ref int i, scoped ReadOnlySpan<char> str)
     {
         bool foundNewLine = false;
 
@@ -132,7 +132,7 @@ public static class ConParser
         return foundNewLine;
     }
 
-    private static void SkipToNextLine(ref int i, ReadOnlySpan<char> str)
+    private static void SkipToNextLine(ref int i, scoped ReadOnlySpan<char> str)
     {
         for (bool foundNewLineChar = false; i < str.Length; i++)
         {

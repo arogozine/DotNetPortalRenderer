@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 using System.Runtime.Intrinsics;
 using Tooling;
 using System.Runtime.InteropServices;

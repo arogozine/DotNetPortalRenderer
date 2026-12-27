@@ -1,4 +1,4 @@
-using RenderingEngine.Rendering.Memory;
+﻿using RenderingEngine.Rendering.Memory;
 using SoftwareRendererModels.Assets;
 using SoftwareRendererModels.Map;
 using Tooling;
@@ -30,7 +30,7 @@ internal sealed class ColumnClaimPass
         MapSector sector,
         List<RenderablePortalWall> renderableWalls,
         DynamicObjectPool<RenderablePortalWall> portalWalls,
-        Span<MapWall> walls)
+        scoped ReadOnlySpan<MapWall> walls)
     {
         renderableWalls.Clear();
 
@@ -132,6 +132,7 @@ internal sealed class ColumnClaimPass
         (float sectorHeight, float ceilOffset, float floorOffset) = wall.IsPortal
             ? WallColumnMath.CalculatePortalOffsets(in sectors, wall)
             : default;
+        float oneOverSectorHeight = 1f / sectorHeight;
 
         for (int x = wallFromX; x <= wallToX; x++)
         {
@@ -158,7 +159,7 @@ internal sealed class ColumnClaimPass
 
             if (sloped || wall.IsPortal)
             {
-                float pixelsPerHeight = (edges.EndY - edges.StartY) / sectorHeight;
+                float pixelsPerHeight = (edges.EndY - edges.StartY) * oneOverSectorHeight;
 
                 float ceilPixelOffset = pixelsPerHeight * ceilOffset;
                 float floorPixelOffset = pixelsPerHeight * floorOffset;
@@ -205,7 +206,7 @@ internal sealed class ColumnClaimPass
     }
 
     private (bool CanRender, int WallFromX, int WallToX) FindUnclaimedColumns(
-        ReadOnlySpan<RenderColumnStatus> status,
+        scoped ReadOnlySpan<RenderColumnStatus> status,
         int sectorFromX, int sectorToX,
         MapWall wall)
     {
@@ -262,7 +263,7 @@ internal sealed class ColumnClaimPass
         private readonly float _portalStartIncr;
         private readonly float _portalEndIncr;
 
-        public WallEdges(in RenderablePlaneInfo plane)
+        public WallEdges(scoped in RenderablePlaneInfo plane)
         {
             StartY = plane.WallStartY;
             EndY = plane.WallEndY;

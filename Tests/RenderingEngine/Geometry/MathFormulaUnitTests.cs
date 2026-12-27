@@ -1,4 +1,4 @@
-using System.Runtime.Intrinsics;
+﻿using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 using RenderingEngine.Geometry;
 
@@ -81,7 +81,7 @@ public class MathFormulaUnitTests
             vB *= c;
 
             int mI = 0;
-            Span<uint> modV = [v[0] % d, v[1] % d, v[2] % d, v[3] % d, v[4] % d, v[5] % d, v[6] % d, v[7] % d];
+            ReadOnlySpan<uint> modV = [v[0] % d, v[1] % d, v[2] % d, v[3] % d, v[4] % d, v[5] % d, v[6] % d, v[7] % d];
 
             for (int j = 0; j < Vector256<ulong>.Count; j++, mI++)
             {

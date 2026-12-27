@@ -1,6 +1,5 @@
 using RenderingEngine.Snapshot;
 using SoftwareRendererModels.Map;
-using RenderingEngine.Rendering.Textures;
 using RenderingEngine.Simulation;
 
 namespace RenderingEngine;

@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 using Tooling;
 using RenderingEngine.Rendering.Pixels;
 

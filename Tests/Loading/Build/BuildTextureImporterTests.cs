@@ -1,7 +1,6 @@
 using System.Runtime.InteropServices;
 using BuildAssetLoader.Texture;
 using Loading.Build;
-using Xunit;
 
 namespace Tests.Loading.Build;
 

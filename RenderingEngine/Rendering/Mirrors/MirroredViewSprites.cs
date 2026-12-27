@@ -8,8 +8,8 @@
 internal sealed class MirroredViewSprites
 {
     private readonly List<MirrorView> _views = [];
-    private readonly List<HashSet<int>> _sectorIds = [];
-    private readonly List<HashSet<int>> _sectorIdPool = [];
+    private readonly List<SectorSet> _sectorIds = [];
+    private readonly List<SectorSet> _sectorIdPool = [];
     private readonly Dictionary<int, int> _indexOfView = [];
 
     /// <summary>
@@ -20,7 +20,7 @@ internal sealed class MirroredViewSprites
     /// <summary>
     /// Ids of the real sectors that were entered in <see cref="Views"/>[index]
     /// </summary>
-    public IReadOnlyList<HashSet<int>> SectorIds => _sectorIds;
+    public IReadOnlyList<SectorSet> SectorIds => _sectorIds;
 
     public void BeginFrame()
     {

@@ -7,54 +7,6 @@ namespace Tests.RenderingEngine;
 public class SharedHelpersTests
 {
     [Fact]
-    public void RefineRepeatedValues_AllZeros()
-    {
-        int[] valuesA = [0, 0, 0, 0];
-        int[] valuesB = [0, 0, 0, 0];
-
-        bool repeated = RepeatedValues.RefineRepeatedValues(valuesA, valuesB);
-
-        Assert.False(repeated);
-        Assert.Equal(valuesA, valuesB);
-    }
-
-    [Fact]
-    public void RefineRepeatedValues_NoRepeats()
-    {
-        int[] valuesA = [1, 1, 1, 1];
-        int[] valuesB = [1, 1, 1, 1];
-
-        bool repeated = RepeatedValues.RefineRepeatedValues(valuesA, valuesB);
-
-        Assert.False(repeated);
-        Assert.Equal(valuesA, valuesB);
-    }
-
-    [Fact]
-    public void RefineRepeatedValues_Works()
-    {
-        int[] valuesA = [3, 2, 1, 1];
-        int[] valuesB = [2, 1, 1, 1];
-
-        bool repeated = RepeatedValues.RefineRepeatedValues(valuesA, valuesB);
-
-        Assert.True(repeated);
-        Assert.Equal(valuesA, valuesB);
-    }
-
-    [Fact]
-    public void RefineRepeatedValues_SameValues()
-    {
-        int[] valuesA = [3, 2, 1, 1];
-        int[] valuesB = [3, 2, 1, 1];
-
-        bool repeated = RepeatedValues.RefineRepeatedValues(valuesA, valuesB);
-
-        Assert.True(repeated);
-        Assert.Equal(valuesA, valuesB);
-    }
-
-    [Fact]
     public void PopulateRepeatedValuesInPlace_Works()
     {
         int[] values = [3, 3, 3, 4];
@@ -73,6 +25,19 @@ public class SharedHelpersTests
 
         Assert.False(repeated);
         Assert.Equal(values, new int[] { 1, 1, 1, 1 });
+    }
+
+    [Fact]
+    public unsafe void PopulateRepeatedValuesInPlace_CountsEachRunAndKeepsZeros()
+    {
+        ushort[] values = [0, 0, 7, 7, 0, 7, 9, 9, 9, 0];
+
+        fixed (ushort* valuesPtr = values)
+        {
+            Assert.True(RepeatedValues.PopulateRepeatedValuesInPlace(valuesPtr, values.Length - 1));
+        }
+
+        Assert.Equal(new ushort[] { 0, 0, 2, 1, 0, 1, 3, 2, 1, 0 }, values);
     }
 
     [Fact]

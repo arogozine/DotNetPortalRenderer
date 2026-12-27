@@ -1,4 +1,4 @@
-// Verifies CoreRendererForPowTextures and CoreRendererForOddTextures produce identical output
+﻿// Verifies CoreRendererForPowTextures and CoreRendererForOddTextures produce identical output
 // for a 64x64 texture (power-of-2 height), since (y >> 16) & 63 == (y >> 16) % 64.
 using Tooling;
 using System.Runtime.Intrinsics;

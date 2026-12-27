@@ -1,62 +1,14 @@
-using System.Numerics;
+﻿using System.Numerics;
 
 namespace RenderingEngine.Rendering;
 
 internal static class RepeatedValues
 {
-    internal static bool RefineRepeatedValues<T>(
-        scoped Span<T> repeatedValues,
-        scoped Span<T> repeatedValues2)
-        where T : unmanaged, IBinaryInteger<T>
-    {
-        bool repeated = false;
-
-        for (int i = 0; i < repeatedValues.Length; i++)
-        {
-            T repeat_a = repeatedValues[i];
-            T repeat_b = repeatedValues2[i];
-            T repeat_min = T.Min(repeat_b, repeat_a);
-
-            repeatedValues[i] = repeat_min;
-
-            repeated = repeated || repeat_min > T.One;
-        }
-
-        // true if there are still repeated values after filtering
-        return repeated;
-    }
-
     internal static unsafe bool PopulateRepeatedValuesInPlace<T>(
         T* values, int length)
         where T : unmanaged, IBinaryInteger<T>
     {
-        bool repeated = false;
-
-        for (int i = 0; i < length;)
-        {
-            T count = T.One;
-            T l = values[i];
-
-            if (l == T.Zero)
-            {
-                i++;
-                continue;
-            }
-
-            for (int j = i + 1; j < length && values[j] == l; j++)
-            {
-                count++;
-            }
-
-            repeated = repeated || count > T.One;
-
-            for (; count > T.Zero; count--, i++)
-            {
-                values[i] = count;
-            }
-        }
-
-        return repeated;
+        return PopulateRepeatedValuesInPlace(new Span<T>(values, length));
     }
 
     internal static bool PopulateRepeatedValuesInPlace<T>(
@@ -67,23 +19,21 @@ internal static class RepeatedValues
 
         for (int i = 0; i < values.Length;)
         {
-            T count = T.One;
             T l = values[i];
+
+            int end = values[(i + 1)..].IndexOfAnyExcept(l);
+            end = end < 0 ? values.Length : i + 1 + end;
 
             if (l == T.Zero)
             {
-                i++;
+                i = end;
                 continue;
             }
 
-            for (int j = i + 1; j < values.Length && values[j] == l; j++)
-            {
-                count++;
-            }
-
+            T count = T.CreateTruncating(end - i);
             repeated = repeated || count > T.One;
 
-            for (; count > T.Zero; count--, i++)
+            for (; i < end; count--, i++)
             {
                 values[i] = count;
             }

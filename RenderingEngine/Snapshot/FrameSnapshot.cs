@@ -1,4 +1,4 @@
-using SoftwareRendererModels.Map;
+﻿using SoftwareRendererModels.Map;
 
 namespace RenderingEngine.Snapshot;
 
@@ -20,7 +20,7 @@ internal sealed class FrameSnapshot
 
     public int SpriteCount { get; private set; }
 
-    public void CopyStates(ReadOnlySpan<SectorState> sectors, ReadOnlySpan<SpriteState> sprites)
+    public void CopyStates(scoped ReadOnlySpan<SectorState> sectors, ReadOnlySpan<SpriteState> sprites)
     {
         if (Sectors.Length != sectors.Length)
         {

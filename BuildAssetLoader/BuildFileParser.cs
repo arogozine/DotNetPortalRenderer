@@ -23,7 +23,7 @@ public static class BuildFileParser
     {
         (int start, int length) sectors, walls, sprites;
 
-        Span<byte> binary = file;
+        ReadOnlySpan<byte> binary = file;
         int offset = 0;
 
         uint mapVersion = BitConverter.ToUInt32(binary[offset..]);
@@ -76,7 +76,7 @@ public static class BuildFileParser
         foreach (KeyValuePair<string, byte[]> fileAndBinary in grpFile.Files.Where(IsArtFile))
         {
             string fileName = fileAndBinary.Key;
-            Span<byte> binary = fileAndBinary.Value;
+            ReadOnlySpan<byte> binary = fileAndBinary.Value;
             int offset = 0;
 
             int artNum = 0;
@@ -99,11 +99,11 @@ public static class BuildFileParser
             int numberOfTilesInt16 = numberOfTiles * sizeof(short);
             int numberOfTilesInt32 = numberOfTiles * sizeof(int);
 
-            Span<short> tilesizx = MemoryMarshal.Cast<byte, short>(binary.Slice(offset, numberOfTilesInt16));
+            ReadOnlySpan<short> tilesizx = MemoryMarshal.Cast<byte, short>(binary.Slice(offset, numberOfTilesInt16));
             offset += numberOfTilesInt16;
-            Span<short> tilesizy = MemoryMarshal.Cast<byte, short>(binary.Slice(offset, numberOfTilesInt16));
+            ReadOnlySpan<short> tilesizy = MemoryMarshal.Cast<byte, short>(binary.Slice(offset, numberOfTilesInt16));
             offset += numberOfTilesInt16;
-            Span<PropType> picanm = MemoryMarshal.Cast<byte, PropType>(binary.Slice(offset, numberOfTilesInt32));
+            ReadOnlySpan<PropType> picanm = MemoryMarshal.Cast<byte, PropType>(binary.Slice(offset, numberOfTilesInt32));
             offset += numberOfTilesInt32;
 
             var tiles = new TileType[numberOfTiles];

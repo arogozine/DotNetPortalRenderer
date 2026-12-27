@@ -1,4 +1,4 @@
-using RenderingEngine.Snapshot;
+﻿using RenderingEngine.Snapshot;
 using SoftwareRendererModels.Map;
 using System.Numerics;
 
@@ -18,7 +18,7 @@ internal static class EyePlacement
     private const float ParallelEpsilon = 1e-3f;
 
     /// <returns>the eye moved off the walls. <paramref name="eye"/> stays as it is.</returns>
-    public static Eye KeepOffWalls(in Eye eye, ReadOnlySpan<MapSector> sectors)
+    public static Eye KeepOffWalls(in Eye eye, scoped ReadOnlySpan<MapSector> sectors)
     {
         Vector2 position = new(eye.X, eye.Y);
         bool pushed = false;

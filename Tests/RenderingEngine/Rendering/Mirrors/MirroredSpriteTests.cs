@@ -235,7 +235,7 @@ public class MirroredSpriteTests
         var collector = Collector();
         SpriteState[] sprites = [BasicSprite(1, 0, new Vector2(4, 0))];
 
-        var result = collector.AddView(RenderTestHelpers.FrameOf(Player, TestSectors.Table(WallTestFactory.CreateSector(0)), sprites), new HashSet<int>(), Reflect(10));
+        var result = collector.AddView(RenderTestHelpers.FrameOf(Player, TestSectors.Table(WallTestFactory.CreateSector(0)), sprites), new SectorSet(), Reflect(10));
 
         Assert.Empty(result.ToArray());
     }
@@ -247,7 +247,7 @@ public class MirroredSpriteTests
         SpriteState[] sprites = [BasicSprite(1, 0, new Vector2(4, 0)), BasicSprite(2, 1, new Vector2(4, 0))];
         SectorTable sectors = TestSectors.Table(WallTestFactory.CreateSector(0), WallTestFactory.CreateSector(1));
 
-        var result = collector.AddView(RenderTestHelpers.FrameOf(Player, sectors, sprites), new HashSet<int> { 0 }, Reflect(10));
+        var result = collector.AddView(RenderTestHelpers.FrameOf(Player, sectors, sprites), new SectorSet { 0 }, Reflect(10));
 
         SpriteInstance copied = Assert.Single(result.ToArray());
         Assert.Equal(0, sprites[copied.StateIndex].SectorId);

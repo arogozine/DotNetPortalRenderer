@@ -31,7 +31,7 @@ internal unsafe sealed class WallColumnMath
     internal void CalculateUpperTextureYIncrement(RenderablePortalWall portalWall, GameTextureInfo textureInfo, in SectorState sector, int* topPtr)
     {
         MapWall wall = portalWall.Wall;
-        ref WallFrame wallFrame = ref _frames.For(wall);
+        ref readonly WallFrame wallFrame = ref _frames.For(wall);
 
         float textureStart = textureInfo.YOffset << 16;
 
@@ -163,7 +163,7 @@ internal unsafe sealed class WallColumnMath
         }
 
         MapWall wall = portalWall.Wall;
-        ref WallFrame wallFrame = ref _frames.For(wall);
+        ref readonly WallFrame wallFrame = ref _frames.For(wall);
 
         int textureStart = textureInfo.YOffset << 16;
 
@@ -195,7 +195,7 @@ internal unsafe sealed class WallColumnMath
     private void CalculateLowerTextureYIncrementForSwappedWalls(RenderablePortalWall portalWall, GameTextureInfo textureInfo, in SectorTable sectors)
     {
         MapWall wall = portalWall.Wall;
-        ref WallFrame wallFrame = ref _frames.For(wall);
+        ref readonly WallFrame wallFrame = ref _frames.For(wall);
 
         int textureStart = textureInfo.YOffset << 16;
 
@@ -378,7 +378,7 @@ internal unsafe sealed class WallColumnMath
         float* distance = _distancePtr;
 
         MapWall wall = renderableWall.Wall;
-        ref WallFrame wallFrame = ref _frames.For(wall);
+        ref readonly WallFrame wallFrame = ref _frames.For(wall);
 
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
@@ -452,7 +452,7 @@ internal unsafe sealed class WallColumnMath
         int width = _pixelWidth;
 
         MapWall wall = renderableWall.Wall;
-        ref WallFrame wallFrame = ref _frames.For(wall);
+        ref readonly WallFrame wallFrame = ref _frames.For(wall);
 
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
@@ -560,6 +560,7 @@ internal unsafe sealed class WallColumnMath
 
         void OddTextureWidth()
         {
+            FastMod textureWidthMod = new(textureWidth);
             int length = wallToX - wallFromX;
 
             if (Vector.IsHardwareAccelerated && length > Vector<float>.Count)
@@ -599,7 +600,7 @@ internal unsafe sealed class WallColumnMath
 
                     for (int i = 0; i < Vector<float>.Count; i++)
                     {
-                        xLocation[x + i] = (textureDistIntV[i] % textureWidth) * textureHeight;
+                        xLocation[x + i] = textureWidthMod.Remainder(textureDistIntV[i]) * textureHeight;
                     }
 
                     Vector.Store(fromToYdistV, distance + x);
@@ -618,7 +619,7 @@ internal unsafe sealed class WallColumnMath
 
                 float textureDist = MathF.Sqrt(distX * distX + distY * distY);
                 int textureDistInt = float.ConvertToIntegerNative<int>(MathF.FusedMultiplyAdd(textureDist, xScale, xOffset));
-                xLocation[x] = (textureDistInt % textureWidth) * textureHeight;
+                xLocation[x] = textureWidthMod.Remainder(textureDistInt) * textureHeight;
 
                 Debug.Assert(xLocation[x] >= 0);
 
@@ -636,7 +637,7 @@ internal unsafe sealed class WallColumnMath
         int width = _pixelWidth;
 
         MapWall wall = renderableWall.Wall;
-        ref WallFrame wallFrame = ref _frames.For(wall);
+        ref readonly WallFrame wallFrame = ref _frames.For(wall);
 
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
@@ -740,6 +741,7 @@ internal unsafe sealed class WallColumnMath
 
         void OddTextureWidth()
         {
+            FastMod textureWidthMod = new(textureWidth);
             int length = wallToX - wallFromX;
 
             if (Vector.IsHardwareAccelerated && length > Vector<float>.Count)
@@ -777,7 +779,7 @@ internal unsafe sealed class WallColumnMath
 
                     for (int i = 0; i < Vector<float>.Count; i++)
                     {
-                        xLocation[x + i] = (textureDistIntV[i] % textureWidth) * textureHeight;
+                        xLocation[x + i] = textureWidthMod.Remainder(textureDistIntV[i]) * textureHeight;
                     }
                 }
 
@@ -795,7 +797,7 @@ internal unsafe sealed class WallColumnMath
 
                 float textureDist = MathF.Sqrt(distX * distX + distY * distY);
                 int textureDistInt = float.ConvertToIntegerNative<int>(MathF.FusedMultiplyAdd(textureDist, xScale, xOffset));
-                xLocation[x] = (textureDistInt % textureWidth) * textureHeight;
+                xLocation[x] = textureWidthMod.Remainder(textureDistInt) * textureHeight;
 
                 Debug.Assert(xLocation[x] >= 0);
             }
@@ -900,6 +902,7 @@ internal unsafe sealed class WallColumnMath
         if (Vector.IsHardwareAccelerated && length > Vector<int>.Count)
         {
             Vector<int> wallMask = Vector.Create((int)(RenderColumnStatus.Calculated | RenderColumnStatus.CanRenderWall));
+            Vector<int> finishedV = Vector.Create((int)RenderColumnStatus.FinishedRendering);
 
             int scalar = Vector<float>.Count - wallFromX & (Vector<float>.Count - 1);
 
@@ -931,17 +934,10 @@ internal unsafe sealed class WallColumnMath
                 // WallStartClamped/WallEndClamped are only ever read for columns that are
                 // still Calculated (FinishedRendering never coexists with Calculated), so
                 // overwriting them here for already-finished lanes is harmless
-                statusV &= wallMask;
-                Vector<int> notRenderable = ~Vector.Equals(statusV, wallMask);
-                statusV = notRenderable | Vector.GreaterThanOrEqual(clamptedFromY, clamptedToY);
+                Vector<int> notRenderable = ~Vector.Equals(statusV & wallMask, wallMask);
+                Vector<int> finished = notRenderable | Vector.GreaterThanOrEqual(clamptedFromY, clamptedToY);
 
-                for (int i = 0; i < Vector<int>.Count; i++)
-                {
-                    if (statusV[i] != 0)
-                    {
-                        statusPtr[x + i] = RenderColumnStatus.FinishedRendering;
-                    }
-                }
+                Vector.StoreAligned(Vector.ConditionalSelect(finished, finishedV, statusV), (int*)(statusPtr + x));
             }
 
             wallFromX = wallToX;
@@ -1223,7 +1219,7 @@ internal unsafe sealed class WallColumnMath
     /// <summary>which steps of a portal wall to draw, and whether there is an opening between them</summary>
     internal (bool RenderLower, bool RenderUpper, bool HasOpening) CalculateCanRenderPortalWall(in SectorTable sectors, MapWall wall)
     {
-        ref WallFrame wallFrame = ref _frames.For(wall);
+        ref readonly WallFrame wallFrame = ref _frames.For(wall);
         Debug.Assert(wall.Neighbor != null);
 
         ref readonly SectorState sector = ref sectors.StateOf(wall.Sector);

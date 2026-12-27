@@ -14,8 +14,12 @@ internal readonly record struct SpriteOrderKey
     public float Bottom { get; init; }
     public float Top { get; init; }
     /// <summary>the ends of an upright sprite in camera space</summary>
-    public Vector2 A { get; init; }
-    public Vector2 B { get; init; }
+    public Vector2 A { get => _a; init { _a = value; Length = Vector2.Distance(value, _b); } }
+    public Vector2 B { get => _b; init { _b = value; Length = Vector2.Distance(_a, value); } }
+    /// <summary>the distance from <see cref="A"/> to <see cref="B"/></summary>
+    public float Length { get; private init; }
+    private readonly Vector2 _a;
+    private readonly Vector2 _b;
     public int XLeft { get; init; }
     public int XRight { get; init; }
     /// <summary>the portal layers that draw the sprite</summary>

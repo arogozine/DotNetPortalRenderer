@@ -22,7 +22,7 @@ public static class ArraySortHelper<T, C>
 {
     private const int IntrosortSizeThreshold = 16;
 
-    public static void Sort(Span<T> keys, C comparer)
+    public static void Sort(scoped Span<T> keys, C comparer)
     {
         if (keys.Length > 1)
         {
@@ -30,7 +30,7 @@ public static class ArraySortHelper<T, C>
         }
     }
 
-    private static void SwapIfGreater(Span<T> keys, C comparer, int i, int j)
+    private static void SwapIfGreater(scoped Span<T> keys, C comparer, int i, int j)
     {
         Debug.Assert(i != j);
 
@@ -41,7 +41,7 @@ public static class ArraySortHelper<T, C>
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Swap(Span<T> a, int i, int j)
+    private static void Swap(scoped Span<T> a, int i, int j)
     {
         Debug.Assert(i != j);
 
@@ -51,7 +51,7 @@ public static class ArraySortHelper<T, C>
     // IntroSort is recursive; block it from being inlined into itself as
     // this is currenly not profitable.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void IntroSort(Span<T> keys, int depthLimit, C comparer)
+    private static void IntroSort(scoped Span<T> keys, int depthLimit, C comparer)
     {
         Debug.Assert(!keys.IsEmpty);
         Debug.Assert(depthLimit >= 0);
@@ -96,7 +96,7 @@ public static class ArraySortHelper<T, C>
         }
     }
 
-    private static int PickPivotAndPartition(Span<T> keys, C comparer)
+    private static int PickPivotAndPartition(scoped Span<T> keys, C comparer)
     {
         Debug.Assert(keys.Length >= IntrosortSizeThreshold);
         Debug.Assert(comparer != null);
@@ -132,7 +132,7 @@ public static class ArraySortHelper<T, C>
         return left;
     }
 
-    private static void HeapSort(Span<T> keys, C comparer)
+    private static void HeapSort(scoped Span<T> keys, C comparer)
     {
         Debug.Assert(comparer != null);
         Debug.Assert(!keys.IsEmpty);
@@ -150,7 +150,7 @@ public static class ArraySortHelper<T, C>
         }
     }
 
-    private static void DownHeap(Span<T> keys, int i, int n, C comparer)
+    private static void DownHeap(scoped Span<T> keys, int i, int n, C comparer)
     {
         Debug.Assert(comparer != null);
 
@@ -173,7 +173,7 @@ public static class ArraySortHelper<T, C>
         keys[i - 1] = d;
     }
 
-    private static void InsertionSort(Span<T> keys, C comparer)
+    private static void InsertionSort(scoped Span<T> keys, C comparer)
     {
         for (int i = 0; i < keys.Length - 1; i++)
         {

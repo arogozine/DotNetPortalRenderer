@@ -1,4 +1,4 @@
-using Tooling;
+﻿using Tooling;
 using SoftwareRendererModels.Map;
 using RenderingEngine.Rendering.Memory;
 
@@ -24,7 +24,7 @@ internal sealed class SpriteDepthSorter
         _frames = frames;
     }
 
-    public void Sort(Span<SpriteInstance> sprites)
+    public void Sort(scoped Span<SpriteInstance> sprites)
     {
         Span<SpriteOrderKey> keys = Array.EnsureCapacityUnclearedSpan(ref _keys, sprites.Length);
 
@@ -56,7 +56,7 @@ internal sealed class SpriteDepthSorter
     };
 
     /// <summary>writes the sprites of <paramref name="keys"/> to <paramref name="sprites"/> in drawing order. Reorders the keys.</summary>
-    public void Order(Span<SpriteOrderKey> keys, Span<SpriteInstance> sprites)
+    public void Order(scoped Span<SpriteOrderKey> keys, Span<SpriteInstance> sprites)
     {
         ArraySortHelper.Sort(keys, SpriteComparer.Instance);
 

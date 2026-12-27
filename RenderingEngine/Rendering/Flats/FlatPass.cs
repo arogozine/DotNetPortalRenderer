@@ -111,7 +111,7 @@ internal sealed unsafe class FlatPass
             (textureHeightMask, textureWidthMask) = (textureWidthMask, textureHeightMask);
         }
 
-        ref uint ceilingTextureRef = ref _textures.GetBinaryRef<uint>(ceilingTexture.Texture, state.CeilingTexture.Palette, state.CeilingShade, transform);
+        ref readonly uint ceilingTextureRef = ref _textures.GetBinaryRef<uint>(ceilingTexture.Texture, state.CeilingTexture.Palette, state.CeilingShade, transform);
         uint* screenPtr = (uint*)_buffer;
 
         Span<ushort> repeatedCount = new(scratch.RunsPtr + sectorFromX, sectorToX - sectorFromX + 1);
@@ -197,7 +197,7 @@ internal sealed unsafe class FlatPass
             (textureHeightMask, textureWidthMask) = (textureWidthMask, textureHeightMask);
         }
 
-        ref uint floorTextureRef = ref _textures.GetBinaryRef<uint>(floorTexture.Texture, state.FloorTexture.Palette, state.FloorShade, transform);
+        ref readonly uint floorTextureRef = ref _textures.GetBinaryRef<uint>(floorTexture.Texture, state.FloorTexture.Palette, state.FloorShade, transform);
         uint* screenPtr = (uint*)_buffer;
 
         Unsafe.SkipInit(out Vector<float> rSinV);
@@ -248,7 +248,7 @@ internal sealed unsafe class FlatPass
     [SkipLocalsInit]
     private void RenderFloorOrCeilingColumn(
         in EyeVectors eyeV,
-        Span<ushort> repeatedCount,
+        scoped ReadOnlySpan<ushort> repeatedCount,
         uint* screenPtr,
         uint* texturePtr,
         int sectorFrom, int sectorTo,
