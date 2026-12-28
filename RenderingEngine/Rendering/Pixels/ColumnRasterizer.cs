@@ -1,4 +1,3 @@
-﻿using System.Numerics;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 using Tooling;
@@ -7,209 +6,15 @@ using RenderingEngine.Geometry;
 namespace RenderingEngine.Rendering.Pixels;
 
 /// <summary>
-/// For rendering textures that are Power of 2.
+/// Draws textured columns, several at a time where the hardware allows it.
+/// AI Assisted
 /// </summary>
-/// <typeparam name="T">How each pixel, or pixel line, is drawn</typeparam>
-internal static unsafe class CoreRendererForPowTextures<T>
-    where T : IDrawPixel
+/// <typeparam name="TPixel">How each pixel, or pixel line, is drawn</typeparam>
+/// <typeparam name="TWrap">How the texel row wraps at the texture height</typeparam>
+internal static unsafe class ColumnRasterizer<TPixel, TWrap>
+    where TPixel : IDrawPixel
+    where TWrap : struct, ITexelWrap
 {
-    public static void RenderSkybox(float viewAngle,
-        int repeatCount,
-        ushort* repeatedCount,
-        float* angleCachePtr,
-        uint* screenPtr,
-        uint* texturePtr,
-        int sectorFromX, int sectorToX,
-        int* fromYPtr, int* toYPtr,
-        int* ceilingStartPtr, int* floorEndPtr,
-        int width,
-        int textureWidth,
-        float yTextureIncr)
-    {
-        if (Sse.IsSupported)
-        {
-            Sse.Prefetch2(texturePtr);
-        }
-
-        const float oneOverTwoPi = 1f / (2 * MathF.PI);
-        float textureWidth4 = textureWidth * repeatCount * oneOverTwoPi;
-
-        Vector<float> textureWidth4V = Vector.Create(textureWidth4);
-        Vector<float> yTextureIncrV = Vector.Create(yTextureIncr);
-        Vector<float> viewAngleV = Vector.Create(viewAngle);
-        Vector<int> widthMask = Vector.Create(textureWidth - 1);
-
-        for (int x = sectorFromX; x <= sectorToX;)
-        {
-            ushort count = repeatedCount[x - sectorFromX];
-
-            if (count == 0)
-            {
-                x++;
-                continue;
-            }
-
-            if (count >= Vector<int>.Count)
-            {
-                Vector<int> wallStartY = Vector.Load(fromYPtr + x);
-                Vector<int> wallEndY = Vector.Load(toYPtr + x);
-
-                Vector<int> ceilingStartY = Vector.Load(ceilingStartPtr + x);
-                Vector<int> floorEndY = Vector.Load(floorEndPtr + x);
-
-                wallStartY = Vector.ClampNative(wallStartY, ceilingStartY, floorEndY);
-                wallEndY = Vector.ClampNative(wallEndY, ceilingStartY, floorEndY);
-
-                (int min_t, int max_t, int min_b, int max_b) = ICoreRenderer<T>.CalculateLaneTopBottoms(wallStartY, wallEndY);
-
-                if (min_b > max_t)
-                {
-                    RenderLine(x, wallEndY, wallStartY, min_t, max_t, min_b, max_b);
-                }
-                else
-                {
-                    for (int i = 0; i < Vector<int>.Count; i++)
-                    {
-                        RenderColumn(wallStartY[i], wallEndY[i], x + i);
-                    }
-                }
-
-                x += Vector<int>.Count;
-
-                continue;
-            }
-
-            while (count-- > 0)
-            {
-                int wallStartY = fromYPtr[x];
-                int wallEndY = toYPtr[x];
-
-                int ceilingStartY = ceilingStartPtr[x];
-                int floorEndY = floorEndPtr[x];
-
-                wallStartY = Math.Clamp(wallStartY, ceilingStartY, floorEndY);
-                wallEndY = Math.Clamp(wallEndY, ceilingStartY, floorEndY);
-
-
-                RenderColumn(wallStartY, wallEndY, x);
-
-                x++;
-            }
-        }
-
-        return;
-
-
-        void RenderLine(
-            int x,
-            Vector<int> to, Vector<int> from,
-            int min_t, int max_t, int min_b, int max_b
-            )
-        {
-            Vector<float> angleXV = MathFormulas.ClampAngle(Vector.Load(angleCachePtr + x) - viewAngleV);
-
-            Vector<float> vScreenV = max_t * yTextureIncrV;
-            Vector<int> texXV = Vector.ConvertToInt32Native(textureWidth4V * angleXV) & widthMask;
-
-            // render tops where there is no shared window
-            if (min_t != max_t)
-            {
-                RenderColumnAngleTop(min_t, max_t, from, texXV, x);
-            }
-
-            uint* fromPtr = screenPtr + max_t * width + x;
-
-            for (int y = max_t; y < min_b; y++)
-            {
-                Vector<int> textureIndex = texXV + textureWidth * Vector.ConvertToInt32Native(vScreenV);
-                Vector<uint> gathered = Vector.Gather(texturePtr, textureIndex);
-                gathered.Store(fromPtr);
-
-                fromPtr += width;
-                vScreenV += yTextureIncrV;
-            }
-
-            // render bottoms where there is no shared window
-            if (min_b != max_b)
-            {
-                RenderColumnAngleBottom(min_b, max_b, to, texXV, x);
-            }
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        void RenderColumnAngleBottom(
-            int min_b,
-            int max_b,
-            Vector<int> to,
-            Vector<int> texXV,
-            int xStart)
-        {
-            uint* screenTexPtr = screenPtr + min_b * width + xStart;
-
-            float vScreen = min_b * yTextureIncr;
-
-            for (int y = min_b; y < max_b; y++)
-            {
-                Vector<int> yIndexV = Vector.Create(textureWidth * float.ConvertToIntegerNative<int>(vScreen));
-                Vector<int> indexV = texXV + yIndexV;
-                Vector<int> maskV = Vector.GreaterThan(to, Vector.Create(y));
-
-                Vector<uint> gathered = Vector.GatherMask(texturePtr, indexV, maskV.As<int, uint>());
-                T.DrawLine(screenTexPtr, gathered, maskV.As<int, uint>());
-
-                screenTexPtr += width;
-                vScreen += yTextureIncr;
-            }
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        void RenderColumnAngleTop(
-            int min_t,
-            int max_t,
-            Vector<int> from,
-            Vector<int> texXV,
-            int xStart)
-        {
-            uint* screenTexPtr = screenPtr + min_t * width + xStart;
-
-            float vScreen = min_t * yTextureIncr;
-
-            for (int y = min_t; y < max_t; y++)
-            {
-                Vector<int> yIndexV = Vector.Create(textureWidth * float.ConvertToIntegerNative<int>(vScreen));
-                Vector<int> indexV = texXV + yIndexV;
-                Vector<int> maskV = Vector.LessThanOrEqual(from, Vector.Create(y));
-
-                Vector<uint> gathered = Vector.GatherMask(texturePtr, indexV, maskV.As<int, uint>());
-                T.DrawLine(screenTexPtr, gathered, maskV.As<int, uint>());
-
-                screenTexPtr += width;
-                vScreen += yTextureIncr;
-            }
-        }
-
-        void RenderColumn(int fromY, int toY, int x)
-        {
-            uint* fromPtr = screenPtr + fromY * width + x;
-            uint* toPtr = screenPtr + toY * width + x;
-
-            float angleX = *(angleCachePtr + x) - viewAngle;
-            angleX = MathFormulas.ClampAngle(angleX);
-
-            int texX = float.ConvertToIntegerNative<int>(textureWidth4 * angleX) & (textureWidth - 1);
-
-            float vScreen = fromY * yTextureIncr;
-            uint* textureColumnPtr = texturePtr + texX;
-
-            for (; fromPtr < toPtr; vScreen += yTextureIncr, fromPtr += width)
-            {
-                int index = textureWidth * float.ConvertToIntegerNative<int>(vScreen);
-                uint tex = *(textureColumnPtr + index);
-                *fromPtr = tex;
-            }
-        }
-    }
-
     public static void RenderWall(
         int spriteFromX, int spriteToX,
         uint width, int textureHeight,
@@ -359,19 +164,13 @@ internal static unsafe class CoreRendererForPowTextures<T>
         (uint min_t, uint max_t) = MinMax.GetMinMaxValue(startYV);
         (uint min_b, uint max_b) = MinMax.GetMinMaxValue(endYV);
 
-        uint textureHeightMask = (uint)(textureHeight - 1);
-        Vector256<uint> textureMaskV = Vector256.Create(textureHeightMask);
+        uint prepared = TWrap.Prepare(textureHeight);
+        Vector256<uint> preparedV = Vector256.Create(prepared);
 
         Vector256<uint> textureXPosV = I.Load256(texturePos);
         Vector256<uint> textureYPos_uV = I.Load256(textureYPos_u);
 
-        if (Sse.IsSupported)
-        {
-            uint minTextureIndex = textureXPosV[0];
-            Sse.Prefetch1(textureBuffer + minTextureIndex);
-            uint maxTextureIndex = minTextureIndex + ((textureYPos_uV[0] >> 16) & textureHeightMask);
-            Sse.Prefetch0(textureBuffer + maxTextureIndex);
-        }
+        TWrap.Prefetch(textureBuffer + textureXPosV[0], textureYPos_uV[0] >> 16, prepared);
 
         uint* screenIndexPtr = screenPtr + min_t * width + x;
 
@@ -382,9 +181,9 @@ internal static unsafe class CoreRendererForPowTextures<T>
                 Vector256<uint> yV = Vector256.Create(y);
                 Vector256<uint> mask = Vector256.LessThanOrEqual(startYV, yV) & Vector256.GreaterThan(endYV, yV);
 
-                Vector256<uint> texelIndexV = textureXPosV + ((textureYPos_uV >> 16) & textureMaskV);
+                Vector256<uint> texelIndexV = textureXPosV + TWrap.Wrap(textureYPos_uV >> 16, preparedV, prepared);
                 Vector256<uint> gathered = Vector256.GatherMask(textureBuffer, texelIndexV.AsInt32(), mask.AsInt32());
-                T.DrawLine(screenIndexPtr, gathered, mask);
+                TPixel.DrawLine(screenIndexPtr, gathered, mask);
 
                 textureYPos_uV += mask & textureYIncr_uV;
             }
@@ -405,12 +204,12 @@ internal static unsafe class CoreRendererForPowTextures<T>
 
             while (screenIndexPtr < screenIndexPtrEnd)
             {
-                Vector256<uint> texelIndexV = (textureYPos_uV >> 16) & textureMaskV;
+                Vector256<uint> texelIndexV = TWrap.Wrap(textureYPos_uV >> 16, preparedV, prepared);
                 texelIndexV += textureXPosV;
 
                 Vector256<uint> gathered = Vector256.Gather(textureBuffer, texelIndexV.AsInt32());
 
-                T.DrawLine(screenIndexPtr, gathered);
+                TPixel.DrawLine(screenIndexPtr, gathered);
 
                 textureYPos_uV += textureYIncr_uV;
                 screenIndexPtr += width;
@@ -432,12 +231,12 @@ internal static unsafe class CoreRendererForPowTextures<T>
         {
             for (uint y = min_t; y < max_t; y++)
             {
-                Vector256<uint> texelIndexV = (textureYPos_uV >> 16) & textureMaskV;
+                Vector256<uint> texelIndexV = TWrap.Wrap(textureYPos_uV >> 16, preparedV, prepared);
                 texelIndexV += textureXPosV;
 
                 Vector256<uint> mask = Vector256.LessThanOrEqual(startYV, Vector256.Create(y));
                 Vector256<uint> gathered = Vector256.GatherMask(textureBuffer, texelIndexV.AsInt32(), mask.As<uint, int>());
-                T.DrawLine(screenIndexPtr, gathered, mask);
+                TPixel.DrawLine(screenIndexPtr, gathered, mask);
 
                 textureYPos_uV += mask & textureYIncr_uV;
                 screenIndexPtr += width;
@@ -449,12 +248,12 @@ internal static unsafe class CoreRendererForPowTextures<T>
         {
             for (uint y = min_b; y < max_b; y++)
             {
-                Vector256<uint> texelIndexV = (textureYPos_uV >> 16) & textureMaskV;
+                Vector256<uint> texelIndexV = TWrap.Wrap(textureYPos_uV >> 16, preparedV, prepared);
                 texelIndexV += textureXPosV;
 
                 Vector256<uint> mask = Vector256.GreaterThan(endYV, Vector256.Create(y));
                 Vector256<uint> gathered = Vector256.GatherMask(textureBuffer, texelIndexV.AsInt32(), mask.As<uint, int>());
-                T.DrawLine(screenIndexPtr, gathered, mask);
+                TPixel.DrawLine(screenIndexPtr, gathered, mask);
 
                 textureYPos_uV += mask & textureYIncr_uV;
                 screenIndexPtr += width;
@@ -485,18 +284,12 @@ internal static unsafe class CoreRendererForPowTextures<T>
 
         uint* screenIndexPtr = screenPtr + min_t * width + x;
 
-        uint textureHeightMask = (uint)(textureHeight - 1);
-        Vector128<uint> textureMaskV = Vector128.Create(textureHeightMask);
+        uint prepared = TWrap.Prepare(textureHeight);
+        Vector128<uint> preparedV = Vector128.Create(prepared);
         Vector128<uint> textureYPos_uV = I.Load128(textureYPos_u);
         Vector128<uint> textureXPosV = I.Load128(texturePos);
 
-        if (Sse.IsSupported)
-        {
-            uint minTextureIndex = textureXPosV[0];
-            Sse.Prefetch1(textureBuffer + minTextureIndex);
-            uint maxTextureIndex = minTextureIndex + ((textureYPos_uV[0] >> 16) & textureHeightMask);
-            Sse.Prefetch0(textureBuffer + maxTextureIndex);
-        }
+        TWrap.Prefetch(textureBuffer + textureXPosV[0], textureYPos_uV[0] >> 16, prepared);
 
         if (min_b <= max_t)
         {
@@ -505,10 +298,7 @@ internal static unsafe class CoreRendererForPowTextures<T>
                 Vector128<uint> yV = Vector128.Create(y);
                 Vector128<uint> mask = Vector128.LessThanOrEqual(startYV, yV) & Vector128.GreaterThan(endYV, yV);
 
-                Vector128<uint> texelIndexV = textureXPosV + ((textureYPos_uV >> 16) & textureMaskV);
-
-                Vector128<uint> gathered = Vector128.GatherMask(textureBuffer, texelIndexV.AsInt32(), mask.As<uint, int>());
-                T.DrawLine(screenIndexPtr, gathered, mask);
+                DrawMasked(screenIndexPtr, textureBuffer, textureYPos_uV >> 16, textureXPosV, preparedV, prepared, mask);
 
                 textureYPos_uV += mask & textureYIncr_uV;
             }
@@ -529,11 +319,11 @@ internal static unsafe class CoreRendererForPowTextures<T>
 
             while (screenIndexPtr < screenIndexPtrEnd)
             {
-                Vector128<uint> texelIndexV = (textureYPos_uV >> 16) & textureMaskV;
+                Vector128<uint> texelIndexV = TWrap.Wrap(textureYPos_uV >> 16, preparedV, prepared);
                 texelIndexV += textureXPosV;
 
                 Vector128<uint> gathered = Vector128.Gather(textureBuffer, texelIndexV.AsInt32());
-                T.DrawLine(screenIndexPtr, gathered);
+                TPixel.DrawLine(screenIndexPtr, gathered);
 
                 textureYPos_uV += textureYIncr_uV;
                 screenIndexPtr += width;
@@ -555,12 +345,8 @@ internal static unsafe class CoreRendererForPowTextures<T>
         {
             for (uint y = min_t; y < max_t; y++)
             {
-                Vector128<uint> texelIndexV = (textureYPos_uV >> 16) & textureMaskV;
-                texelIndexV += textureXPosV;
-
                 Vector128<uint> mask = Vector128.LessThanOrEqual(startYV, Vector128.Create(y));
-                Vector128<uint> gathered = Vector128.GatherMask(textureBuffer, texelIndexV.AsInt32(), mask.AsInt32());
-                T.DrawLine(screenIndexPtr, gathered, mask);
+                DrawMasked(screenIndexPtr, textureBuffer, textureYPos_uV >> 16, textureXPosV, preparedV, prepared, mask);
 
                 textureYPos_uV += mask & textureYIncr_uV;
                 screenIndexPtr += width;
@@ -572,12 +358,8 @@ internal static unsafe class CoreRendererForPowTextures<T>
         {
             for (uint y = min_b; y < max_b; y++)
             {
-                Vector128<uint> texelIndexV = (textureYPos_uV >> 16) & textureMaskV;
-                texelIndexV += textureXPosV;
-
                 Vector128<uint> mask = Vector128.GreaterThan(endYV, Vector128.Create(y));
-                Vector128<uint> gathered = Vector128.GatherMask(textureBuffer, texelIndexV.AsInt32(), mask.AsInt32());
-                T.DrawLine(screenIndexPtr, gathered, mask);
+                DrawMasked(screenIndexPtr, textureBuffer, textureYPos_uV >> 16, textureXPosV, preparedV, prepared, mask);
 
                 textureYPos_uV += mask & textureYIncr_uV;
                 screenIndexPtr += width;
@@ -585,6 +367,28 @@ internal static unsafe class CoreRendererForPowTextures<T>
         }
     }
 
+
+    /// <summary>draws the lanes of <paramref name="mask"/>, from texel rows that are not wrapped yet</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void DrawMasked(uint* screenPtr, uint* textureBuffer, Vector128<uint> texelRowV, Vector128<uint> textureXPosV,
+        Vector128<uint> preparedV, uint prepared, Vector128<uint> mask)
+    {
+        if (!TWrap.DrawsMaskedRowsByLane)
+        {
+            Vector128<uint> texelIndexV = TWrap.Wrap(texelRowV, preparedV, prepared) + textureXPosV;
+            TPixel.DrawLine(screenPtr, Vector128.GatherMask(textureBuffer, texelIndexV.AsInt32(), mask.AsInt32()), mask);
+            return;
+        }
+
+        // only the lanes that are drawn are wrapped
+        for (int i = 0; i < Vector128<uint>.Count; i++)
+        {
+            if (mask[i] != 0U)
+            {
+                TPixel.Draw(screenPtr + i, textureBuffer[TWrap.Wrap(texelRowV[i], prepared) + textureXPosV[i]]);
+            }
+        }
+    }
 
     public static void RenderMultipleWallLines(
         uint count,
@@ -649,7 +453,7 @@ internal static unsafe class CoreRendererForPowTextures<T>
 
                 uint xi = x + i;
 
-                *textureYPos = RenderWallColumn2(width, xi, textureHeight, top, max_t, *textureYPos, incr, screenPtr,
+                *textureYPos = RenderWallColumn(width, xi, textureHeight, top, max_t, *textureYPos, incr, screenPtr,
                     textureBuffer + *(texturePos + i));
             }
         }
@@ -660,7 +464,7 @@ internal static unsafe class CoreRendererForPowTextures<T>
             uint* screenIndexPtr = screenPtr + max_t * width + x;
             uint* screenIndexPtrEnd = screenPtr + min_b * width + x;
 
-            uint textureMask = (uint)(textureHeight - 1);
+            uint prepared = TWrap.Prepare(textureHeight);
 
             // go down the column set
             while (screenIndexPtr < screenIndexPtrEnd)
@@ -668,15 +472,15 @@ internal static unsafe class CoreRendererForPowTextures<T>
                 // horizontally draw the texture
                 for (int i = 0; i < count; i++)
                 {
-                    uint* textureXPos = textureYPos_u + i;
-                    uint texelIndex = (*textureXPos >> 16) & textureMask;
+                    uint* textureYPos = textureYPos_u + i;
+                    uint texelIndex = TWrap.Wrap(*textureYPos >> 16, prepared);
                     texelIndex += *(texturePos + i);
 
                     uint pixel = *(textureBuffer + texelIndex);
 
-                    T.Draw(screenIndexPtr, pixel);
+                    TPixel.Draw(screenIndexPtr, pixel);
 
-                    *textureXPos += *(textureYIncr_u + i);
+                    *textureYPos += *(textureYIncr_u + i);
                     screenIndexPtr++;
                 }
 
@@ -707,8 +511,9 @@ internal static unsafe class CoreRendererForPowTextures<T>
         }
     }
 
+    /// <returns>the texel position after the last row drawn</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static uint RenderWallColumn2(
+    public static uint RenderWallColumn(
         uint width,
         uint x,
         int textureHeight,
@@ -724,50 +529,19 @@ internal static unsafe class CoreRendererForPowTextures<T>
         uint* screenIndexPtr = screenPtr + startY * width + x;
         uint* screenIndexPtrEnd = screenPtr + endY * width + x;
 
-        uint textureHeightMask = (uint)(textureHeight - 1);
+        uint prepared = TWrap.Prepare(textureHeight);
 
-        while (screenIndexPtr != screenIndexPtrEnd)
+        while (screenIndexPtr < screenIndexPtrEnd)
         {
-            uint texelIndex = (textureYPos_u >> 16) & textureHeightMask;
+            uint texelIndex = TWrap.Wrap(textureYPos_u >> 16, prepared);
             uint pixel = *(textureBuffer + texelIndex);
 
-            T.Draw(screenIndexPtr, pixel);
+            TPixel.Draw(screenIndexPtr, pixel);
 
             screenIndexPtr += width;
             textureYPos_u += textureYIncr_u;
         }
 
         return textureYPos_u;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void RenderWallColumn(
-        uint width,
-        uint x,
-        int textureHeight,
-        uint startY,
-        uint endY,
-        uint textureYPos_u,
-        uint textureYIncr_u,
-        uint* screenPtr,
-        uint* textureBuffer
-        )
-    {
-        Debug.Assert(endY >= startY);
-        uint* screenIndexPtr = screenPtr + startY * width + x;
-        uint* screenIndexPtrEnd = screenPtr + endY * width + x;
-
-        uint textureHeightMask = (uint)(textureHeight - 1);
-
-        while (screenIndexPtr < screenIndexPtrEnd)
-        {
-            uint texelIndex = (textureYPos_u >> 16) & textureHeightMask;
-            uint pixel = *(textureBuffer + texelIndex);
-
-            T.Draw(screenIndexPtr, pixel);
-
-            screenIndexPtr += width;
-            textureYPos_u += textureYIncr_u;
-        }
     }
 }

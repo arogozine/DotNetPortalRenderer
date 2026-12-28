@@ -5,7 +5,7 @@ using RenderingEngine.Rendering.Pixels;
 namespace Tests.RenderingEngine.Rendering.Pixels;
 
 // AI Assisted
-public unsafe class CoreRendererForOddTexturesTests : CoreRendererTestBase
+public unsafe class ColumnRasterizerModuloWrapTests : CoreRendererTestBase
 {
     private const int OddTextureWidth = 44;
     private const int OddTextureHeight = 33;
@@ -13,7 +13,7 @@ public unsafe class CoreRendererForOddTexturesTests : CoreRendererTestBase
     private readonly uint[] _oddTexture;
     private readonly uint[] _tiledOddTexture;
 
-    public CoreRendererForOddTexturesTests()
+    public ColumnRasterizerModuloWrapTests()
     {
         _oddTexture = new uint[OddTextureWidth * OddTextureHeight];
         Array.Fill(_oddTexture, GreenPixel);
@@ -30,7 +30,7 @@ public unsafe class CoreRendererForOddTexturesTests : CoreRendererTestBase
         fixed (uint* screenPtr = screen)
         fixed (uint* texturePtr = _oddTexture)
         {
-            CoreRendererForOddTextures<DrawSimplePixel>.RenderWallColumn(
+            ColumnRasterizer<DrawSimplePixel, ModuloWrap>.RenderWallColumn(
                 width: ScreenWidth, x: 5, textureHeight: OddTextureHeight,
                 startY: 10, endY: 20, textureYPos_u: 0, textureYIncr_u: 1u << 16,
                 screenPtr, texturePtr);
@@ -49,7 +49,7 @@ public unsafe class CoreRendererForOddTexturesTests : CoreRendererTestBase
         fixed (uint* screenPtr = screen)
         fixed (uint* texturePtr = _oddTexture)
         {
-            CoreRendererForOddTextures<DrawSimplePixel>.RenderWallColumn(
+            ColumnRasterizer<DrawSimplePixel, ModuloWrap>.RenderWallColumn(
                 width: ScreenWidth, x: 0, textureHeight: OddTextureHeight,
                 startY: 10, endY: 10, textureYPos_u: 0, textureYIncr_u: 1u << 16,
                 screenPtr, texturePtr);
@@ -59,7 +59,7 @@ public unsafe class CoreRendererForOddTexturesTests : CoreRendererTestBase
     }
 
     [Fact]
-    public void RenderWallColumn2_FillsColumnAndReturnsAdvancedTexturePosition()
+    public void RenderWallColumn_Returning_FillsColumnAndReturnsAdvancedTexturePosition()
     {
         ReadOnlySpan<uint> screen = ClearScreen();
         const uint incr = 1u << 16;
@@ -68,7 +68,7 @@ public unsafe class CoreRendererForOddTexturesTests : CoreRendererTestBase
         fixed (uint* screenPtr = screen)
         fixed (uint* texturePtr = _oddTexture)
         {
-            uint finalPos = CoreRendererForOddTextures<DrawSimplePixel>.RenderWallColumn2(
+            uint finalPos = ColumnRasterizer<DrawSimplePixel, ModuloWrap>.RenderWallColumn(
                 width: ScreenWidth, x: 10, textureHeight: OddTextureHeight,
                 startY, endY, textureYPos_u: 0, textureYIncr_u: incr,
                 screenPtr, texturePtr);
@@ -104,7 +104,7 @@ public unsafe class CoreRendererForOddTexturesTests : CoreRendererTestBase
         fixed (uint* textureYIncrPtr = textureYIncr)
         fixed (uint* texturePosPtr = texturePos)
         {
-            CoreRendererForOddTextures<DrawSimplePixel>.RenderMultipleWallLines(
+            ColumnRasterizer<DrawSimplePixel, ModuloWrap>.RenderMultipleWallLines(
                 count, ScreenWidth, x, OddTextureHeight,
                 startYPtr, endYPtr,
                 textureYPosPtr, textureYIncrPtr,
@@ -144,7 +144,7 @@ public unsafe class CoreRendererForOddTexturesTests : CoreRendererTestBase
         fixed (uint* textureYIncrPtr = textureYIncr)
         fixed (uint* texturePosPtr = texturePos)
         {
-            CoreRendererForOddTextures<DrawSimplePixel>.RenderMultipleWallLinesV128<UnalignedMemory>(
+            ColumnRasterizer<DrawSimplePixel, ModuloWrap>.RenderMultipleWallLinesV128<UnalignedMemory>(
                 ScreenWidth, x, OddTextureHeight,
                 startYPtr, endYPtr,
                 textureYPosPtr, textureYIncrPtr,
@@ -184,7 +184,7 @@ public unsafe class CoreRendererForOddTexturesTests : CoreRendererTestBase
         fixed (uint* textureYIncrPtr = textureYIncr)
         fixed (uint* texturePosPtr = texturePos)
         {
-            CoreRendererForOddTextures<DrawSimplePixel>.RenderMultipleWallLinesV256<UnalignedMemory>(
+            ColumnRasterizer<DrawSimplePixel, ModuloWrap>.RenderMultipleWallLinesV256<UnalignedMemory>(
                 ScreenWidth, x, OddTextureHeight,
                 startYPtr, endYPtr,
                 textureYPosPtr, textureYIncrPtr,
@@ -235,7 +235,7 @@ public unsafe class CoreRendererForOddTexturesTests : CoreRendererTestBase
         fixed (uint* textureYLocPtr = textureYLoc)
         fixed (uint* textureYIncrPtr = textureYIncr)
         {
-            CoreRendererForOddTextures<DrawSimplePixel>.RenderWall(
+            ColumnRasterizer<DrawSimplePixel, ModuloWrap>.RenderWall(
                 spriteFromX, spriteToX,
                 width: ScreenWidth, textureHeight: OddTextureHeight,
                 repeatedCountPtr,
@@ -281,7 +281,7 @@ public unsafe class CoreRendererForOddTexturesTests : CoreRendererTestBase
         fixed (uint* textureYLocPtr = textureYLoc)
         fixed (uint* textureYIncrPtr = textureYIncr)
         {
-            CoreRendererForOddTextures<DrawSimplePixel>.RenderWall(
+            ColumnRasterizer<DrawSimplePixel, ModuloWrap>.RenderWall(
                 spriteFromX: 0, spriteToX: 2,
                 width: ScreenWidth, textureHeight: OddTextureHeight,
                 repeatedCountPtr,
@@ -304,7 +304,7 @@ public unsafe class CoreRendererForOddTexturesTests : CoreRendererTestBase
         fixed (uint* screenPtr = screen)
         fixed (uint* texturePtr = _tiledOddTexture)
         {
-            CoreRendererForOddTextures<DrawSimplePixel>.RenderWallColumn(
+            ColumnRasterizer<DrawSimplePixel, ModuloWrap>.RenderWallColumn(
                 width: ScreenWidth, x, textureHeight: OddTextureHeight,
                 startY, endY, textureYPos_u: 0, textureYIncr_u: 1u << 16,
                 screenPtr, texturePtr);
@@ -320,7 +320,7 @@ public unsafe class CoreRendererForOddTexturesTests : CoreRendererTestBase
     }
 
     [Fact]
-    public void RenderWallColumn2_TilesY()
+    public void RenderWallColumn_Returning_TilesY()
     {
         ReadOnlySpan<uint> screen = ClearScreen();
         const uint x = 10;
@@ -331,7 +331,7 @@ public unsafe class CoreRendererForOddTexturesTests : CoreRendererTestBase
         fixed (uint* screenPtr = screen)
         fixed (uint* texturePtr = _tiledOddTexture)
         {
-            uint finalPos = CoreRendererForOddTextures<DrawSimplePixel>.RenderWallColumn2(
+            uint finalPos = ColumnRasterizer<DrawSimplePixel, ModuloWrap>.RenderWallColumn(
                 width: ScreenWidth, x, textureHeight: OddTextureHeight,
                 startY, endY, textureYPos_u: 0, textureYIncr_u: incr,
                 screenPtr, texturePtr);
@@ -370,7 +370,7 @@ public unsafe class CoreRendererForOddTexturesTests : CoreRendererTestBase
         fixed (uint* textureYIncrPtr = textureYIncr)
         fixed (uint* texturePosPtr = texturePos)
         {
-            CoreRendererForOddTextures<DrawSimplePixel>.RenderMultipleWallLines(
+            ColumnRasterizer<DrawSimplePixel, ModuloWrap>.RenderMultipleWallLines(
                 count, ScreenWidth, x, OddTextureHeight,
                 startYPtr, endYPtr,
                 textureYPosPtr, textureYIncrPtr,
@@ -413,7 +413,7 @@ public unsafe class CoreRendererForOddTexturesTests : CoreRendererTestBase
         fixed (uint* textureYIncrPtr = textureYIncr)
         fixed (uint* texturePosPtr = texturePos)
         {
-            CoreRendererForOddTextures<DrawSimplePixel>.RenderMultipleWallLinesV128<UnalignedMemory>(
+            ColumnRasterizer<DrawSimplePixel, ModuloWrap>.RenderMultipleWallLinesV128<UnalignedMemory>(
                 ScreenWidth, x, OddTextureHeight,
                 startYPtr, endYPtr,
                 textureYPosPtr, textureYIncrPtr,
@@ -456,7 +456,7 @@ public unsafe class CoreRendererForOddTexturesTests : CoreRendererTestBase
         fixed (uint* textureYIncrPtr = textureYIncr)
         fixed (uint* texturePosPtr = texturePos)
         {
-            CoreRendererForOddTextures<DrawSimplePixel>.RenderMultipleWallLinesV256<UnalignedMemory>(
+            ColumnRasterizer<DrawSimplePixel, ModuloWrap>.RenderMultipleWallLinesV256<UnalignedMemory>(
                 ScreenWidth, x, OddTextureHeight,
                 startYPtr, endYPtr,
                 textureYPosPtr, textureYIncrPtr,
@@ -509,7 +509,7 @@ public unsafe class CoreRendererForOddTexturesTests : CoreRendererTestBase
         fixed (uint* textureYLocPtr = textureYLoc)
         fixed (uint* textureYIncrPtr = textureYIncr)
         {
-            CoreRendererForOddTextures<DrawSimplePixel>.RenderWall(
+            ColumnRasterizer<DrawSimplePixel, ModuloWrap>.RenderWall(
                 spriteFromX, spriteToX,
                 width: ScreenWidth, textureHeight: OddTextureHeight,
                 repeatedCountPtr,

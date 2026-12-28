@@ -33,7 +33,7 @@ public unsafe class PowWallDebugAssertTests
         fixed (uint* incrPtr = incr)
         fixed (uint* texPosPtr = texPos)
         {
-            CoreRendererForPowTextures<DrawSimplePixel>.RenderMultipleWallLinesV256<UnalignedMemory>(
+            ColumnRasterizer<DrawSimplePixel, PowerOfTwoWrap>.RenderMultipleWallLinesV256<UnalignedMemory>(
                 width, 0, textureHeight, startPtr, endPtr, yPosPtr, incrPtr, screenPtr, texPosPtr, texturePtr);
         }
 

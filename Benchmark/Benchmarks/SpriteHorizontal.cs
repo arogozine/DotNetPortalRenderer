@@ -74,7 +74,7 @@ public unsafe class SpriteHorizontal
         // the renderer advances the texture positions
         new Span<uint>(_textureY, SpriteWidth).Clear();
 
-        ICoreRenderer<DrawTransparentPixel>.RenderSpriteHorizontally(0, SpriteWidth - 1, ScreenWidth, _repeatedCount, _texture, _screen,
+        RowSpriteRasterizer<DrawTransparentPixel>.RenderSpriteHorizontally(0, SpriteWidth - 1, ScreenWidth, _repeatedCount, _texture, _screen,
             _from, _to, _textureX, _textureY, _textureYIncrement);
     }
 

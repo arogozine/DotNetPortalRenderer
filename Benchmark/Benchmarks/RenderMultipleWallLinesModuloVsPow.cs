@@ -75,7 +75,7 @@ public unsafe class RenderMultipleWallLinesModuloVsPow
 
         for (int x = 0; x < LaneCount; x += stride)
         {
-            CoreRendererForOddTextures<DrawSimplePixel>.RenderMultipleWallLinesV256<AlignedMemory>(
+            ColumnRasterizer<DrawSimplePixel, ModuloWrap>.RenderMultipleWallLinesV256<AlignedMemory>(
                 Width,
                 (uint)x,
                 TextureHeight,
@@ -97,7 +97,7 @@ public unsafe class RenderMultipleWallLinesModuloVsPow
 
         for (int x = 0; x < LaneCount; x += stride)
         {
-            CoreRendererForPowTextures<DrawSimplePixel>.RenderMultipleWallLinesV256<AlignedMemory>(
+            ColumnRasterizer<DrawSimplePixel, PowerOfTwoWrap>.RenderMultipleWallLinesV256<AlignedMemory>(
                 Width,
                 (uint)x,
                 TextureHeight,

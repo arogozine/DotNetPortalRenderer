@@ -58,15 +58,15 @@ public unsafe class WallVectorScalarParityTests
                 switch (kind)
                 {
                     case Kind.Pow:
-                        CoreRendererForPowTextures<DrawSimplePixel>.RenderMultipleWallLines((uint)lanes, Width, X,
+                        ColumnRasterizer<DrawSimplePixel, PowerOfTwoWrap>.RenderMultipleWallLines((uint)lanes, Width, X,
                             textureHeight, startPtr, endPtr, yPosPtr, yIncrPtr, screenPtr, texPosPtr, texturePtr);
                         break;
                     case Kind.Odd:
-                        CoreRendererForOddTextures<DrawSimplePixel>.RenderMultipleWallLines((uint)lanes, Width, X,
+                        ColumnRasterizer<DrawSimplePixel, ModuloWrap>.RenderMultipleWallLines((uint)lanes, Width, X,
                             textureHeight, startPtr, endPtr, yPosPtr, yIncrPtr, screenPtr, texPosPtr, texturePtr);
                         break;
                     default:
-                        CoreRendererForUntiledTextures<DrawSimplePixel>.RenderMultipleWallLines((uint)lanes, Width, X,
+                        ColumnRasterizer<DrawSimplePixel, SingleWrap>.RenderMultipleWallLines((uint)lanes, Width, X,
                             textureHeight, startPtr, endPtr, yPosPtr, yIncrPtr, screenPtr, texPosPtr, texturePtr);
                         break;
                 }
@@ -76,15 +76,15 @@ public unsafe class WallVectorScalarParityTests
                 switch (kind)
                 {
                     case Kind.Pow:
-                        CoreRendererForPowTextures<DrawSimplePixel>.RenderMultipleWallLinesV256<UnalignedMemory>(Width, X,
+                        ColumnRasterizer<DrawSimplePixel, PowerOfTwoWrap>.RenderMultipleWallLinesV256<UnalignedMemory>(Width, X,
                             textureHeight, startPtr, endPtr, yPosPtr, yIncrPtr, screenPtr, texPosPtr, texturePtr);
                         break;
                     case Kind.Odd:
-                        CoreRendererForOddTextures<DrawSimplePixel>.RenderMultipleWallLinesV256<UnalignedMemory>(Width, X,
+                        ColumnRasterizer<DrawSimplePixel, ModuloWrap>.RenderMultipleWallLinesV256<UnalignedMemory>(Width, X,
                             textureHeight, startPtr, endPtr, yPosPtr, yIncrPtr, screenPtr, texPosPtr, texturePtr);
                         break;
                     default:
-                        CoreRendererForUntiledTextures<DrawSimplePixel>.RenderMultipleWallLinesV256<UnalignedMemory>(Width, X,
+                        ColumnRasterizer<DrawSimplePixel, SingleWrap>.RenderMultipleWallLinesV256<UnalignedMemory>(Width, X,
                             textureHeight, startPtr, endPtr, yPosPtr, yIncrPtr, screenPtr, texPosPtr, texturePtr);
                         break;
                 }
@@ -94,15 +94,15 @@ public unsafe class WallVectorScalarParityTests
                 switch (kind)
                 {
                     case Kind.Pow:
-                        CoreRendererForPowTextures<DrawSimplePixel>.RenderMultipleWallLinesV128<UnalignedMemory>(Width, X,
+                        ColumnRasterizer<DrawSimplePixel, PowerOfTwoWrap>.RenderMultipleWallLinesV128<UnalignedMemory>(Width, X,
                             textureHeight, startPtr, endPtr, yPosPtr, yIncrPtr, screenPtr, texPosPtr, texturePtr);
                         break;
                     case Kind.Odd:
-                        CoreRendererForOddTextures<DrawSimplePixel>.RenderMultipleWallLinesV128<UnalignedMemory>(Width, X,
+                        ColumnRasterizer<DrawSimplePixel, ModuloWrap>.RenderMultipleWallLinesV128<UnalignedMemory>(Width, X,
                             textureHeight, startPtr, endPtr, yPosPtr, yIncrPtr, screenPtr, texPosPtr, texturePtr);
                         break;
                     default:
-                        CoreRendererForUntiledTextures<DrawSimplePixel>.RenderMultipleWallLinesV128<UnalignedMemory>(Width, X,
+                        ColumnRasterizer<DrawSimplePixel, SingleWrap>.RenderMultipleWallLinesV128<UnalignedMemory>(Width, X,
                             textureHeight, startPtr, endPtr, yPosPtr, yIncrPtr, screenPtr, texPosPtr, texturePtr);
                         break;
                 }

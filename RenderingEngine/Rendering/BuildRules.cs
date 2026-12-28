@@ -16,6 +16,8 @@ internal sealed unsafe class BuildRules : GameRules
     {
     }
 
+    public override int SkyRepeatCount => 1;
+
     public override bool TransparentWallsTile => true;
 
     public override (float xOffset, float yOffset, XyOpts Opts) DetermineOffsets(
@@ -138,64 +140,5 @@ internal sealed unsafe class BuildRules : GameRules
         }
 
         return Texels.Spans(spanTopPtr, spanBottomPtr, repeatedCountPtr, wallFromX, wallToX);
-    }
-
-    public override void RenderSkyboxShared(in FrameContext frame,
-        RenderColumnStatus renderColumnStatus,
-        uint* screenPtr,
-        uint* texturePtr,
-        int sectorFromX, int sectorToX,
-        int* fromYPtr, int* toYPtr,
-        int* ceilingStartPtr, int* floorEndPtr,
-        int width,
-        int textureWidth,
-        int textureHeight,
-        ushort* runsPtr)
-    {
-        float yTextureIncr = ((float)textureHeight) / PixelHeight;
-
-        Span<ushort> repeatedCount = CalculateRepeatedCount();
-        _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCount);
-
-        bool isPowerOfTwo = SharedHelpers.IsPowerOfTwo(textureHeight);
-
-        fixed (ushort* repeatedCountPtr = &repeatedCount[0])
-        {
-
-            if (isPowerOfTwo)
-            {
-                CoreRendererForPowTextures<DrawSimplePixel>.RenderSkybox(frame.Eye.Angle, 1, repeatedCountPtr, ColumnAnglesPtr, screenPtr, texturePtr, sectorFromX, sectorToX, fromYPtr, toYPtr, ceilingStartPtr, floorEndPtr, width, textureWidth, yTextureIncr);
-            }
-            else
-            {
-                CoreRendererForOddTextures<DrawSimplePixel>.RenderSkybox(frame.Eye.Angle, 1, repeatedCountPtr, ColumnAnglesPtr, screenPtr, texturePtr, sectorFromX, sectorToX, fromYPtr, toYPtr, ceilingStartPtr, floorEndPtr, width, textureWidth, yTextureIncr);
-            }
-        }
-
-        return;
-
-        Span<ushort> CalculateRepeatedCount()
-        {
-            RenderColumnStatus* status = Window.StatusPtr;
-
-            int length = sectorToX - sectorFromX + 1;  // inclusive column count
-
-            Span<ushort> repeatedCount = new(runsPtr + sectorFromX, length);
-
-            for (int x = sectorFromX; x <= sectorToX; x++)
-            {
-                RenderColumnStatus columnStatus = status[x];
-
-                if (!columnStatus.HasFlag(renderColumnStatus))
-                {
-                    repeatedCount[x - sectorFromX] = 0;
-                    continue;
-                }
-
-                repeatedCount[x - sectorFromX] = (ushort)length;
-            }
-
-            return repeatedCount;
-        }
     }
 }

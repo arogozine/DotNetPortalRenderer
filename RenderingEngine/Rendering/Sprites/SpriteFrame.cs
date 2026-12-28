@@ -2,6 +2,7 @@ using SoftwareRendererModels.Assets;
 using SoftwareRendererModels.Map;
 using System.Numerics;
 using RenderingEngine.Rendering.Memory;
+using RenderingEngine.Rendering.Mirrors;
 
 namespace RenderingEngine.Rendering.Sprites;
 
@@ -38,6 +39,8 @@ internal struct SpriteFrame
     public float DistanceMin;
     /// <summary>whether the image is drawn mirrored left to right. Projection decides it anew for wall sprites.</summary>
     public bool Flipped;
+    /// <summary>the mirrored view looked through, null for the player's own</summary>
+    public MirrorView? View;
     public int XLeft;
     public int XRight;
     public int YLeftCeil;

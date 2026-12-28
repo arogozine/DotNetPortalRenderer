@@ -1,5 +1,6 @@
 using System.Numerics;
 using RenderingEngine.Rendering.Pixels;
+using RenderingEngine.Rendering.Skybox;
 
 namespace Tests.RenderingEngine.Rendering.Pixels;
 
@@ -60,12 +61,12 @@ public unsafe class SkyboxVectorScalarParityTests
             switch (kind)
             {
                 case Kind.Pow:
-                    CoreRendererForPowTextures<DrawSimplePixel>.RenderSkybox(viewAngle, 1, repeatedCountPtr, angleCachePtr,
+                    SkyboxPass.RenderSkybox<PowerOfTwoWrap>(viewAngle, 1, repeatedCountPtr, angleCachePtr,
                         screenPtr, texturePtr, 0, laneCount - 1, fromYPtr, toYPtr, ceilingStartPtr, floorEndPtr,
                         Width, textureWidth, 1f);
                     break;
                 default:
-                    CoreRendererForOddTextures<DrawSimplePixel>.RenderSkybox(viewAngle, 1, repeatedCountPtr, angleCachePtr,
+                    SkyboxPass.RenderSkybox<ModuloWrap>(viewAngle, 1, repeatedCountPtr, angleCachePtr,
                         screenPtr, texturePtr, 0, laneCount - 1, fromYPtr, toYPtr, ceilingStartPtr, floorEndPtr,
                         Width, textureWidth, 1f);
                     break;

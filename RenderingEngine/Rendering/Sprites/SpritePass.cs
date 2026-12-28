@@ -440,19 +440,8 @@ internal sealed unsafe class SpritePass
         uint* screenPtr = (uint*)_buffer;
         ref readonly EyeVectors eyeV = ref frame.EyeV;
 
-        (float sin, float cos) = MathF.SinCos(floorSprite.Angle);
-        Vector<float> spriteSinV = Vector.Create(sin);
-        Vector<float> spriteCosV = Vector.Create(cos);
-
-        // the corner of the tile's first texel
-        Vector<float> originXV = Vector.Create(spriteFrame.PointA.X);
-        Vector<float> originYV = Vector.Create(spriteFrame.PointA.Y);
-
         PopulateFloorTextureBounds(spriteWindowTop, spriteWindowBottom, in outline);
         _clipper.FloorRows(sprite, depth, out ReadOnlySpan<int> layerTops, out ReadOnlySpan<int> layerBottoms);
-
-        Vector<float> xScaleV = Vector.Create(1f / xScale);
-        Vector<float> yScaleV = Vector.Create(1f / yScale);
 
         int length = to - from + 1;
         int* spanTopPtr = _texels.SpanTopPtr;
@@ -492,23 +481,19 @@ internal sealed unsafe class SpritePass
 
         _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCountPtr, length);
 
+        var mapping = new FloorSpriteMapping(in eyeV, yFloor, texture.Width, texture.Height, floorSprite.Angle,
+            spriteFrame.PointA, xScale, yScale, spriteFrame.View?.InverseTransform);
+        var spans = new PlaneSpans(repeatedCountPtr, spanTopPtr + from, spanBottomPtr + from, from, to);
+
         fixed (uint* texturePtr = &floorTextureRef)
         {
             if (translucent)
             {
-                ICoreRenderer<DrawAlphaPixel>.RenderFloorOrCeilingSprite(_rowDistances, repeatedCountPtr, screenPtr, texturePtr, from, to,
-                    spanTopPtr, spanBottomPtr,
-                    width,
-                    yFloor, texture.Width, texture.Height, spriteSinV, spriteCosV, originXV, originYV, xScaleV, yScaleV,
-                    eyeV.Sin, eyeV.Cos, eyeV.X, eyeV.Y);
+                mapping.Draw<DrawAlphaPixel>(in spans, _rowDistances, texturePtr, screenPtr, width);
             }
             else
             {
-                ICoreRenderer<DrawTransparentPixel>.RenderFloorOrCeilingSprite(_rowDistances, repeatedCountPtr, screenPtr, texturePtr, from, to,
-                    spanTopPtr, spanBottomPtr,
-                    width,
-                    yFloor, texture.Width, texture.Height, spriteSinV, spriteCosV, originXV, originYV, xScaleV, yScaleV,
-                    eyeV.Sin, eyeV.Cos, eyeV.X, eyeV.Y);
+                mapping.Draw<DrawTransparentPixel>(in spans, _rowDistances, texturePtr, screenPtr, width);
             }
         }
     }

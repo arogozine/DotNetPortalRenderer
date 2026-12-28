@@ -64,7 +64,7 @@ public unsafe partial class RenderMultipleWallLinesAvx2Gather
 
         for (int x = 0; x < LaneCount; x += stride)
         {
-            CoreRendererForPowTextures<DrawSimplePixel>.RenderMultipleWallLinesV256<AlignedMemory>(
+            ColumnRasterizer<DrawSimplePixel, PowerOfTwoWrap>.RenderMultipleWallLinesV256<AlignedMemory>(
                 Width,
                 (uint)x,
                 TextureHeight,
@@ -86,7 +86,7 @@ public unsafe partial class RenderMultipleWallLinesAvx2Gather
 
         for (int x = 0; x < LaneCount; x += stride)
         {
-            CoreRendererForPowTextures<DrawSimplePixel>.RenderMultipleWallLinesV128<AlignedMemory>(
+            ColumnRasterizer<DrawSimplePixel, PowerOfTwoWrap>.RenderMultipleWallLinesV128<AlignedMemory>(
                 Width,
                 (uint)x,
                 TextureHeight,

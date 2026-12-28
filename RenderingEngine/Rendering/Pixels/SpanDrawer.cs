@@ -4,7 +4,7 @@ using RenderingEngine.Rendering.Memory;
 namespace RenderingEngine.Rendering.Pixels;
 
 /// <summary>
-/// the one way to draw <see cref="TexturedSpans"/>: picks the core renderer for the texture
+/// the one way to draw <see cref="TexturedSpans"/>: picks how the texture wraps
 /// AI Assisted
 /// </summary>
 internal static unsafe class SpanDrawer
@@ -34,17 +34,17 @@ internal static unsafe class SpanDrawer
     {
         if (SharedHelpers.IsPowerOfTwo(textureHeight))
         {
-            CoreRendererForPowTextures<TPixel>.RenderWall(spans.FromX, spans.ToX, (uint)screenWidth, textureHeight, spans.RunsPtr,
+            ColumnRasterizer<TPixel, PowerOfTwoWrap>.RenderWall(spans.FromX, spans.ToX, (uint)screenWidth, textureHeight, spans.RunsPtr,
                 texturePtr, screenPtr, spans.TopPtr, spans.BottomPtr, spans.TexelXPtr, spans.TexelYPtr, spans.TexelYStepPtr);
         }
         else if (tiled)
         {
-            CoreRendererForOddTextures<TPixel>.RenderWall(spans.FromX, spans.ToX, (uint)screenWidth, textureHeight, spans.RunsPtr,
+            ColumnRasterizer<TPixel, ModuloWrap>.RenderWall(spans.FromX, spans.ToX, (uint)screenWidth, textureHeight, spans.RunsPtr,
                 texturePtr, screenPtr, spans.TopPtr, spans.BottomPtr, spans.TexelXPtr, spans.TexelYPtr, spans.TexelYStepPtr);
         }
         else
         {
-            CoreRendererForUntiledTextures<TPixel>.RenderWall(spans.FromX, spans.ToX, (uint)screenWidth, textureHeight, spans.RunsPtr,
+            ColumnRasterizer<TPixel, SingleWrap>.RenderWall(spans.FromX, spans.ToX, (uint)screenWidth, textureHeight, spans.RunsPtr,
                 texturePtr, screenPtr, spans.TopPtr, spans.BottomPtr, spans.TexelXPtr, spans.TexelYPtr, spans.TexelYStepPtr);
         }
     }
@@ -53,7 +53,7 @@ internal static unsafe class SpanDrawer
     public static void DrawRows<TPixel>(in TexturedSpans spans, uint* texturePtr, uint* screenPtr, int screenWidth)
         where TPixel : IDrawPixel
     {
-        ICoreRenderer<TPixel>.RenderSpriteHorizontally(spans.FromX, spans.ToX, (uint)screenWidth, spans.RunsPtr,
+        RowSpriteRasterizer<TPixel>.RenderSpriteHorizontally(spans.FromX, spans.ToX, (uint)screenWidth, spans.RunsPtr,
             texturePtr, screenPtr, spans.TopPtr, spans.BottomPtr, spans.TexelXPtr, spans.TexelYPtr, spans.TexelYStepPtr);
     }
 }

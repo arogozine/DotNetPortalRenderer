@@ -18,7 +18,6 @@ internal abstract unsafe class GameRules
     protected readonly WallFrameBuffer WallFrames;
     protected readonly ColumnWindow Window;
     protected readonly TexelColumns Texels;
-    protected readonly float* ColumnAnglesPtr;
 
     protected GameRules(FrameResources resources)
     {
@@ -28,7 +27,6 @@ internal abstract unsafe class GameRules
         WallFrames = resources.WallFrames;
         Window = resources.Columns.Window;
         Texels = resources.Columns.Texels;
-        ColumnAnglesPtr = resources.ColumnAngles;
     }
 
     // whether a transparent wall texture repeats vertically
@@ -37,17 +35,8 @@ internal abstract unsafe class GameRules
     public abstract (float xOffset, float yOffset, XyOpts Opts) DetermineOffsets(
         GameTextureInfo textureInfo);
 
-    public abstract void RenderSkyboxShared(in FrameContext frame,
-        RenderColumnStatus renderColumnStatus,
-        uint* screenPtr,
-        uint* texturePtr,
-        int sectorFromX, int sectorToX,
-        int* fromYPtr, int* toYPtr,
-        int* ceilingStartPtr, int* floorEndPtr,
-        int width,
-        int textureWidth,
-        int textureHeight,
-        ushort* runsPtr);
+    /// <summary>how many times a sky texture repeats around the full circle</summary>
+    public abstract int SkyRepeatCount { get; }
 
     public abstract TexturedSpans CalculateTransparentWall(
         in FrameContext frame,

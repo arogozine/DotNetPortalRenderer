@@ -1,12 +1,15 @@
 ﻿using System.Numerics;
 using Tooling;
+using RenderingEngine.Rendering;
 using RenderingEngine.Rendering.Pixels;
+using RenderingEngine.Rendering.Sprites;
+using RenderingEngine.Snapshot;
 
 namespace Tests.RenderingEngine.Rendering.Pixels;
 
 // AI Assisted
 /// <summary>
-/// RenderSpriteHorizontally and RenderFloorOrCeilingSprite process groups of columns together.
+/// RenderSpriteHorizontally and the plane rasteriser process groups of columns together.
 /// Rendering the same columns one at a time is the reference.
 /// </summary>
 public unsafe class SpriteHorizontalAndFlatParityTests
@@ -50,7 +53,7 @@ public unsafe class SpriteHorizontalAndFlatParityTests
         fixed (uint* texYPtr = texY)
         fixed (uint* texIncrPtr = texIncr)
         {
-            ICoreRenderer<DrawSimplePixel>.RenderSpriteHorizontally(0, lanes - 1, Width, repeatedPtr,
+            RowSpriteRasterizer<DrawSimplePixel>.RenderSpriteHorizontally(0, lanes - 1, Width, repeatedPtr,
                 texturePtr, screenPtr, fromPtr, toPtr, texXPtr, texYPtr, texIncrPtr);
         }
 
@@ -158,7 +161,7 @@ public unsafe class SpriteHorizontalAndFlatParityTests
         fixed (uint* texYPtr = texY)
         fixed (uint* texIncrPtr = texIncr)
         {
-            ICoreRenderer<DrawSimplePixel>.RenderSpriteHorizontally(firstX, firstX + lanes - 1, Width, repeatedPtr,
+            RowSpriteRasterizer<DrawSimplePixel>.RenderSpriteHorizontally(firstX, firstX + lanes - 1, Width, repeatedPtr,
                 texturePtr, screenPtr, fromPtr, toPtr, texXPtr, texYPtr, texIncrPtr);
         }
 
@@ -181,7 +184,7 @@ public unsafe class SpriteHorizontalAndFlatParityTests
             Assert.Equal(y >= 30 && y < 70, group[y * Width + x] != 0u);
     }
 
-    // ---- RenderFloorOrCeilingSprite ----
+    // ---- PlaneRasterizer ----
 
     private const int FlatLanes = 8;
     private const int TextureSize = 64;
@@ -198,12 +201,13 @@ public unsafe class SpriteHorizontalAndFlatParityTests
         for (int y = 0; y < incrCache.Length; y++)
             incrCache[y] = 0.5f + y * 0.0137f;
 
-        ushort[] repeated = new ushort[FlatLanes];
-        for (int i = 0; i < FlatLanes; i++)
-            repeated[i] = grouped ? (ushort)(i == 0 ? FlatLanes : 0) : (ushort)1;
+        int columns = from.Length;
+        ushort[] repeated = new ushort[columns];
+        for (int i = 0; i < columns; i++)
+            repeated[i] = grouped ? (ushort)(columns - i) : (ushort)1;
 
-        int[] fromPadded = new int[FlatLanes + 16];
-        int[] toPadded = new int[FlatLanes + 16];
+        int[] fromPadded = new int[columns + 16];
+        int[] toPadded = new int[columns + 16];
         from.CopyTo(fromPadded, 0);
         to.CopyTo(toPadded, 0);
 
@@ -214,12 +218,11 @@ public unsafe class SpriteHorizontalAndFlatParityTests
         fixed (int* fromPtr = fromPadded)
         fixed (int* toPtr = toPadded)
         {
-            ICoreRenderer<DrawSimplePixel>.RenderFloorOrCeilingSprite(
-                incrPtr, repeatedPtr, screenPtr, texturePtr, 0, FlatLanes - 1, fromPtr, toPtr,
-                Width, cameraPosition: 40f, textureWidth: TextureSize, textureHeight: TextureSize,
-                spriteSinV: Vector.Create(0f), spriteCosV: Vector.Create(1f), originXV: Vector.Create(0f), originYV: Vector.Create(0f),
-                xScaleV: Vector.Create(0.5f), yScaleV: Vector.Create(0.5f),
-                pSinV: Vector.Create(0.3f), pCosV: Vector.Create(0.95f), pxV: Vector.Create(3f), pyV: Vector.Create(5f));
+            var eye = new EyeVectors(new Eye { Sin = 0.3f, Cos = 0.95f, X = 3f, Y = 5f });
+            var mapping = new FloorSpriteMapping(in eye, 40f, TextureSize, TextureSize, spriteAngle: 0f, Vector2.Zero, xScale: 2f, yScale: 2f);
+            var spans = new PlaneSpans(repeatedPtr, fromPtr, toPtr, 0, columns - 1);
+
+            mapping.Draw<DrawSimplePixel>(in spans, incrPtr, texturePtr, screenPtr, Width);
         }
 
         return screen;
@@ -239,7 +242,7 @@ public unsafe class SpriteHorizontalAndFlatParityTests
     }
 
     [Fact]
-    public void RenderFloorOrCeilingSprite_StaggeredLanes_MatchesPerColumnRender()
+    public void DrawPlane_StaggeredLanes_MatchesPerColumnRender()
     {
         if (Vector<int>.Count != FlatLanes) return;
         (int[] from, int[] to) = StaggeredFlatBounds();
@@ -254,7 +257,7 @@ public unsafe class SpriteHorizontalAndFlatParityTests
     }
 
     [Fact]
-    public void RenderFloorOrCeilingSprite_StaggeredLanes_TopRowsLandOnTheirOwnRows()
+    public void DrawPlane_StaggeredLanes_TopRowsLandOnTheirOwnRows()
     {
         // Top rows of a lane group must advance down the screen, not pile onto one row.
         if (Vector<int>.Count != FlatLanes) return;
@@ -274,7 +277,7 @@ public unsafe class SpriteHorizontalAndFlatParityTests
     }
 
     [Fact]
-    public void RenderFloorOrCeilingSprite_UniformLanes_MatchesPerColumnRender()
+    public void DrawPlane_UniformLanes_MatchesPerColumnRender()
     {
         if (Vector<int>.Count != FlatLanes) return;
         int[] from = new int[FlatLanes];
@@ -288,5 +291,26 @@ public unsafe class SpriteHorizontalAndFlatParityTests
         for (int y = 0; y < Height; y++)
         for (int x = 0; x < FlatLanes; x++)
             Assert.True(single[y * Width + x] == group[y * Width + x], $"Mismatch at x={x}, y={y}");
+    }
+
+    [Fact]
+    public void Draw_GroupWithoutSharedRowsBeforeSharingColumns_MatchesPerColumnRender()
+    {
+        // the first group is drawn column by column, the columns after it in groups and a remainder
+        int columns = 3 * Vector<int>.Count + 3;
+        int[] from = new int[columns];
+        int[] to = new int[columns];
+
+        for (int x = 0; x < columns; x++)
+        {
+            bool split = x < Vector<int>.Count;
+            from[x] = split ? (x & 1) == 0 ? 20 : 100 : 40 + x % 5;
+            to[x] = split ? (x & 1) == 0 ? 80 : 160 : 150 - x % 7;
+        }
+
+        uint[] single = RenderFlat(false, from, to);
+        uint[] group = RenderFlat(true, from, to);
+
+        Assert.Equal(single, group);
     }
 }

@@ -59,6 +59,7 @@ internal sealed class SpriteTransform
         // projection changes it for wall sprites, so every frame starts from the view's own
         frame.Flipped = frame.ViewFlipped ^ camera.Mirrored;
         frame.IntersectsView = false;
+        frame.View = camera.View;
         frame.Rotated = camera.ToCamera(state.Location);
 
         if (sprite is MapFloorSprite floorSprite)

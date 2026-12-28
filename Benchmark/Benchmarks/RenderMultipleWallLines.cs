@@ -70,7 +70,7 @@ public unsafe class RenderMultipleWallLines
     [Benchmark(Baseline = true)]
     public void NoVectorization()
     {
-        CoreRendererForPowTextures<DrawSimplePixel>.RenderMultipleWallLines(
+        ColumnRasterizer<DrawSimplePixel, PowerOfTwoWrap>.RenderMultipleWallLines(
             LaneCount,
             Width,
             0,
@@ -90,7 +90,7 @@ public unsafe class RenderMultipleWallLines
     {
         for (int x = 0; x < LaneCount; x ++)
         {
-            CoreRendererForPowTextures<DrawSimplePixel>.RenderWallColumn(
+            ColumnRasterizer<DrawSimplePixel, PowerOfTwoWrap>.RenderWallColumn(
                 Width,
                 (uint)x,
                 TextureHeight,
@@ -111,7 +111,7 @@ public unsafe class RenderMultipleWallLines
 
         for (int x = 0; x < LaneCount; x += stride)
         {
-            CoreRendererForPowTextures<DrawSimplePixel>.RenderMultipleWallLinesV128<AlignedMemory>(
+            ColumnRasterizer<DrawSimplePixel, PowerOfTwoWrap>.RenderMultipleWallLinesV128<AlignedMemory>(
                 Width,
                 (uint)x,
                 TextureHeight,
@@ -133,7 +133,7 @@ public unsafe class RenderMultipleWallLines
 
         for (int x = 0; x < LaneCount; x += stride)
         {
-            CoreRendererForPowTextures<DrawSimplePixel>.RenderMultipleWallLinesV128<UnalignedMemory>(
+            ColumnRasterizer<DrawSimplePixel, PowerOfTwoWrap>.RenderMultipleWallLinesV128<UnalignedMemory>(
                 Width,
                 (uint)x,
                 TextureHeight,
@@ -155,7 +155,7 @@ public unsafe class RenderMultipleWallLines
 
         for (int x = 0; x < LaneCount; x += stride)
         {
-            CoreRendererForPowTextures<DrawSimplePixel>.RenderMultipleWallLinesV256<AlignedMemory>(
+            ColumnRasterizer<DrawSimplePixel, PowerOfTwoWrap>.RenderMultipleWallLinesV256<AlignedMemory>(
                 Width,
                 (uint)x,
                 TextureHeight,
@@ -177,7 +177,7 @@ public unsafe class RenderMultipleWallLines
 
         for (int x = 0; x < LaneCount; x += stride)
         {
-            CoreRendererForPowTextures<DrawSimplePixel>.RenderMultipleWallLinesV256<UnalignedMemory>(
+            ColumnRasterizer<DrawSimplePixel, PowerOfTwoWrap>.RenderMultipleWallLinesV256<UnalignedMemory>(
                 Width,
                 (uint)x,
                 TextureHeight,

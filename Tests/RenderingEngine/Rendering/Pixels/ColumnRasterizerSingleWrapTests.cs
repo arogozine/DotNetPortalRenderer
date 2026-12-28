@@ -5,7 +5,7 @@ using RenderingEngine.Rendering.Pixels;
 namespace Tests.RenderingEngine.Rendering.Pixels;
 
 // AI Assisted
-public unsafe class CoreRendererForUntiledTexturesTests : CoreRendererTestBase
+public unsafe class ColumnRasterizerSingleWrapTests : CoreRendererTestBase
 {
     [Fact]
     public void RenderWallColumn_FillsColumnWithTextureColor()
@@ -15,7 +15,7 @@ public unsafe class CoreRendererForUntiledTexturesTests : CoreRendererTestBase
         fixed (uint* screenPtr = screen)
         fixed (uint* texturePtr = Texture)
         {
-            CoreRendererForUntiledTextures<DrawSimplePixel>.RenderWallColumn(
+            ColumnRasterizer<DrawSimplePixel, SingleWrap>.RenderWallColumn(
                 width: ScreenWidth, x: 5, textureHeight: TextureHeight,
                 startY: 10, endY: 20, textureYPos_u: 0, textureYIncr_u: 1u << 16,
                 screenPtr, texturePtr);
@@ -35,7 +35,7 @@ public unsafe class CoreRendererForUntiledTexturesTests : CoreRendererTestBase
         fixed (uint* screenPtr = screen)
         fixed (uint* texturePtr = Texture)
         {
-            CoreRendererForUntiledTextures<DrawSimplePixel>.RenderWallColumn(
+            ColumnRasterizer<DrawSimplePixel, SingleWrap>.RenderWallColumn(
                 width: ScreenWidth, x: 0, textureHeight: TextureHeight,
                 startY: 10, endY: 10, textureYPos_u: 0, textureYIncr_u: 1u << 16,
                 screenPtr, texturePtr);
@@ -45,7 +45,7 @@ public unsafe class CoreRendererForUntiledTexturesTests : CoreRendererTestBase
     }
 
     [Fact]
-    public void RenderWallColumn2_FillsColumnAndReturnsAdvancedTexturePosition()
+    public void RenderWallColumn_Returning_FillsColumnAndReturnsAdvancedTexturePosition()
     {
         ReadOnlySpan<uint> screen = ClearScreen();
         const uint incr = 1u << 16;
@@ -55,7 +55,7 @@ public unsafe class CoreRendererForUntiledTexturesTests : CoreRendererTestBase
         fixed (uint* screenPtr = screen)
         fixed (uint* texturePtr = Texture)
         {
-            uint finalPos = CoreRendererForUntiledTextures<DrawSimplePixel>.RenderWallColumn2(
+            uint finalPos = ColumnRasterizer<DrawSimplePixel, SingleWrap>.RenderWallColumn(
                 width: ScreenWidth, x: 10, textureHeight: TextureHeight,
                 startY, endY, textureYPos_u: 0, textureYIncr_u: incr,
                 screenPtr, texturePtr);
@@ -91,7 +91,7 @@ public unsafe class CoreRendererForUntiledTexturesTests : CoreRendererTestBase
         fixed (uint* textureYIncrPtr = textureYIncr)
         fixed (uint* texturePosPtr = texturePos)
         {
-            CoreRendererForUntiledTextures<DrawSimplePixel>.RenderMultipleWallLines(
+            ColumnRasterizer<DrawSimplePixel, SingleWrap>.RenderMultipleWallLines(
                 count, ScreenWidth, x, textureHeight: TextureHeight,
                 startYPtr, endYPtr,
                 textureYPosPtr, textureYIncrPtr,
@@ -131,7 +131,7 @@ public unsafe class CoreRendererForUntiledTexturesTests : CoreRendererTestBase
         fixed (uint* textureYIncrPtr = textureYIncr)
         fixed (uint* texturePosPtr = texturePos)
         {
-            CoreRendererForUntiledTextures<DrawSimplePixel>.RenderMultipleWallLinesV128<UnalignedMemory>(
+            ColumnRasterizer<DrawSimplePixel, SingleWrap>.RenderMultipleWallLinesV128<UnalignedMemory>(
                 ScreenWidth, x, textureHeight: TextureHeight,
                 startYPtr, endYPtr,
                 textureYPosPtr, textureYIncrPtr,
@@ -171,7 +171,7 @@ public unsafe class CoreRendererForUntiledTexturesTests : CoreRendererTestBase
         fixed (uint* textureYIncrPtr = textureYIncr)
         fixed (uint* texturePosPtr = texturePos)
         {
-            CoreRendererForUntiledTextures<DrawSimplePixel>.RenderMultipleWallLinesV256<UnalignedMemory>(
+            ColumnRasterizer<DrawSimplePixel, SingleWrap>.RenderMultipleWallLinesV256<UnalignedMemory>(
                 ScreenWidth, x, textureHeight: TextureHeight,
                 startYPtr, endYPtr,
                 textureYPosPtr, textureYIncrPtr,
@@ -222,7 +222,7 @@ public unsafe class CoreRendererForUntiledTexturesTests : CoreRendererTestBase
         fixed (uint* textureYLocPtr = textureYLoc)
         fixed (uint* textureYIncrPtr = textureYIncr)
         {
-            CoreRendererForUntiledTextures<DrawSimplePixel>.RenderWall(
+            ColumnRasterizer<DrawSimplePixel, SingleWrap>.RenderWall(
                 spriteFromX, spriteToX,
                 width: ScreenWidth, textureHeight: TextureHeight,
                 repeatedCountPtr,
@@ -268,7 +268,7 @@ public unsafe class CoreRendererForUntiledTexturesTests : CoreRendererTestBase
         fixed (uint* textureYLocPtr = textureYLoc)
         fixed (uint* textureYIncrPtr = textureYIncr)
         {
-            CoreRendererForUntiledTextures<DrawSimplePixel>.RenderWall(
+            ColumnRasterizer<DrawSimplePixel, SingleWrap>.RenderWall(
                 spriteFromX: 0, spriteToX: 2,
                 width: ScreenWidth, textureHeight: TextureHeight,
                 repeatedCountPtr,
