@@ -92,6 +92,8 @@ internal static unsafe class PlaneRasterizer<TPixel, TTexels, TMapping>
 
     // the methods below that are not inlined are split so that each inlines the mapping at most once: inlining it more
     // uses up the method's inlining budget, which leaves calls to vector operations behind
+    // their row loops read a local copy of the mapping: through the reference, every row loads its vectors from memory again.
+    // Only the fields the texels use are copied. Passing the local on by reference would keep it in memory.
 
     /// <summary>a group of columns that shares rows</summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -106,10 +108,11 @@ internal static unsafe class PlaneRasterizer<TPixel, TTexels, TMapping>
         }
 
         uint* linePtr = screenPtr + max_t * width;
+        TMapping local = mapping;
 
         for (int y = max_t; y < min_b; y++, linePtr += width)
         {
-            Vector<int> textureIndex = TTexels.Texel(in mapping, Vector.Create(*(rowDistances + y)), columnMultiplierV);
+            Vector<int> textureIndex = TTexels.Texel(in local, Vector.Create(*(rowDistances + y)), columnMultiplierV);
             TPixel.DrawLine(linePtr, Vector.Gather(texturePtr, textureIndex));
         }
 
@@ -125,10 +128,12 @@ internal static unsafe class PlaneRasterizer<TPixel, TTexels, TMapping>
     private static void DrawTops(in TMapping mapping, float* rowDistances, uint* texturePtr, uint* screenPtr, int width,
         int min_t, int max_t, Vector<int> fromV, Vector<float> columnMultiplierV)
     {
+        TMapping local = mapping;
+
         for (int y = min_t; y < max_t; y++, screenPtr += width)
         {
             Vector<uint> maskV = Vector.LessThanOrEqual(fromV, Vector.Create(y)).As<int, uint>();
-            Vector<int> textureIndexV = TTexels.Texel(in mapping, Vector.Create(*(rowDistances + y)), columnMultiplierV);
+            Vector<int> textureIndexV = TTexels.Texel(in local, Vector.Create(*(rowDistances + y)), columnMultiplierV);
             DrawMasked(screenPtr, texturePtr, textureIndexV, maskV);
         }
     }
@@ -137,10 +142,12 @@ internal static unsafe class PlaneRasterizer<TPixel, TTexels, TMapping>
     private static void DrawBottoms(in TMapping mapping, float* rowDistances, uint* texturePtr, uint* screenPtr, int width,
         int min_b, int max_b, Vector<int> toV, Vector<float> columnMultiplierV)
     {
+        TMapping local = mapping;
+
         for (int y = min_b; y < max_b; y++, screenPtr += width)
         {
             Vector<uint> maskV = Vector.GreaterThan(toV, Vector.Create(y)).As<int, uint>();
-            Vector<int> textureIndexV = TTexels.Texel(in mapping, Vector.Create(*(rowDistances + y)), columnMultiplierV);
+            Vector<int> textureIndexV = TTexels.Texel(in local, Vector.Create(*(rowDistances + y)), columnMultiplierV);
             DrawMasked(screenPtr, texturePtr, textureIndexV, maskV);
         }
     }
