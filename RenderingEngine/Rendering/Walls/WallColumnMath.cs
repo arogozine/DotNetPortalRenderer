@@ -82,7 +82,7 @@ internal unsafe sealed class WallColumnMath
                 // ceiling (render start) is lower than sloped wall start
                 // increment texture start to accomodate
                 Vector<int> ceilDiffV = ceilingYv - wallSlopedStartYv;
-                Vector<float> topOffsetV = Vector.Max(Vector.ConvertToSingle(ceilDiffV), Vector<float>.Zero);
+                Vector<float> topOffsetV = Vector.MaxNative(Vector.ConvertToSingle(ceilDiffV), Vector<float>.Zero);
 
                 // slope hides part of the wall,
                 // increment texture start to accomodate
@@ -302,7 +302,7 @@ internal unsafe sealed class WallColumnMath
                 Vector<int> ceilYv = Vector.LoadAligned(ceil + x);
 
                 Vector<int> ceilDiffV = ceilYv - portalToSlopedYv;
-                Vector<float> topOffsetV = Vector.Max(Vector.ConvertToSingle(ceilDiffV), Vector<float>.Zero);
+                Vector<float> topOffsetV = Vector.MaxNative(Vector.ConvertToSingle(ceilDiffV), Vector<float>.Zero);
 
                 topOffsetV += Vector.ConvertToSingle(portalToSlopedYv - portalToYv);
 
@@ -1022,7 +1022,8 @@ internal unsafe sealed class WallColumnMath
 
                 // no need for conditional select to match scalar option,
                 Vector.StoreAligned(portalFromV, ceilingStart + x);
-                Vector.StoreAligned(portalToV, floorEnd + x);
+                // the edges of a closed portal can cross, which leaves an empty window
+                Vector.StoreAligned(Vector.Max(portalFromV, portalToV), floorEnd + x);
 
                 Vector<int> newStatusV = Vector.ConditionalSelect(isNotRenderable, finishedFlagV, statusV ^ canRenderWallV);
                 Vector.StoreAligned(newStatusV, (int*)(status + x));
@@ -1051,7 +1052,7 @@ internal unsafe sealed class WallColumnMath
                 }
 
                 ceilingStart[x] = portalFromClamped[x];
-                floorEnd[x] = portalToClamped[x];
+                floorEnd[x] = Math.Max(portalFromClamped[x], portalToClamped[x]);
                 status[x] ^= RenderColumnStatus.CanRenderWall;
             }
         }
@@ -1247,7 +1248,7 @@ internal unsafe sealed class WallColumnMath
 
             renderLower |= floorOffset != 0;
             renderUpper |= ceilOffset != 0;
-            hasOpening |= (floorOffset == sectorHeight || sectorHeight == -ceilOffset);
+            hasOpening |= !(floorOffset == sectorHeight || sectorHeight == -ceilOffset);
 
             return (renderLower, renderUpper, hasOpening);
         }

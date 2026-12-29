@@ -32,10 +32,17 @@ internal static class BuildSpriteConverter
             // https://wiki.eduke32.com/wiki/Z
             // a floor sprite has no vertical anchor, so RealCentered does not change it. Wall wins when both are set.
             bool isFloor = (sprite.CStat & (SpriteCStat.Wall | SpriteCStat.Floor)) == SpriteCStat.Floor;
-            int yRepeat = sprite.CStat.HasFlag(SpriteCStat.RealCentered) && !isFloor ? sprite.YRepeat >> 1 : sprite.YRepeat;
+            int yRepeat = sprite.YRepeat;
             int xRepeat = sprite.XRepeat;
 
             float elevation = BuildMapConverter.DetermineZLocation(sprite.Z - sector.FloorZ);
+
+            if (sprite.CStat.HasFlag(SpriteCStat.RealCentered) && !isFloor)
+            {
+                // Z is the middle, and Build rounds the middle of an odd height up
+                elevation -= (texture.Height + (texture.Height & 1)) * yRepeat / 64f;
+            }
+
             float textureHeight = (texture.Height * yRepeat) >> 5;
 
             float xScale = ((texture.Width * xRepeat) >> 5) / (float)texture.Width;
