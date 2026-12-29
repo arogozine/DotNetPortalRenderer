@@ -227,7 +227,7 @@ internal static class WallProjection
 
     internal static RenderablePlaneInfo CalculateLeftWallYPlaneInfo(in SpriteFrame sprite, int wallFromXOffset)
     {
-        float wallLengthX = sprite.XRight - sprite.XLeft;
+        float wallLengthX = Math.Max(sprite.XRight - sprite.XLeft, 1);
         float wallStartY = sprite.YLeftCeil;
         float ceilDistIncr = (sprite.YRightCeil - wallStartY) / wallLengthX;
 
@@ -251,18 +251,6 @@ internal static class WallProjection
             CeilDistIncrSloped = 0,
             FloorDistIncrSloped = 0
         };
-    }
-
-    internal static bool CalculatePlaneIntersectionsForWall(int width, float xLeft, float xRight, ref float rx1, ref float ry1, ref float rx2, ref float ry2)
-    {
-        if (float.ConvertToIntegerNative<int>(xLeft) == float.ConvertToIntegerNative<int>(xRight))
-        {
-            return false;
-        }
-
-        ProjectEndpointsToColumns(width, xLeft, xRight, ref rx1, ref ry1, ref rx2, ref ry2);
-
-        return true;
     }
 
     // moves each endpoint along the wall to where the ray of its screen column crosses it

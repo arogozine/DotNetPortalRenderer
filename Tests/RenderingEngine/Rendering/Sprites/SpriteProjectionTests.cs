@@ -55,7 +55,7 @@ public class SpriteProjectionTests
         SpriteFrame frame = Project(BasicSprite, new(-64, 128), new(64, 128));
 
         Assert.True(frame.IntersectsView);
-        Assert.Equal((160, 480), (frame.XLeft, frame.XRight));
+        Assert.Equal((160, 479), (frame.XLeft, frame.XRight));
         Assert.Equal((250, 400), (frame.YLeftCeil, frame.YLeftFloor));
         Assert.Equal((250, 400), (frame.YRightCeil, frame.YRightFloor));
     }
@@ -110,13 +110,41 @@ public class SpriteProjectionTests
         Assert.False(frame.IntersectsView);
     }
 
+    // at depth 320 a unit is a column wide, and column 320 looks along side 0
+    [Theory]
+    [InlineData(-0.3f, 0.4f, 320, 320)]
+    [InlineData(-0.3f, 1.4f, 320, 321)]
+    [InlineData(-400f, -319.5f, 0, 0)]
+    [InlineData(318.5f, 400f, 639, 639)]
+    public void CalculateSpritePlane_CoversTheColumnsWhoseRayCrossesIt(float side1, float side2, int left, int right)
+    {
+        foreach (MapSprite sprite in new[] { BasicSprite, WallSprite })
+        {
+            SpriteFrame frame = Project(sprite, new(side1, 320), new(side2, 320));
+
+            Assert.True(frame.IntersectsView);
+            Assert.Equal((left, right), (frame.XLeft, frame.XRight));
+        }
+    }
+
+    [Theory]
+    [InlineData(0.2f, 0.8f)]
+    [InlineData(-321f, -320.5f)]
+    [InlineData(319.2f, 400f)]
+    [InlineData(320.5f, 321f)]
+    public void CalculateSpritePlane_CrossedByNoRay_IsNotVisible(float side1, float side2)
+    {
+        Assert.False(Project(BasicSprite, new(side1, 320), new(side2, 320)).IntersectsView);
+        Assert.False(Project(WallSprite, new(side1, 320), new(side2, 320)).IntersectsView);
+    }
+
     [Fact]
     public void CalculateSpritePlane_EndsRightToLeft_AreReordered()
     {
         SpriteFrame frame = Project(BasicSprite, new(64, 128), new(-64, 128));
 
         Assert.Equal((new Vector2(-64, 128), new Vector2(64, 128)), (frame.R1, frame.R2));
-        Assert.Equal((160, 480), (frame.XLeft, frame.XRight));
+        Assert.Equal((160, 479), (frame.XLeft, frame.XRight));
     }
 
     [Theory]

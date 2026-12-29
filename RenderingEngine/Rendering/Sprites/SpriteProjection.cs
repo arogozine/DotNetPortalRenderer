@@ -145,23 +145,31 @@ internal sealed class SpriteProjection
             (frame.R1, frame.R2) = (frame.R2, frame.R1);
         }
 
-        frame.IntersectsView |= WallProjection.CalculatePlaneIntersectionsForWall(_width, xLeft, xRight, ref rx1, ref ry1, ref rx2, ref ry2);
+        // like a wall, a sprite owns the columns whose ray crosses it (xLeft <= column < xRight)
+        int xLeftInt = float.ConvertToIntegerNative<int>(MathF.Ceiling(xLeft));
+        int xRightInt = xRight >= _width - 1f ? _width - 1 : float.ConvertToIntegerNative<int>(MathF.Ceiling(xRight)) - 1;
 
-        if (frame.IntersectsView)
+        if (xLeft >= xRight || xRightInt < xLeftInt)
         {
-            yCeil = yFloor + textureHeight;
-            yLeftCeil = halfHeight - (yCeil / ry1 - yaw) * _height;
-            yLeftFloor = halfHeight - (yFloor / ry1 - yaw) * _height;
-            yRightCeil = halfHeight - (yCeil / ry2 - yaw) * _height;
-            yRightFloor = halfHeight - (yFloor / ry2 - yaw) * _height;
-
-            frame.XLeft = float.ConvertToIntegerNative<int>(xLeft);
-            frame.XRight = float.ConvertToIntegerNative<int>(xRight);
-            frame.YLeftCeil = float.ConvertToIntegerNative<int>(yLeftCeil);
-            frame.YLeftFloor = float.ConvertToIntegerNative<int>(yLeftFloor);
-            frame.YRightCeil = float.ConvertToIntegerNative<int>(yRightCeil);
-            frame.YRightFloor = float.ConvertToIntegerNative<int>(yRightFloor);
+            frame.IntersectsView = false;
+            return;
         }
+
+        frame.IntersectsView = true;
+        WallProjection.ProjectEndpointsToColumns(_width, xLeftInt, xRightInt, ref rx1, ref ry1, ref rx2, ref ry2);
+
+        yCeil = yFloor + textureHeight;
+        yLeftCeil = halfHeight - (yCeil / ry1 - yaw) * _height;
+        yLeftFloor = halfHeight - (yFloor / ry1 - yaw) * _height;
+        yRightCeil = halfHeight - (yCeil / ry2 - yaw) * _height;
+        yRightFloor = halfHeight - (yFloor / ry2 - yaw) * _height;
+
+        frame.XLeft = xLeftInt;
+        frame.XRight = xRightInt;
+        frame.YLeftCeil = float.ConvertToIntegerNative<int>(yLeftCeil);
+        frame.YLeftFloor = float.ConvertToIntegerNative<int>(yLeftFloor);
+        frame.YRightCeil = float.ConvertToIntegerNative<int>(yRightCeil);
+        frame.YRightFloor = float.ConvertToIntegerNative<int>(yRightFloor);
 
         return;
 

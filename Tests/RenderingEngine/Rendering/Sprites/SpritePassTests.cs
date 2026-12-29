@@ -53,6 +53,32 @@ public unsafe class SpritePassTests
         Assert.Equal(visible, SpritePixels(Render(Room(512), sprite with { Visible = visible })).Length > 0);
     }
 
+    // green at the sides and red in the middle, so it also shows which part of the tile is drawn
+    [Theory]
+    [InlineData("face")]
+    [InlineData("wall")]
+    [InlineData("edge-on wall")]
+    public void DrawSprite_CrossedByOneRay_ShowsThatPartOfItsTile(string kind)
+    {
+        TextureInfoBuilder tile = Solid(BGRA.Red);
+        tile.Texture = new DoomTexture("striped", 64, 64,
+            [.. Enumerable.Range(0, 64 * 64).Select(static i => i % 64 is >= 16 and < 48 ? BGRA.Red : BGRA.Green)]);
+        tile.XScale = 0.005f;
+        GameTextureInfo texture = tile.Build();
+
+        TestSprite sprite = kind switch
+        {
+            "face" => TestSprites.Basic(new Vector2(150, 128f), halfWidth: 0.16f, texture: texture),
+            "wall" => TestSprites.Wall(new Vector2(150, 127.84f), new Vector2(150, 128.16f), texture: texture, twoSided: true),
+            _ => TestSprites.Wall(new Vector2(140, 127.9f), new Vector2(160, 128.1f), texture: texture, twoSided: true)
+        };
+
+        int[] pixels = SpritePixels(Render(Room(512), sprite));
+
+        Assert.InRange(pixels.Length, 90, 150);
+        _ = Assert.Single(pixels.Select(static i => i % Width).Distinct());
+    }
+
     [Theory]
     [InlineData(150, true)]
     [InlineData(300, false)]
