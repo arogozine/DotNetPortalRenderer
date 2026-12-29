@@ -44,10 +44,7 @@ internal sealed unsafe class BuildRules : GameRules
     {
         int width = PixelWidth;
 
-        int offset = PixelWidth * renderableWall.Depth;
-
-        ReadOnlySpan<int> windowTop = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[offset..];
-        ReadOnlySpan<int> windowBottom = SpriteCacheMemoryPool.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[offset..];
+        LayerWindow window = SpriteCacheMemoryPool.LayerWindow(renderableWall.Depth, width);
 
         MapWall wall = renderableWall.Wall;
         ref readonly WallFrame wallFrame = ref WallFrames.For(wall);
@@ -97,8 +94,8 @@ internal sealed unsafe class BuildRules : GameRules
 
         for (int x = wallFromX; x <= wallToX; x++, cameraRay += cameraWidthIncr, wallStartY += ceilDistIncr, wallEndY += floorDistIncr)
         {
-            int floorEndY = windowBottom[x];
-            int ceilingStartY = windowTop[x];
+            int floorEndY = window.Bottom[x];
+            int ceilingStartY = window.Top[x];
 
             float distanceY = WallProjection.CalculateDistance(textureOrigin, cameraRay, t1, d2y, d2x);
 

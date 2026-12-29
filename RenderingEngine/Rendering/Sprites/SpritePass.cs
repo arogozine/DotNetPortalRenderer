@@ -45,11 +45,10 @@ internal sealed unsafe class SpritePass
     // the first layer is not clipped
     public void BeginFrame()
     {
-        Span<int> windowTop = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[.._pixelWidth];
-        Span<int> windowBottom = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[.._pixelWidth];
+        LayerWindow window = _spriteCache.LayerWindow(0, _pixelWidth);
 
-        windowTop.Clear();
-        windowBottom.Fill(_pixelHeight);
+        window.Top.Clear();
+        window.Bottom.Fill(_pixelHeight);
     }
 
     public void CacheWindowsForSpriteRendering(int depth)
@@ -58,15 +57,12 @@ internal sealed unsafe class SpritePass
 
         ResizeCacheIfNeeded();
 
-        offset += _pixelWidth;
+        LayerWindow window = _spriteCache.LayerWindow(depth + 1, _pixelWidth);
 
-        Span<int> windowTop = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[offset..];
-        Span<int> windowBottom = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[offset..];
+        _rows.Top.CopyTo(window.Top);
+        _rows.Bottom.CopyTo(window.Bottom);
 
-        _rows.Top.CopyTo(windowTop);
-        _rows.Bottom.CopyTo(windowBottom);
-
-        Clamp(windowTop, windowBottom);
+        Clamp(window.Top, window.Bottom);
 
         return;
 
@@ -184,10 +180,7 @@ internal sealed unsafe class SpritePass
         uint* spanBottomPtr = (uint*)_texels.SpanBottomPtr;
         ushort* repeatedCountPtr = scratch.RunsPtr;
 
-        int bufferOffset = _pixelWidth * depth;
-
-        ReadOnlySpan<int> windowTopSpan = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[bufferOffset..];
-        ReadOnlySpan<int> windowBottomSpan = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[bufferOffset..];
+        LayerWindow window = _spriteCache.LayerWindow(depth, _pixelWidth);
 
         GameTextureInfo texture = spriteFrame.Texture;
 
@@ -220,8 +213,8 @@ internal sealed unsafe class SpritePass
 
         for (int x = spriteFromX; x <= spriteToX; x++, cameraRay += cameraWidthIncr)
         {
-            int ceilingStart = windowTopSpan[x];
-            int floorEnd = windowBottomSpan[x];
+            int ceilingStart = window.Top[x];
+            int floorEnd = window.Bottom[x];
 
             if (columnLayers[x - spriteFromX] != depth || floorEnd <= ceilingStart)
             {
@@ -278,10 +271,7 @@ internal sealed unsafe class SpritePass
         uint* spanBottomPtr = (uint*)_texels.SpanBottomPtr;
         ushort* repeatedCountPtr = scratch.RunsPtr;
 
-        int bufferOffset = _pixelWidth * depth;
-
-        ReadOnlySpan<int> windowTop = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[bufferOffset..];
-        ReadOnlySpan<int> windowBottom = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[bufferOffset..];
+        LayerWindow window = _spriteCache.LayerWindow(depth, _pixelWidth);
 
         GameTextureInfo texture = spriteFrame.Texture;
 
@@ -311,8 +301,8 @@ internal sealed unsafe class SpritePass
 
         for (int x = spriteFromX; x <= spriteToX; x++, cameraRay += cameraWidthIncr, spriteStartY += ceilDistIncr, spriteEndY += floorDistIncr)
         {
-            int ceilingStart = windowTop[x];
-            int floorEnd = windowBottom[x];
+            int ceilingStart = window.Top[x];
+            int floorEnd = window.Bottom[x];
 
             if (columnLayers[x - spriteFromX] != depth || floorEnd <= ceilingStart)
             {
@@ -422,10 +412,7 @@ internal sealed unsafe class SpritePass
         Span<int> spriteWindowTop = new(scratch.RowsPtr, width);
         Span<int> spriteWindowBottom = new(scratch.OtherRowsPtr, width);
 
-        int bufferOffset = _pixelWidth * depth;
-
-        ReadOnlySpan<int> windowTopSpan = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowTop)[bufferOffset..];
-        ReadOnlySpan<int> windowBottomSpan = _spriteCache.GetBucket<int>(SpriteCachePoolBucket.WindowBottom)[bufferOffset..];
+        LayerWindow window = _spriteCache.LayerWindow(depth, _pixelWidth);
 
         spriteWindowTop[from..(to + 1)].Fill(int.MaxValue);
         spriteWindowBottom[from..(to + 1)].Fill(int.MinValue);
@@ -450,8 +437,8 @@ internal sealed unsafe class SpritePass
 
         for (int x = from; x <= to; x++)
         {
-            int windowTop = windowTopSpan[x];
-            int windowBottom = windowBottomSpan[x];
+            int windowTop = window.Top[x];
+            int windowBottom = window.Bottom[x];
 
             if (windowBottom <= windowTop)
             {
