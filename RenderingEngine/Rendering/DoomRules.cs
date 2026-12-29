@@ -2,6 +2,7 @@ using SoftwareRendererModels.Assets;
 using SoftwareRendererModels.Map;
 using RenderingEngine.Geometry;
 using RenderingEngine.Rendering.Memory;
+using RenderingEngine.Rendering.Sprites;
 using RenderingEngine.Rendering.Pixels;
 using RenderingEngine.Rendering.Walls;
 using RenderingEngine.Rendering.Textures;
@@ -81,15 +82,7 @@ internal sealed unsafe class DoomRules : GameRules
         int xOffset = TextureMath.EnsureOffsetIsPositive(textureInfo.Width, textureInfo.XOffset);
         int yOffset = textureInfo.YOffset > sectorHeight ? textureInfo.YOffset - 65536 : textureInfo.YOffset;
 
-        int* texelXPtr = Texels.TexelXPtr;
-        uint* texelYPtr = (uint*)Texels.TexelYPtr;
-        uint* texelYStepPtr = (uint*)Texels.TexelYStepPtr;
-
-        int* spanTopPtr = Texels.SpanTopPtr;
-        int* spanBottomPtr = Texels.SpanBottomPtr;
-        ushort* repeatedCountPtr = runsPtr + wallFromX;
-
-        int length = wallToX - wallFromX + 1;  // inclusive column count
+        var writer = new SpanWriter(in Texels, runsPtr + wallFromX, wallFromX, wallToX);
 
         bool renderFromTop = textureInfo.RenderingOptions.HasFlag(TextureRenderingOptions.FromTop);
 
@@ -132,7 +125,7 @@ internal sealed unsafe class DoomRules : GameRules
 
             if (textureStartYClamped >= textureEndYClamped)
             {
-                repeatedCountPtr[x - wallFromX] = 0;
+                writer.Skip(x);
                 continue;
             }
 
@@ -147,15 +140,11 @@ internal sealed unsafe class DoomRules : GameRules
             textureYIncr *= (1 << 16);
             textureYPos *= (1 << 16);
 
-            spanTopPtr[x] = textureStartYClamped;
-            spanBottomPtr[x] = textureEndYClamped;
-
-            texelXPtr[x] = textureXPos;
-            texelYPtr[x] = (uint)TextureMath.EnsureOffsetIsPositive(textureHeightShifted, float.ConvertToIntegerNative<int>(textureYPos));
-            texelYStepPtr[x] = float.ConvertToIntegerNative<uint>(textureYIncr);
-            repeatedCountPtr[x - wallFromX] = (ushort)length;
+            writer.Set(x, textureStartYClamped, textureEndYClamped, (uint)textureXPos,
+                (uint)TextureMath.EnsureOffsetIsPositive(textureHeightShifted, float.ConvertToIntegerNative<int>(textureYPos)),
+                float.ConvertToIntegerNative<uint>(textureYIncr));
         }
 
-        return Texels.Spans(spanTopPtr, spanBottomPtr, repeatedCountPtr, wallFromX, wallToX);
+        return writer.Finish();
     }
 }

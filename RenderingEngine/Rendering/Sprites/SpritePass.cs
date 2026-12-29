@@ -139,8 +139,6 @@ internal sealed unsafe class SpritePass
 
         TexturedSpans spans = _rules.CalculateTransparentWall(in frame, renderableWall, scratch.RunsPtr);
 
-        _ = RepeatedValues.PopulateRepeatedValuesInPlace(spans.RunsPtr, spans.ToX - spans.FromX + 1);
-
         short shade = wall.Shade ?? frame.Sectors.StateOf(wall.Sector).WallShade;
 
         DrawSpriteShared(shade, false, in spans, false, textureInfo, _rules.TransparentWallsTile);
@@ -173,13 +171,6 @@ internal sealed unsafe class SpritePass
     {
         ReadOnlySpan<int> columnLayers = _clipper.ColumnLayers(sprite);
         ref readonly SpriteFrame spriteFrame = ref _spriteFrames.For(sprite);
-        uint* texelXPtr = (uint*)_texels.TexelXPtr;
-        uint* texelYPtr = (uint*)_texels.TexelYPtr;
-        uint* texelYStepPtr = (uint*)_texels.TexelYStepPtr;
-        uint* spanTopPtr = (uint*)_texels.SpanTopPtr;
-        uint* spanBottomPtr = (uint*)_texels.SpanBottomPtr;
-        ushort* repeatedCountPtr = scratch.RunsPtr;
-
         LayerWindow window = _spriteCache.LayerWindow(depth, _pixelWidth);
 
         GameTextureInfo texture = spriteFrame.Texture;
@@ -203,13 +194,13 @@ internal sealed unsafe class SpritePass
         float cameraRay = -1f * EngineConstants.CameraPlaneX + cameraWidthIncr * spriteFromX;
 
         float textureLen = texture.Width / spriteFrame.Length;
-        int length = spriteToX - spriteFromX;
 
         int spriteStartRow = float.ConvertToIntegerNative<int>(spriteStartY);
         int spriteEndRow = float.ConvertToIntegerNative<int>(spriteEndY);
         int spriteHeight = spriteEndRow - spriteStartRow;
         // a sprite without rows never uses its texture step, as every clamped column range is empty
         int textureYIncr = spriteHeight > 0 ? (textureHeight << 16) / spriteHeight : 0;
+        var writer = new SpanWriter(in _texels, scratch.RunsPtr, spriteFromX, spriteToX);
 
         for (int x = spriteFromX; x <= spriteToX; x++, cameraRay += cameraWidthIncr)
         {
@@ -218,7 +209,7 @@ internal sealed unsafe class SpritePass
 
             if (columnLayers[x - spriteFromX] != depth || floorEnd <= ceilingStart)
             {
-                repeatedCountPtr[x - spriteFromX] = 0;
+                writer.Skip(x);
                 continue;
             }
 
@@ -227,7 +218,7 @@ internal sealed unsafe class SpritePass
 
             if (clampedFromY >= clampedToY)
             {
-                repeatedCountPtr[x - spriteFromX] = 0;
+                writer.Skip(x);
                 continue;
             }
 
@@ -236,7 +227,7 @@ internal sealed unsafe class SpritePass
 
             if (textureXLocation >= textureWidth)
             {
-                repeatedCountPtr[x - spriteFromX] = 0;
+                writer.Skip(x);
                 continue;
             }
 
@@ -244,18 +235,11 @@ internal sealed unsafe class SpritePass
 
             int textureYPos = (clampedFromY - spriteStartRow) * textureYIncr;
 
-            spanTopPtr[x] = (uint)clampedFromY;
-            spanBottomPtr[x] = (uint)clampedToY;
-
-            texelXPtr[x] = (uint)textureXLocation;
-            texelYPtr[x] = float.ConvertToIntegerNative<uint>(textureYPos);
-            texelYStepPtr[x] = float.ConvertToIntegerNative<uint>(textureYIncr);
-            repeatedCountPtr[x - spriteFromX] = (ushort)length;
+            writer.Set(x, clampedFromY, clampedToY, (uint)textureXLocation,
+                float.ConvertToIntegerNative<uint>(textureYPos), float.ConvertToIntegerNative<uint>(textureYIncr));
         }
 
-        _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCountPtr, length + 1);
-
-        TexturedSpans spans = _texels.Spans(_texels.SpanTopPtr, _texels.SpanBottomPtr, repeatedCountPtr, spriteFromX, spriteToX);
+        TexturedSpans spans = writer.Finish();
 
         DrawSpriteShared(shade, spriteFrame.Flipped, in spans, true, texture);
     }
@@ -264,13 +248,6 @@ internal sealed unsafe class SpritePass
     {
         ReadOnlySpan<int> columnLayers = _clipper.ColumnLayers(sprite);
         ref readonly SpriteFrame spriteFrame = ref _spriteFrames.For(sprite);
-        uint* texelXPtr = (uint*)_texels.TexelXPtr;
-        uint* texelYPtr = (uint*)_texels.TexelYPtr;
-        uint* texelYStepPtr = (uint*)_texels.TexelYStepPtr;
-        uint* spanTopPtr = (uint*)_texels.SpanTopPtr;
-        uint* spanBottomPtr = (uint*)_texels.SpanBottomPtr;
-        ushort* repeatedCountPtr = scratch.RunsPtr;
-
         LayerWindow window = _spriteCache.LayerWindow(depth, _pixelWidth);
 
         GameTextureInfo texture = spriteFrame.Texture;
@@ -297,7 +274,7 @@ internal sealed unsafe class SpritePass
 
         (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(spriteFrame.R1, spriteFrame.R2, width, spriteFromX);
 
-        int length = spriteToX - spriteFromX;
+        var writer = new SpanWriter(in _texels, scratch.RunsPtr, spriteFromX, spriteToX);
 
         for (int x = spriteFromX; x <= spriteToX; x++, cameraRay += cameraWidthIncr, spriteStartY += ceilDistIncr, spriteEndY += floorDistIncr)
         {
@@ -306,7 +283,7 @@ internal sealed unsafe class SpritePass
 
             if (columnLayers[x - spriteFromX] != depth || floorEnd <= ceilingStart)
             {
-                repeatedCountPtr[x - spriteFromX] = 0;
+                writer.Skip(x);
                 continue;
             }
 
@@ -317,7 +294,7 @@ internal sealed unsafe class SpritePass
 
             if (clampedFromY >= clampedToY)
             {
-                repeatedCountPtr[x - spriteFromX] = 0;
+                writer.Skip(x);
                 continue;
             }
 
@@ -327,7 +304,7 @@ internal sealed unsafe class SpritePass
 
             if (textureXLocation >= textureWidth)
             {
-                repeatedCountPtr[x - spriteFromX] = 0;
+                writer.Skip(x);
                 continue;
             }
 
@@ -337,18 +314,11 @@ internal sealed unsafe class SpritePass
 
             int textureYPos = (clampedFromY - spriteStartRow) * textureYIncr;
 
-            spanTopPtr[x] = (uint)clampedFromY;
-            spanBottomPtr[x] = (uint)clampedToY;
-
-            texelXPtr[x] = (uint)textureXPos;
-            texelYPtr[x] = float.ConvertToIntegerNative<uint>(textureYPos);
-            texelYStepPtr[x] = float.ConvertToIntegerNative<uint>(textureYIncr);
-            repeatedCountPtr[x - spriteFromX] = (ushort)length;
+            writer.Set(x, clampedFromY, clampedToY, (uint)textureXPos,
+                float.ConvertToIntegerNative<uint>(textureYPos), float.ConvertToIntegerNative<uint>(textureYIncr));
         }
 
-        _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCountPtr, length + 1);
-
-        TexturedSpans spans = _texels.Spans(_texels.SpanTopPtr, _texels.SpanBottomPtr, repeatedCountPtr, spriteFromX, spriteToX);
+        TexturedSpans spans = writer.Finish();
 
         DrawSpriteShared(shade, spriteFrame.Flipped, in spans, false, texture);
     }
@@ -430,10 +400,7 @@ internal sealed unsafe class SpritePass
         PopulateFloorTextureBounds(spriteWindowTop, spriteWindowBottom, in outline);
         _clipper.FloorRows(sprite, depth, out ReadOnlySpan<int> layerTops, out ReadOnlySpan<int> layerBottoms);
 
-        int length = to - from + 1;
-        int* spanTopPtr = _texels.SpanTopPtr;
-        int* spanBottomPtr = _texels.SpanBottomPtr;
-        ushort* repeatedCountPtr = scratch.RunsPtr;
+        var writer = new SpanWriter(in _texels, scratch.RunsPtr, from, to);
 
         for (int x = from; x <= to; x++)
         {
@@ -442,7 +409,7 @@ internal sealed unsafe class SpritePass
 
             if (windowBottom <= windowTop)
             {
-                repeatedCountPtr[x - from] = 0;
+                writer.Skip(x);
                 continue;
             }
 
@@ -454,23 +421,18 @@ internal sealed unsafe class SpritePass
 
             if (clampedFromY >= clampedToY)
             {
-                repeatedCountPtr[x - from] = 0;
+                writer.Skip(x);
                 continue;
             }
 
-            spanTopPtr[x] = clampedFromY;
-            spanBottomPtr[x] = clampedToY;
-            repeatedCountPtr[x - from] = (ushort)length;
-
-            Debug.Assert(length > x - from);
             Debug.Assert(clampedFromY >= 0);
-        }
 
-        _ = RepeatedValues.PopulateRepeatedValuesInPlace(repeatedCountPtr, length);
+            writer.Set(x, clampedFromY, clampedToY);
+        }
 
         var mapping = new FloorSpriteMapping(in eyeV, yFloor, texture.Width, texture.Height, floorSprite.Angle,
             spriteFrame.PointA, xScale, yScale, spriteFrame.View?.InverseTransform);
-        var spans = new PlaneSpans(repeatedCountPtr, spanTopPtr + from, spanBottomPtr + from, from, to);
+        PlaneSpans spans = writer.FinishPlane();
 
         fixed (uint* texturePtr = &floorTextureRef)
         {
