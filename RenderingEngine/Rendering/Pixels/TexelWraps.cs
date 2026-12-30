@@ -10,7 +10,7 @@ namespace RenderingEngine.Rendering.Pixels;
 /// passed to the vector forms both broadcast and as a scalar.
 /// AI Assisted
 /// </summary>
-internal unsafe interface ITexelWrap
+internal interface ITexelWrap
 {
     static abstract uint Prepare(int size);
 
@@ -22,9 +22,6 @@ internal unsafe interface ITexelWrap
 
     static abstract Vector<int> Wrap(Vector<int> texels, Vector<int> preparedV, uint prepared);
 
-    /// <summary>a hint ahead of drawing a group of columns, given the first one and its first texel row</summary>
-    static virtual void Prefetch(uint* column, uint row, uint prepared) { }
-
     /// <summary>
     /// whether rows that not every column covers are drawn lane by lane, rather than gathered and then masked
     /// </summary>
@@ -35,7 +32,7 @@ internal unsafe interface ITexelWrap
 /// For sizes that are a power of 2.
 /// AI Assisted
 /// </summary>
-internal readonly unsafe struct PowerOfTwoWrap : ITexelWrap
+internal readonly struct PowerOfTwoWrap : ITexelWrap
 {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static uint Prepare(int size) => (uint)(size - 1);
@@ -51,16 +48,6 @@ internal readonly unsafe struct PowerOfTwoWrap : ITexelWrap
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector<int> Wrap(Vector<int> texels, Vector<int> preparedV, uint prepared) => texels & preparedV;
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void Prefetch(uint* column, uint row, uint prepared)
-    {
-        if (Sse.IsSupported)
-        {
-            Sse.Prefetch1(column);
-            Sse.Prefetch0(column + (row & prepared));
-        }
-    }
 }
 
 /// <summary>
@@ -118,11 +105,19 @@ internal readonly struct ModuloWrap : ITexelWrap
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector<int> Wrap(Vector<int> texels, Vector<int> preparedV, uint prepared)
     {
-        ref uint texelRef = ref Unsafe.As<Vector<int>, uint>(ref texels);
+        if (Vector<int>.Count == Vector256<int>.Count)
+        {
+            return (texels.AsVector256() % (int)prepared).AsVector();
+        }
+
+        if (Vector<int>.Count == Vector128<int>.Count)
+        {
+            return (texels.AsVector128() % (int)prepared).AsVector();
+        }
 
         for (int i = 0; i < Vector<int>.Count; i++)
         {
-            Unsafe.Add(ref texelRef, i) %= prepared;
+            texels = texels.WithElement(i, texels[i] % (int)prepared);
         }
 
         return texels;

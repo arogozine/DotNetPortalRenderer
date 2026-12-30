@@ -4,7 +4,6 @@ using SoftwareRendererModels.Map;
 using System.Numerics;
 using System.Runtime.Intrinsics;
 using Tooling;
-using System.Runtime.Intrinsics.X86;
 using RenderingEngine.Geometry;
 using RenderingEngine.Rendering.Pixels;
 using RenderingEngine.Rendering.Memory;
@@ -85,11 +84,6 @@ internal sealed unsafe class SkyboxPass
 
         fixed (uint* texturePtr = &floorTextureRef)
         {
-            if (Sse.IsSupported)
-            {
-                Sse.Prefetch2(texturePtr);
-            }
-
             DrawSky(in frame, RenderColumnStatus.Calculated | RenderColumnStatus.CanRenderFloor,
                 screenPtr, texturePtr, sectorFromX, sectorToX,
                 wallEndPtr, floorEndPtr,
@@ -194,11 +188,6 @@ internal sealed unsafe class SkyboxPass
         float yTextureIncr)
         where TWrap : struct, ITexelWrap
     {
-        if (Sse.IsSupported)
-        {
-            Sse.Prefetch2(texturePtr);
-        }
-
         const float oneOverTwoPi = 1f / (2 * MathF.PI);
         float textureWidth4 = textureWidth * repeatCount * oneOverTwoPi;
 

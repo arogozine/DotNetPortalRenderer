@@ -11,7 +11,6 @@ namespace RenderingEngine.Rendering;
 internal readonly struct FrameContext
 {
     public readonly Eye Eye;
-    public readonly EyeVectors EyeV;
 
     /// <summary>counts frames. What is cached for a wall is valid for one number, whichever thread touched the wall last.</summary>
     public readonly int Frame;
@@ -30,7 +29,6 @@ internal readonly struct FrameContext
     public FrameContext(in Eye eye, int frame, float animationSeconds, in SectorTable sectors, SpriteState[] sprites, int spriteCount)
     {
         Eye = eye;
-        EyeV = new EyeVectors(in eye);
         Frame = frame;
         AnimationSeconds = animationSeconds;
         Sectors = sectors;

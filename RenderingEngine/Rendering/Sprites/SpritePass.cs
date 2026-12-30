@@ -395,7 +395,6 @@ internal sealed unsafe class SpritePass
         ref readonly uint floorTextureRef = ref _textures.GetBinaryRef<uint>(texture.Texture, texture.Palette, shade,
             transform);
         uint* screenPtr = (uint*)_buffer;
-        ref readonly EyeVectors eyeV = ref frame.EyeV;
 
         PopulateFloorTextureBounds(spriteWindowTop, spriteWindowBottom, in outline);
         _clipper.FloorRows(sprite, depth, out ReadOnlySpan<int> layerTops, out ReadOnlySpan<int> layerBottoms);
@@ -430,7 +429,7 @@ internal sealed unsafe class SpritePass
             writer.Set(x, clampedFromY, clampedToY);
         }
 
-        var mapping = new FloorSpriteMapping(in eyeV, yFloor, texture.Width, texture.Height, floorSprite.Angle,
+        var mapping = new FloorSpriteMapping(in frame.Eye, yFloor, texture.Width, texture.Height, floorSprite.Angle,
             spriteFrame.PointA, xScale, yScale, spriteFrame.View?.InverseTransform);
         PlaneSpans spans = writer.FinishPlane();
 

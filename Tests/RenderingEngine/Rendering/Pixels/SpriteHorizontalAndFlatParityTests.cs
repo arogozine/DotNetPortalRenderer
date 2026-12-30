@@ -218,7 +218,7 @@ public unsafe class SpriteHorizontalAndFlatParityTests
         fixed (int* fromPtr = fromPadded)
         fixed (int* toPtr = toPadded)
         {
-            var eye = new EyeVectors(new Eye { Sin = 0.3f, Cos = 0.95f, X = 3f, Y = 5f });
+            var eye = new Eye { Sin = 0.3f, Cos = 0.95f, X = 3f, Y = 5f };
             var mapping = new FloorSpriteMapping(in eye, 40f, TextureSize, TextureSize, spriteAngle: 0f, Vector2.Zero, xScale: 2f, yScale: 2f);
             var spans = new PlaneSpans(repeatedPtr, fromPtr, toPtr, 0, columns - 1);
 

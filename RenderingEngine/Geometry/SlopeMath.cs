@@ -13,32 +13,6 @@ internal static class SlopeMath
     }
     
 
-    internal static void FindIntersectionVectorZero(
-        Vector<float> nX, // plane normal
-        Vector<float> nY,
-        Vector<float> nZ,
-        Vector<float> pX, // plane point
-        Vector<float> pY,
-        Vector<float> pZ,
-        Vector<float> linePointZ,
-        Vector<float> lineDirectionX,
-        Vector<float> lineDirectionY,
-        Vector<float> lineDirectionZ,
-        out Vector<float> intersectionX,
-        out Vector<float> intersectionY)
-    {
-        Vector<float> denominator = Vector.FusedMultiplyAdd(lineDirectionZ, nZ, Vector.FusedMultiplyAdd(lineDirectionX, nX, lineDirectionY * nY));
-
-        Vector<float> ptpZ = pZ - linePointZ;
-
-        Vector<float> numerator = Vector.FusedMultiplyAdd(ptpZ, nZ, Vector.FusedMultiplyAdd(pX, nX, pY * nY));
-
-        Vector<float> t = numerator / denominator;
-
-        intersectionX = lineDirectionX * t;
-        intersectionY = lineDirectionY * t;
-    }
-
     /// <summary>
     /// Try get intersection when player is at (0, 0)
     /// </summary>

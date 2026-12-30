@@ -7,6 +7,7 @@ using RenderingEngine.Rendering.Memory;
 using RenderingEngine.Rendering.Mirrors;
 using RenderingEngine.Rendering.Pixels;
 using RenderingEngine.Rendering.Textures;
+using RenderingEngine.Snapshot;
 
 namespace RenderingEngine.Rendering.Flats;
 
@@ -101,7 +102,7 @@ internal sealed unsafe class FlatPass
                 ? new PlaneSpans(repeatedCountPtr, clampedPtr, floorEnd + sectorFromX, sectorFromX, sectorToX)
                 : new PlaneSpans(repeatedCountPtr, ceilingStart + sectorFromX, clampedPtr, sectorFromX, sectorToX);
 
-            DrawPlane(in frame.EyeV, sector, in state, in surface, frame.Sectors.MirrorOf(sector), in spans, texturePtr);
+            DrawPlane(in frame.Eye, sector, in state, in surface, frame.Sectors.MirrorOf(sector), in spans, texturePtr);
         }
     }
 
@@ -109,7 +110,7 @@ internal sealed unsafe class FlatPass
     [MethodImpl(MethodImplOptions.NoInlining)]
     [SkipLocalsInit]
     private void DrawPlane(
-        in EyeVectors eyeV,
+        in Eye eye,
         MapSector sector,
         in SectorState state,
         in PlaneSurface surface,
@@ -128,7 +129,7 @@ internal sealed unsafe class FlatPass
             slope = (point, normal, surface.IsFloor ? state.Floor : state.Ceiling);
         }
 
-        var mapping = new FlatMapping(in eyeV, surface.Height, surface.XOffset, surface.YOffset,
+        var mapping = new FlatMapping(in eye, surface.Height, surface.XOffset, surface.YOffset,
             surface.TextureWidth, surface.TextureHeightMask, surface.TextureWidthMask, surface.Options, mirror, surface.Rotation, slope);
 
         mapping.Draw<DrawSimplePixel>(in spans, _rowDistances, texturePtr, (uint*)_buffer, _pixelWidth);

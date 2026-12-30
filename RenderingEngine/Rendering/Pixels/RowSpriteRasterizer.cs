@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Runtime.Intrinsics.X86;
 using Tooling;
 
 namespace RenderingEngine.Rendering.Pixels;
@@ -25,11 +24,6 @@ internal static unsafe class RowSpriteRasterizer<TPixel>
         uint* textureYIncrementPtr
         )
     {
-        if (Sse.IsSupported)
-        {
-            Sse.Prefetch2(texturePtr);
-        }
-
         for (int x = spriteFromX; x <= spriteToX;)
         {
             ushort count = repeatedCount[x - spriteFromX];
@@ -88,6 +82,8 @@ internal static unsafe class RowSpriteRasterizer<TPixel>
         return;
 
         // walks down a vector wide strip, so the texture positions stay in registers
+        // inlined into the sprite pass, the JIT sometimes keeps the texture positions on the stack
+        [MethodImpl(MethodImplOptions.NoInlining)]
         void RenderStrip(uint i)
         {
             Vector<uint> startYV = I.Load(startY + i);

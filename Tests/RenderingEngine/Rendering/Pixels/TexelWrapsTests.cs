@@ -17,6 +17,23 @@ public class TexelWrapsTests
     [Fact]
     public void Wrap_OfAVector_MatchesTheScalarWrapForAnySize() => AssertLanesMatch<ModuloWrap>(200);
 
+    [Theory]
+    [InlineData(3)]
+    [InlineData(200)]
+    [InlineData(1000)]
+    public void Wrap_OfLargeTexels_MatchesTheScalarWrap(int size)
+    {
+        uint prepared = ModuloWrap.Prepare(size);
+        Vector<int> texels = Vector.CreateSequence(int.MaxValue - Vector<int>.Count + 1, 1);
+
+        Vector<int> wrapped = ModuloWrap.Wrap(texels, Vector.Create(size), prepared);
+
+        for (int i = 0; i < Vector<int>.Count; i++)
+        {
+            Assert.Equal(texels[i] % size, wrapped[i]);
+        }
+    }
+
     private static void AssertLanesMatch<TWrap>(int size) where TWrap : struct, ITexelWrap
     {
         uint prepared = TWrap.Prepare(size);

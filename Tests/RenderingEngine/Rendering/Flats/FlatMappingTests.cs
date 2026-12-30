@@ -9,7 +9,7 @@ using RenderingEngine.Snapshot;
 namespace Tests.RenderingEngine.Rendering.Flats;
 
 /// <summary>
-/// Every combination of slope, mirror and rotation is drawn by its own compiled mapping.
+/// Every combination of slope, mirror and rotation is folded into the mapping.
 /// AI Assisted
 /// </summary>
 public unsafe class FlatMappingTests
@@ -88,7 +88,7 @@ public unsafe class FlatMappingTests
         fixed (int* fromPtr = from)
         fixed (int* toPtr = to)
         {
-            var eye = new EyeVectors(new Eye { Sin = 0.3f, Cos = 0.95f, X = 3f, Y = 5f, Z = 41f });
+            var eye = new Eye { Sin = 0.3f, Cos = 0.95f, X = 3f, Y = 5f, Z = 41f };
             var mapping = new FlatMapping(in eye, -41f, 0f, 0f, TextureSize, TextureSize - 1, TextureSize - 1, default(XyOpts), mirror,
                 rotation, sloped ? Slope : null);
             var spans = new PlaneSpans(runsPtr, fromPtr, toPtr, 0, columns - 1);

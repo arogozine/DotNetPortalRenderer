@@ -1,5 +1,4 @@
 using System.Runtime.Intrinsics;
-using System.Runtime.Intrinsics.X86;
 using Tooling;
 using RenderingEngine.Geometry;
 
@@ -28,11 +27,6 @@ internal static unsafe class ColumnRasterizer<TPixel, TWrap>
         uint* textureYIncrementPtr
         )
     {
-        if (Sse.IsSupported)
-        {
-            Sse.Prefetch2(texturePtr);
-        }
-
         for (int x = spriteFromX; x <= spriteToX;)
         {
             ushort count = repeatedCount[x - spriteFromX];
@@ -170,8 +164,6 @@ internal static unsafe class ColumnRasterizer<TPixel, TWrap>
         Vector256<uint> textureXPosV = I.Load256(texturePos);
         Vector256<uint> textureYPos_uV = I.Load256(textureYPos_u);
 
-        TWrap.Prefetch(textureBuffer + textureXPosV[0], textureYPos_uV[0] >> 16, prepared);
-
         uint* screenIndexPtr = screenPtr + min_t * width + x;
 
         if (min_b <= max_t)
@@ -288,8 +280,6 @@ internal static unsafe class ColumnRasterizer<TPixel, TWrap>
         Vector128<uint> preparedV = Vector128.Create(prepared);
         Vector128<uint> textureYPos_uV = I.Load128(textureYPos_u);
         Vector128<uint> textureXPosV = I.Load128(texturePos);
-
-        TWrap.Prefetch(textureBuffer + textureXPosV[0], textureYPos_uV[0] >> 16, prepared);
 
         if (min_b <= max_t)
         {

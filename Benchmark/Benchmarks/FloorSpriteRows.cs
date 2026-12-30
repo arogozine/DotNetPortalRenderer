@@ -72,7 +72,7 @@ public unsafe class FloorSpriteRows
 
     private void Draw<TPixel>() where TPixel : IDrawPixel
     {
-        var eye = new EyeVectors(new Eye { Sin = 0.3f, Cos = 0.95f, X = 3f, Y = 5f });
+        var eye = new Eye { Sin = 0.3f, Cos = 0.95f, X = 3f, Y = 5f };
         var mapping = new FloorSpriteMapping(in eye, -41f, TextureSize, TextureSize, MathF.Atan2(0.6f, 0.8f), Vector2.Zero,
             xScale: 2f, yScale: 2f);
         var spans = new PlaneSpans(_runs, _top, _bottom, 0, Columns - 1);
