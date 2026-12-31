@@ -25,6 +25,15 @@ internal static class MathFormulas
         return angle;
     }
 
+    /// <summary>one lane of the vector form, rounded the same way, which <see cref="ClampAngle(float)"/> is not</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static float ClampAngleAsLane(float angle)
+    {
+        const float twoPi = 2 * MathF.PI;
+
+        return angle - twoPi * MathF.Floor(angle * (1f / twoPi));
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static Vector<float> ClampAngle(Vector<float> angles)
     {

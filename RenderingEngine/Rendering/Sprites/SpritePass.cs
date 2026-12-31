@@ -262,7 +262,7 @@ internal sealed unsafe class SpritePass
         int spriteFromX = xLeft;
         int spriteToX = xRight;
 
-        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in spriteFrame, 0);
+        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in spriteFrame);
         float spriteStartY = yPlaneInfo.WallStartY;
         float ceilDistIncr = yPlaneInfo.CeilDistIncr;
         float spriteEndY = yPlaneInfo.WallEndY;
@@ -272,7 +272,8 @@ internal sealed unsafe class SpritePass
 
         float xScale = texture.Width / spriteFrame.Length;
 
-        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(spriteFrame.R1, spriteFrame.R2, width, spriteFromX);
+        (float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(spriteFrame.R1, spriteFrame.R2, width);
+        float cameraRay = WallProjection.CameraRayAt(spriteFromX, cameraWidthIncr);
 
         var writer = new SpanWriter(in _texels, scratch.RunsPtr, spriteFromX, spriteToX);
 

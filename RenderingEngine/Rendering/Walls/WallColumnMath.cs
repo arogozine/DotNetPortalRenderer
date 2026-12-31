@@ -47,11 +47,13 @@ internal unsafe sealed class WallColumnMath
         int wallFromX = portalWall.XLeft;
         int wallToX = portalWall.XRight;
 
-        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in wallFrame, offset);
+        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in wallFrame);
         float wallStartY = yPlaneInfo.WallStartY;
         float ceilDistIncr = yPlaneInfo.CeilDistIncr;
         float wallEndY = yPlaneInfo.WallEndY;
         float floorDistIncr = yPlaneInfo.FloorDistIncr;
+        // the wall's edges are computed for a column counted from where the wall starts
+        int originX = wallFromX - offset;
 
         int length = wallToX - wallFromX;
 
@@ -66,16 +68,21 @@ internal unsafe sealed class WallColumnMath
             int rem = length & (Vector<float>.Count - 1);
             wallToX -= rem;
 
-            Vector<float> ceilDistIncrV = Vector.Create(ceilDistIncr * Vector<float>.Count);
-            Vector<float> floorDistIncrV = Vector.Create(floorDistIncr * Vector<float>.Count);
-            Vector<float> wallStartYv = Vector.CreateSequence(wallStartY, ceilDistIncr);
-            Vector<float> wallEndYv = Vector.CreateSequence(wallEndY, floorDistIncr);
+            Vector<float> ceilDistIncrV = Vector.Create(ceilDistIncr);
+            Vector<float> floorDistIncrV = Vector.Create(floorDistIncr);
+            Vector<float> wallStartBaseV = Vector.Create(wallStartY);
+            Vector<float> wallEndBaseV = Vector.Create(wallEndY);
+            Vector<float> columnV = Vector.CreateSequence((float)(wallFromX - originX), 1f);
+            Vector<float> columnStepV = Vector.Create((float)Vector<float>.Count);
 
             Vector<float> scaledTextureHeightV = Vector.Create(scaledTextureHeight);
             Vector<float> textureStartV = Vector.Create(textureStart);
 
-            for (int x = wallFromX; x < wallToX; x += Vector<float>.Count)
+            for (int x = wallFromX; x < wallToX; x += Vector<float>.Count, columnV += columnStepV)
             {
+                Vector<float> wallStartYv = wallStartBaseV + ceilDistIncrV * columnV;
+                Vector<float> wallEndYv = wallEndBaseV + floorDistIncrV * columnV;
+
                 Vector<int> ceilingYv = Vector.LoadAligned(ceil + x);
                 Vector<int> wallSlopedStartYv = Vector.LoadAligned(wallStartSloped + x);
 
@@ -89,7 +96,8 @@ internal unsafe sealed class WallColumnMath
                 topOffsetV += Vector.ConvertToSingle(wallSlopedStartYv) - wallStartYv;
 
                 Vector<float> textureYIncrV = scaledTextureHeightV / (wallEndYv - wallStartYv);
-                Vector<float> textureYPosYv = Vector.FusedMultiplyAdd(topOffsetV, textureYIncrV, textureStartV);
+                // not fused, as the scalar path is not either
+                Vector<float> textureYPosYv = textureStartV + topOffsetV * textureYIncrV;
                 Vector<int> textureYPosYIntV = Vector.ConvertToInt32Native(textureYPosYv);
 
                 for (int i = 0; i < Vector<float>.Count; i++)
@@ -98,13 +106,7 @@ internal unsafe sealed class WallColumnMath
                 }
 
                 Vector.StoreAligned(Vector.ConvertToInt32Native(textureYIncrV), textureYIncrement + x);
-
-                wallStartYv += ceilDistIncrV;
-                wallEndYv += floorDistIncrV;
             }
-
-            wallStartY = wallStartYv[0];
-            wallEndY = wallEndYv[0];
 
             wallFromX = wallToX;
             wallToX += rem;
@@ -122,7 +124,9 @@ internal unsafe sealed class WallColumnMath
         {
             for (int x = from; x <= to; x++)
             {
-                float textureYIncr = scaledTextureHeight / (wallEndY - wallStartY);
+                float startY = wallStartY + ceilDistIncr * (x - originX);
+                float endY = wallEndY + floorDistIncr * (x - originX);
+                float textureYIncr = scaledTextureHeight / (endY - startY);
 
                 int ceilingY = ceil[x];
                 int wallSlopedStartY = wallStartSloped[x];
@@ -140,16 +144,13 @@ internal unsafe sealed class WallColumnMath
 
                 // slope hides part of the wall,
                 // increment texture start to accomodate
-                topOffset += wallSlopedStartY - wallStartY;
+                topOffset += wallSlopedStartY - startY;
 
                 int textureYPosY = float.ConvertToIntegerNative<int>(textureStart + topOffset * textureYIncr);
                 textureYPosY = TextureMath.EnsureOffsetIsPositive(textureHeightShifted, textureYPosY);
 
                 startingYTexturePosition[x] = textureYPosY;
                 textureYIncrement[x] = float.ConvertToIntegerNative<int>(textureYIncr);
-
-                wallStartY += ceilDistIncr;
-                wallEndY += floorDistIncr;
             }
         }
     }
@@ -180,7 +181,7 @@ internal unsafe sealed class WallColumnMath
         int wallFromX = portalWall.XLeft;
         int wallToX = portalWall.XRight;
 
-        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in wallFrame, offset);
+        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in wallFrame);
         float wallStartY = yPlaneInfo.WallStartY;
         float ceilDistIncr = yPlaneInfo.CeilDistIncr;
         float wallEndY = yPlaneInfo.WallEndY;
@@ -188,7 +189,7 @@ internal unsafe sealed class WallColumnMath
 
         CalculateLowerTextureYIncrementCore(
             portalTo, portalToClamped, ceil, startingYTexturePosition, textureYIncrement,
-            wallFromX, wallToX, textureStart, textureHeightShifted, scaledTextureHeight,
+            wallFromX, wallToX, wallFromX - offset, textureStart, textureHeightShifted, scaledTextureHeight,
             wallStartY, ceilDistIncr, wallEndY, floorDistIncr);
     }
 
@@ -224,7 +225,7 @@ internal unsafe sealed class WallColumnMath
         int textureHeightShifted = textureHeight << 16;
 
         float scale = lowerSectorHeight / sectorHeight;
-        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in wallFrame, wallFromXOffset, scale);
+        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in wallFrame, scale);
         float wallStartY = yPlaneInfo.WallStartY;
         float ceilDistIncr = yPlaneInfo.CeilDistIncr;
         float wallEndY = yPlaneInfo.WallEndY;
@@ -232,7 +233,7 @@ internal unsafe sealed class WallColumnMath
 
         CalculateLowerTextureYIncrementCore(
             portalTo, portalToClamped, ceil, startingYTexturePosition, textureYIncrement,
-            wallFromX, wallToX, textureStart, textureHeightShifted, scaledTextureHeight,
+            wallFromX, wallToX, wallFromX - wallFromXOffset, textureStart, textureHeightShifted, scaledTextureHeight,
             wallStartY, ceilDistIncr, wallEndY, floorDistIncr);
 
         return;
@@ -265,6 +266,7 @@ internal unsafe sealed class WallColumnMath
         int* textureYIncrement,
         int wallFromX,
         int wallToX,
+        int originX,
         int textureStart,
         int textureHeightShifted,
         float scaledTextureHeight,
@@ -290,13 +292,18 @@ internal unsafe sealed class WallColumnMath
             Vector<float> scaledTextureHeightV = Vector.Create(scaledTextureHeight);
             Vector<float> textureStartV = Vector.Create((float)textureStart);
 
-            Vector<float> ceilDistIncrV = Vector.Create(ceilDistIncr * Vector<float>.Count);
-            Vector<float> floorDistIncrV = Vector.Create(floorDistIncr * Vector<float>.Count);
-            Vector<float> wallStartYv = Vector.CreateSequence(wallStartY, ceilDistIncr);
-            Vector<float> wallEndYv = Vector.CreateSequence(wallEndY, floorDistIncr);
+            Vector<float> ceilDistIncrV = Vector.Create(ceilDistIncr);
+            Vector<float> floorDistIncrV = Vector.Create(floorDistIncr);
+            Vector<float> wallStartBaseV = Vector.Create(wallStartY);
+            Vector<float> wallEndBaseV = Vector.Create(wallEndY);
+            Vector<float> columnV = Vector.CreateSequence((float)(wallFromX - originX), 1f);
+            Vector<float> columnStepV = Vector.Create((float)Vector<float>.Count);
 
-            for (int x = wallFromX; x < wallToX; x += Vector<float>.Count)
+            for (int x = wallFromX; x < wallToX; x += Vector<float>.Count, columnV += columnStepV)
             {
+                Vector<float> wallStartYv = wallStartBaseV + ceilDistIncrV * columnV;
+                Vector<float> wallEndYv = wallEndBaseV + floorDistIncrV * columnV;
+
                 Vector<int> portalToYv = Vector.LoadAligned(portalTo + x);
                 Vector<int> portalToSlopedYv = Vector.LoadAligned(portalToClamped + x);
                 Vector<int> ceilYv = Vector.LoadAligned(ceil + x);
@@ -318,13 +325,7 @@ internal unsafe sealed class WallColumnMath
                 }
 
                 Vector.StoreAligned(Vector.ConvertToInt32Native(textureYIncrV), textureYIncrement + x);
-
-                wallStartYv += ceilDistIncrV;
-                wallEndYv += floorDistIncrV;
             }
-
-            wallStartY = wallStartYv[0];
-            wallEndY = wallEndYv[0];
 
             wallFromX = wallToX;
             wallToX += rem;
@@ -343,7 +344,9 @@ internal unsafe sealed class WallColumnMath
 
             for (int x = from; x <= to; x++)
             {
-                float textureYIncr = scaledTextureHeight / (wallEndY - wallStartY);
+                float startY = wallStartY + ceilDistIncr * (x - originX);
+                float endY = wallEndY + floorDistIncr * (x - originX);
+                float textureYIncr = scaledTextureHeight / (endY - startY);
 
                 int portalToY = portalTo[x];
                 int portalToSlopedY = portalToClamped[x];
@@ -366,9 +369,6 @@ internal unsafe sealed class WallColumnMath
 
                 startingYTexturePosition[x] = textureYPosY;
                 textureYIncrement[x] = float.ConvertToIntegerNative<int>(textureYIncr);
-
-                wallStartY += ceilDistIncr;
-                wallEndY += floorDistIncr;
             }
         }
     }
@@ -383,14 +383,12 @@ internal unsafe sealed class WallColumnMath
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
 
-        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wallFrame.R1, wallFrame.R2, _pixelWidth, wallFromX);
+        (float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wallFrame.R1, wallFrame.R2, _pixelWidth);
 
         int length = wallToX - wallFromX;
 
         if (Vector.IsHardwareAccelerated && length > Vector<float>.Count)
         {
-            float* cameraRaySpan = stackalloc float[Vector<float>.Count];
-
             int scalar = Vector<float>.Count - wallFromX & (Vector<float>.Count - 1);
 
             Scalar(wallFromX, wallFromX + scalar - 1);
@@ -403,20 +401,13 @@ internal unsafe sealed class WallColumnMath
             Vector<float> t1V = Vector.Create(t1);
             Vector<float> d2yV = Vector.Create(d2y);
             Vector<float> negD2xV = Vector.Create(-d2x);
+            Vector<float> cameraWidthIncrV = Vector.Create(cameraWidthIncr);
+            Vector<float> columnV = Vector.CreateSequence((float)wallFromX, 1f);
+            Vector<float> columnStepV = Vector.Create((float)Vector<float>.Count);
 
-            for (int x = wallFromX; x < wallToX; x += Vector<float>.Count)
+            for (int x = wallFromX; x < wallToX; x += Vector<float>.Count, columnV += columnStepV)
             {
-                // precision seems critical here
-                // so we fall back to scalar math here
-                // Vector.CreateSequence and cameraRayV + strideV produce
-                // a slightly different result
-                for (int i = 0; i < Vector<float>.Count; i++)
-                {
-                    cameraRaySpan[i] = cameraRay;
-                    cameraRay += cameraWidthIncr;
-                }
-
-                Vector<float> cameraRayV = Vector.Load(cameraRaySpan);
+                Vector<float> cameraRayV = WallProjection.CameraRayAt(columnV, cameraWidthIncrV);
                 Vector<float> denominatorV = Vector.FusedMultiplyAdd(cameraRayV, d2yV, negD2xV);
                 Vector<float> resultV = t1V / denominatorV;
                 Vector.StoreAligned(resultV, distance + x);
@@ -436,16 +427,15 @@ internal unsafe sealed class WallColumnMath
 
         void Scalar(int from, int to)
         {
-            for (int x = from; x <= to; x++, cameraRay += cameraWidthIncr)
+            for (int x = from; x <= to; x++)
             {
-                distance[x] = WallProjection.CalculateDistance2(cameraRay, t1, d2y, d2x);
+                distance[x] = WallProjection.CalculateDistance2(WallProjection.CameraRayAt(x, cameraWidthIncr), t1, d2y, d2x);
             }
         }
     }
 
     internal void CalculateTextureDistanceAndXPosition(RenderablePortalWall renderableWall, GameTextureInfo textureInfo)
     {
-        float* cameraRaySpan = stackalloc float[Vector<float>.Count];
         int* xLocation = _texels.TexelXPtr;
         float* distance = _distancePtr;
 
@@ -472,7 +462,7 @@ internal unsafe sealed class WallColumnMath
             xScale = 1f;
         }
 
-        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wallFrame.R1, wallFrame.R2, width, wallFromX);
+        (float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wallFrame.R1, wallFrame.R2, width);
 
         bool flipX = textureInfo.RenderingOptions.HasFlag(TextureRenderingOptions.MirrorX);
 
@@ -511,18 +501,13 @@ internal unsafe sealed class WallColumnMath
                 Vector<int> textureWidthMaskV = Vector.Create(textureWidthMask);
                 Vector<int> textureHeightV = Vector.Create(textureHeight);
 
-                for (int x = wallFromX; x < wallToX; x += vCount)
+                Vector<float> cameraWidthIncrV = Vector.Create(cameraWidthIncr);
+                Vector<float> columnV = Vector.CreateSequence((float)wallFromX, 1f);
+                Vector<float> columnStepV = Vector.Create((float)vCount);
+
+                for (int x = wallFromX; x < wallToX; x += vCount, columnV += columnStepV)
                 {
-                    // precision seems critical here
-                    // so we fall back to scalar math here
-                    // Vector.CreateSequence and cameraRayV + strideV produce
-                    // a slightly different result
-                    for (int i = 0; i < Vector<float>.Count; i++)
-                    {
-                        cameraRaySpan[i] = cameraRay;
-                        cameraRay += cameraWidthIncr;
-                    }
-                    Vector<float> cameraRayV = Vector.Load(cameraRaySpan);
+                    Vector<float> cameraRayV = WallProjection.CameraRayAt(columnV, cameraWidthIncrV);
 
                     (Vector<float> fromToXdistV, Vector<float> fromToYdistV) = WallProjection.CalculateRayIntersection(cameraRayV, t1V, d2yV, d2xV);
 
@@ -541,8 +526,9 @@ internal unsafe sealed class WallColumnMath
                 wallToX += rem;
             }
 
-            for (int x = wallFromX; x <= wallToX; x++, cameraRay += cameraWidthIncr)
+            for (int x = wallFromX; x <= wallToX; x++)
             {
+                float cameraRay = WallProjection.CameraRayAt(x, cameraWidthIncr);
                 (float fromToXdist, float fromToYdist) = WallProjection.CalculateRayIntersection(cameraRay, t1, d2y, d2x);
 
                 float distX = rX - fromToXdist;
@@ -577,18 +563,13 @@ internal unsafe sealed class WallColumnMath
                 Vector<float> xScaleV = Vector.Create(xScale);
                 Vector<float> xOffsetV = Vector.Create(xOffset);
 
-                for (int x = wallFromX; x < wallToX; x += vCount)
+                Vector<float> cameraWidthIncrV = Vector.Create(cameraWidthIncr);
+                Vector<float> columnV = Vector.CreateSequence((float)wallFromX, 1f);
+                Vector<float> columnStepV = Vector.Create((float)vCount);
+
+                for (int x = wallFromX; x < wallToX; x += vCount, columnV += columnStepV)
                 {
-                    // precision seems critical here
-                    // so we fall back to scalar math here
-                    // Vector.CreateSequence and cameraRayV + strideV produce
-                    // a slightly different result
-                    for (int i = 0; i < Vector<float>.Count; i++)
-                    {
-                        cameraRaySpan[i] = cameraRay;
-                        cameraRay += cameraWidthIncr;
-                    }
-                    Vector<float> cameraRayV = Vector.Load(cameraRaySpan);
+                    Vector<float> cameraRayV = WallProjection.CameraRayAt(columnV, cameraWidthIncrV);
 
                     (Vector<float> fromToXdistV, Vector<float> fromToYdistV) = WallProjection.CalculateRayIntersection(cameraRayV, t1V, d2yV, d2xV);
 
@@ -610,8 +591,9 @@ internal unsafe sealed class WallColumnMath
                 wallToX += rem;
             }
 
-            for (int x = wallFromX; x <= wallToX; x++, cameraRay += cameraWidthIncr)
+            for (int x = wallFromX; x <= wallToX; x++)
             {
+                float cameraRay = WallProjection.CameraRayAt(x, cameraWidthIncr);
                 (float fromToXdist, float fromToYdist) = WallProjection.CalculateRayIntersection(cameraRay, t1, d2y, d2x);
 
                 float distX = rX - fromToXdist;
@@ -630,7 +612,6 @@ internal unsafe sealed class WallColumnMath
 
     internal void CalculateTextureXPositionFromDistance(RenderablePortalWall renderableWall, GameTextureInfo textureInfo)
     {
-        float* cameraRaySpan = stackalloc float[Vector<float>.Count];
         int* xLocation = _texels.TexelXPtr;
         float* distance = _distancePtr;
 
@@ -657,7 +638,7 @@ internal unsafe sealed class WallColumnMath
             xScale = 1f;
         }
 
-        (float cameraRay, float cameraWidthIncr, _, _, _) = WallProjection.CalculateCameraRay(wallFrame.R1, wallFrame.R2, width, wallFromX);
+        (float cameraWidthIncr, _, _, _) = WallProjection.CalculateCameraRay(wallFrame.R1, wallFrame.R2, width);
 
         bool flipX = textureInfo.RenderingOptions.HasFlag(TextureRenderingOptions.MirrorX);
 
@@ -693,18 +674,13 @@ internal unsafe sealed class WallColumnMath
                 Vector<int> textureWidthMaskV = Vector.Create(textureWidthMask);
                 Vector<int> textureHeightV = Vector.Create(textureHeight);
 
-                for (int x = wallFromX; x < wallToX; x += vCount)
+                Vector<float> cameraWidthIncrV = Vector.Create(cameraWidthIncr);
+                Vector<float> columnV = Vector.CreateSequence((float)wallFromX, 1f);
+                Vector<float> columnStepV = Vector.Create((float)vCount);
+
+                for (int x = wallFromX; x < wallToX; x += vCount, columnV += columnStepV)
                 {
-                    // precision seems critical here
-                    // so we fall back to scalar math here
-                    // Vector.CreateSequence and cameraRayV + strideV produce
-                    // a slightly different result
-                    for (int i = 0; i < Vector<float>.Count; i++)
-                    {
-                        cameraRaySpan[i] = cameraRay;
-                        cameraRay += cameraWidthIncr;
-                    }
-                    Vector<float> cameraRayV = Vector.Load(cameraRaySpan);
+                    Vector<float> cameraRayV = WallProjection.CameraRayAt(columnV, cameraWidthIncrV);
 
                     Vector<float> fromToYdistV = Vector.Load(distance + x);
                     Vector<float> fromToXdistV = fromToYdistV * cameraRayV;
@@ -723,10 +699,10 @@ internal unsafe sealed class WallColumnMath
                 wallToX += rem;
             }
 
-            for (int x = wallFromX; x <= wallToX; x++, cameraRay += cameraWidthIncr)
+            for (int x = wallFromX; x <= wallToX; x++)
             {
                 float fromToYdist = distance[x];
-                float fromToXdist = fromToYdist * cameraRay;
+                float fromToXdist = fromToYdist * WallProjection.CameraRayAt(x, cameraWidthIncr);
 
                 float distX = rX - fromToXdist;
                 float distY = rY - fromToYdist;
@@ -755,18 +731,13 @@ internal unsafe sealed class WallColumnMath
                 Vector<float> xScaleV = Vector.Create(xScale);
                 Vector<float> xOffsetV = Vector.Create(xOffset);
 
-                for (int x = wallFromX; x < wallToX; x += vCount)
+                Vector<float> cameraWidthIncrV = Vector.Create(cameraWidthIncr);
+                Vector<float> columnV = Vector.CreateSequence((float)wallFromX, 1f);
+                Vector<float> columnStepV = Vector.Create((float)vCount);
+
+                for (int x = wallFromX; x < wallToX; x += vCount, columnV += columnStepV)
                 {
-                    // precision seems critical here
-                    // so we fall back to scalar math here
-                    // Vector.CreateSequence and cameraRayV + strideV produce
-                    // a slightly different result
-                    for (int i = 0; i < Vector<float>.Count; i++)
-                    {
-                        cameraRaySpan[i] = cameraRay;
-                        cameraRay += cameraWidthIncr;
-                    }
-                    Vector<float> cameraRayV = Vector.Load(cameraRaySpan);
+                    Vector<float> cameraRayV = WallProjection.CameraRayAt(columnV, cameraWidthIncrV);
 
                     Vector<float> fromToYdistV = Vector.Load(distance + x);
                     Vector<float> fromToXdistV = fromToYdistV * cameraRayV;
@@ -787,10 +758,10 @@ internal unsafe sealed class WallColumnMath
                 wallToX += rem;
             }
 
-            for (int x = wallFromX; x <= wallToX; x++, cameraRay += cameraWidthIncr)
+            for (int x = wallFromX; x <= wallToX; x++)
             {
                 float fromToYdist = distance[x];
-                float fromToXdist = fromToYdist * cameraRay;
+                float fromToXdist = fromToYdist * WallProjection.CameraRayAt(x, cameraWidthIncr);
 
                 float distX = rX - fromToXdist;
                 float distY = rY - fromToYdist;

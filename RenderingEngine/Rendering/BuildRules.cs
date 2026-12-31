@@ -53,13 +53,13 @@ internal sealed unsafe class BuildRules : GameRules
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
 
-        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wallFrame.R1, wallFrame.R2, width, wallFromX);
+        (float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wallFrame.R1, wallFrame.R2, width);
 
-        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in wallFrame, wallFromXOffset);
-        float wallStartY = yPlaneInfo.WallStartY;
+        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in wallFrame);
         float ceilDistIncr = yPlaneInfo.CeilDistIncr;
-        float wallEndY = yPlaneInfo.WallEndY;
         float floorDistIncr = yPlaneInfo.FloorDistIncr;
+        // where the wall starts, which may be left of this fragment
+        int originX = wallFromX - wallFromXOffset;
 
         (float sectorHeight, float ceilOffset, float floorOffset) = WallColumnMath.CalculatePortalOffsets(in frame.Sectors, renderableWall.Wall);
         float oneOverSectorHeight = 1f / sectorHeight;
@@ -85,8 +85,12 @@ internal sealed unsafe class BuildRules : GameRules
         // a flipped wall measures its texture from the other end
         Vector2 textureOrigin = textureInfo.RenderingOptions.HasFlag(TextureRenderingOptions.MirrorX) ? wallFrame.R2 : wallFrame.R1;
 
-        for (int x = wallFromX; x <= wallToX; x++, cameraRay += cameraWidthIncr, wallStartY += ceilDistIncr, wallEndY += floorDistIncr)
+        for (int x = wallFromX; x <= wallToX; x++)
         {
+            float cameraRay = WallProjection.CameraRayAt(x, cameraWidthIncr);
+            float wallStartY = yPlaneInfo.WallStartY + ceilDistIncr * (x - originX);
+            float wallEndY = yPlaneInfo.WallEndY + floorDistIncr * (x - originX);
+
             int floorEndY = window.Bottom[x];
             int ceilingStartY = window.Top[x];
 

@@ -58,13 +58,13 @@ internal sealed unsafe class DoomRules : GameRules
         int wallFromX = renderableWall.XLeft;
         int wallToX = renderableWall.XRight;
 
-        (float cameraRay, float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wallFrame.R1, wallFrame.R2, width, wallFromX);
+        (float cameraWidthIncr, float t1, float d2y, float d2x) = WallProjection.CalculateCameraRay(wallFrame.R1, wallFrame.R2, width);
 
-        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in wallFrame, wallFromXOffset);
-        float wallStartY = yPlaneInfo.WallStartY;
+        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo(in wallFrame);
         float ceilDistIncr = yPlaneInfo.CeilDistIncr;
-        float wallEndY = yPlaneInfo.WallEndY;
         float floorDistIncr = yPlaneInfo.FloorDistIncr;
+        // where the wall starts, which may be left of this fragment
+        int originX = wallFromX - wallFromXOffset;
 
         (float sectorHeight, float ceilOffset, float floorOffset) = WallColumnMath.CalculatePortalOffsets(in frame.Sectors, renderableWall.Wall);
         float oneOverSectorHeight = 1f / sectorHeight;
@@ -86,8 +86,12 @@ internal sealed unsafe class DoomRules : GameRules
 
         bool renderFromTop = textureInfo.RenderingOptions.HasFlag(TextureRenderingOptions.FromTop);
 
-        for (int x = wallFromX; x <= wallToX; x++, cameraRay += cameraWidthIncr, wallStartY += ceilDistIncr, wallEndY += floorDistIncr)
+        for (int x = wallFromX; x <= wallToX; x++)
         {
+            float cameraRay = WallProjection.CameraRayAt(x, cameraWidthIncr);
+            float wallStartY = yPlaneInfo.WallStartY + ceilDistIncr * (x - originX);
+            float wallEndY = yPlaneInfo.WallEndY + floorDistIncr * (x - originX);
+
             int floorEnd = window.Bottom[x];
             int ceilingStart = window.Top[x];
 

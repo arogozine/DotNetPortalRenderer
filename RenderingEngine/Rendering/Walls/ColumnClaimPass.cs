@@ -105,9 +105,7 @@ internal sealed class ColumnClaimPass
         Span<int> ceilingStart = _window.CeilingStart;
         Span<int> floorEnd = _window.FloorEnd;
         
-        int offset = wallFromX > wallFrame.XLeft ? wallFromX - wallFrame.XLeft : 0;
-
-        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo2(in sectors, wall, in wallFrame, offset);
+        RenderablePlaneInfo yPlaneInfo = WallProjection.CalculateLeftWallYPlaneInfo2(in sectors, wall, in wallFrame);
         WallEdges edges = new(in yPlaneInfo);
 
         Debug.Assert(wall.IsPortal ? wall.Neighbor != null : wall.Neighbor == null);
@@ -147,8 +145,6 @@ internal sealed class ColumnClaimPass
                     runStart = -1;
                 }
 
-                edges.Advance(sloped);
-
                 continue;
             }
 
@@ -156,6 +152,8 @@ internal sealed class ColumnClaimPass
             {
                 runStart = x;
             }
+
+            edges.MoveTo(x - wallXLeft, sloped);
 
             if (sloped || wall.IsPortal)
             {
@@ -183,8 +181,6 @@ internal sealed class ColumnClaimPass
             wallEndClamped[x] = wallEndYClampedInt;
 
             status |= WallColumnMath.RecalculateRenderWindow(x, true, renderStatus, ceilingStart, floorEnd, wallStartClamped, wallEndClamped);
-
-            edges.Advance(sloped);
         }
 
         if (runStart >= 0)
@@ -244,7 +240,8 @@ internal sealed class ColumnClaimPass
     }
 
     // AI Assisted
-    // the edges of one wall at the current column, stepped one column at a time
+    // the edges of one wall at a column. They are computed from the column, counted from the wall's left end,
+    // rather than added up, so they do not depend on where drawing starts.
     private struct WallEdges
     {
         public float StartY;
@@ -256,6 +253,13 @@ internal sealed class ColumnClaimPass
         public float PortalStartY;
         public float PortalEndY;
 
+        private readonly float _start;
+        private readonly float _end;
+        private readonly float _startSloped;
+        private readonly float _endSloped;
+        private readonly float _portalStart;
+        private readonly float _portalEnd;
+
         private readonly float _startIncr;
         private readonly float _endIncr;
         private readonly float _startSlopedIncr;
@@ -265,12 +269,12 @@ internal sealed class ColumnClaimPass
 
         public WallEdges(scoped in RenderablePlaneInfo plane)
         {
-            StartY = plane.WallStartY;
-            EndY = plane.WallEndY;
-            StartYSloped = plane.WallStartYSloped;
-            EndYSloped = plane.WallEndYSloped;
-            PortalStartY = plane.PortalStartY.GetValueOrDefault();
-            PortalEndY = plane.PortalEndY.GetValueOrDefault();
+            _start = plane.WallStartY;
+            _end = plane.WallEndY;
+            _startSloped = plane.WallStartYSloped;
+            _endSloped = plane.WallEndYSloped;
+            _portalStart = plane.PortalStartY.GetValueOrDefault();
+            _portalEnd = plane.PortalEndY.GetValueOrDefault();
             _startIncr = plane.CeilDistIncr;
             _endIncr = plane.FloorDistIncr;
             _startSlopedIncr = plane.CeilDistIncrSloped;
@@ -280,17 +284,17 @@ internal sealed class ColumnClaimPass
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void Advance(bool sloped)
+        public void MoveTo(int column, bool sloped)
         {
-            StartY += _startIncr;
-            EndY += _endIncr;
-            StartYSloped += _startSlopedIncr;
-            EndYSloped += _endSlopedIncr;
+            StartY = _start + _startIncr * column;
+            EndY = _end + _endIncr * column;
+            StartYSloped = _startSloped + _startSlopedIncr * column;
+            EndYSloped = _endSloped + _endSlopedIncr * column;
 
             if (sloped)
             {
-                PortalStartY += _portalStartIncr;
-                PortalEndY += _portalEndIncr;
+                PortalStartY = _portalStart + _portalStartIncr * column;
+                PortalEndY = _portalEnd + _portalEndIncr * column;
             }
         }
     }

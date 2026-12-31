@@ -192,7 +192,6 @@ internal sealed unsafe class SkyboxPass
         float textureWidth4 = textureWidth * repeatCount * oneOverTwoPi;
 
         Vector<float> textureWidth4V = Vector.Create(textureWidth4);
-        Vector<float> yTextureIncrV = Vector.Create(yTextureIncr);
         Vector<float> viewAngleV = Vector.Create(viewAngle);
         uint prepared = TWrap.Prepare(textureWidth);
         Vector<int> preparedV = Vector.Create((int)prepared);
@@ -266,7 +265,6 @@ internal sealed unsafe class SkyboxPass
         {
             Vector<float> angleXV = MathFormulas.ClampAngle(Vector.Load(angleCachePtr + x) - viewAngleV);
 
-            Vector<float> vScreenV = max_t * yTextureIncrV;
             Vector<int> texXV = Vector.ConvertToInt32Native(textureWidth4V * angleXV);
 
             // one wrap per group of columns; the angle is not negative
@@ -282,12 +280,11 @@ internal sealed unsafe class SkyboxPass
 
             for (int y = max_t; y < min_b; y++)
             {
-                Vector<int> textureIndex = texXV + textureWidth * Vector.ConvertToInt32Native(vScreenV);
+                Vector<int> textureIndex = texXV + Vector.Create(TextureRowStart(y));
                 Vector<uint> gathered = Vector.Gather(texturePtr, textureIndex);
                 gathered.Store(fromPtr);
 
                 fromPtr += width;
-                vScreenV += yTextureIncrV;
             }
 
             // render bottoms where there is no shared window
@@ -307,11 +304,10 @@ internal sealed unsafe class SkyboxPass
         {
             uint* screenTexPtr = screenPtr + min_b * width + xStart;
 
-            float vScreen = min_b * yTextureIncr;
 
             for (int y = min_b; y < max_b; y++)
             {
-                int yIndex = textureWidth * float.ConvertToIntegerNative<int>(vScreen);
+                int yIndex = TextureRowStart(y);
 
                 if (TWrap.DrawsMaskedRowsByLane)
                 {
@@ -326,7 +322,6 @@ internal sealed unsafe class SkyboxPass
                 }
 
                 screenTexPtr += width;
-                vScreen += yTextureIncr;
             }
         }
 
@@ -340,11 +335,10 @@ internal sealed unsafe class SkyboxPass
         {
             uint* screenTexPtr = screenPtr + min_t * width + xStart;
 
-            float vScreen = min_t * yTextureIncr;
 
             for (int y = min_t; y < max_t; y++)
             {
-                int yIndex = textureWidth * float.ConvertToIntegerNative<int>(vScreen);
+                int yIndex = TextureRowStart(y);
 
                 if (TWrap.DrawsMaskedRowsByLane)
                 {
@@ -359,27 +353,28 @@ internal sealed unsafe class SkyboxPass
                 }
 
                 screenTexPtr += width;
-                vScreen += yTextureIncr;
             }
         }
+
+        // where the row of the texture that a screen row shows begins. Computed from the row rather than added up,
+        // so it does not depend on where the column, or the group of columns, starts.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        int TextureRowStart(int y) => textureWidth * float.ConvertToIntegerNative<int>(y * yTextureIncr);
 
         void RenderColumn(int fromY, int toY, int x)
         {
             uint* fromPtr = screenPtr + fromY * width + x;
-            uint* toPtr = screenPtr + toY * width + x;
 
             float angleX = *(angleCachePtr + x) - viewAngle;
-            angleX = MathFormulas.ClampAngle(angleX);
+            angleX = MathFormulas.ClampAngleAsLane(angleX);
 
             int texX = (int)TWrap.Wrap((uint)float.ConvertToIntegerNative<int>(textureWidth4 * angleX), prepared);
 
-            float vScreen = fromY * yTextureIncr;
             uint* textureColumnPtr = texturePtr + texX;
 
-            for (; fromPtr < toPtr; vScreen += yTextureIncr, fromPtr += width)
+            for (int y = fromY; y < toY; y++, fromPtr += width)
             {
-                int index = textureWidth * float.ConvertToIntegerNative<int>(vScreen);
-                uint tex = *(textureColumnPtr + index);
+                uint tex = *(textureColumnPtr + TextureRowStart(y));
                 *fromPtr = tex;
             }
         }
