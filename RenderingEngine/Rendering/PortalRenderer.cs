@@ -74,7 +74,9 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         {
             _map = value;
             _wallFrames.PrepareMapWalls(value.Sectors);  // so that no chunk is added while a frame holds references
-            _mirrors = new MirroredSectorTable(value.Sectors, _wallFrames);
+
+            bool hasMirrors = Array.Exists(value.Sectors, static s => Array.Exists(s.Walls, static w => w.IsMirror));
+            _mirrors = new MirroredSectorTable(value.Sectors, _wallFrames, hasMirrors ? EngineConstants.MaxMirroredSectors : 0);
         }
     }
 

@@ -27,7 +27,7 @@ internal sealed class SpriteCollector
     public SpriteCollector(FrameResources resources, SpriteClipper clipper)
     {
         _frames = resources.SpriteFrames;
-        _transform = new SpriteTransform(_frames);
+        _transform = new SpriteTransform(_frames, resources.Textures.SpriteViews);
         _culler = new SpriteCuller(resources.PixelHeight, resources.Strip);
         _visibility = new SpriteSectorVisibility();
         _projection = new SpriteProjection(resources.PixelWidth, resources.PixelHeight);

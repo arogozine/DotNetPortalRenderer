@@ -105,7 +105,7 @@ public unsafe class SpriteOffsetTests
     public void Place_FaceSpriteInAMirror_MirrorsItsOffset()
     {
         var spriteFrames = new SpriteFrameBuffer();
-        var transform = new SpriteTransform(spriteFrames);
+        var transform = new SpriteTransform(spriteFrames, new SpriteViewSelector());
         Eye player = WallTestFactory.CreatePlayer();
         SpriteState sprite = Build<SpriteBuilder>(true, 0f, TextureRenderingOptions.None);
         var mirror = new MirrorView(1, null, MirrorView.CreateReflection(new Vector2(300, 0), new Vector2(300, 5), Matrix3x2.Identity));

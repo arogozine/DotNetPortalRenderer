@@ -252,7 +252,7 @@ public class MirroredSectorTableTests
         var spriteFrames = new SpriteFrameBuffer();
         TestSprite sprite = TestSprites.Basic(new Vector2(4, 2), index: 1);
 
-        SpriteInstance copy = new SpriteTransform(spriteFrames).Place(sprite, new SpriteCamera(WallTestFactory.CreatePlayer(), 0f, view));
+        SpriteInstance copy = new SpriteTransform(spriteFrames, new SpriteViewSelector()).Place(sprite, new SpriteCamera(WallTestFactory.CreatePlayer(), 0f, view));
 
         Assert.NotEqual(sprite.Instance, copy);
         Assert.Equal(sprite.Index, copy.StateIndex);

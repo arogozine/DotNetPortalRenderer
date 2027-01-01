@@ -44,7 +44,7 @@ internal static unsafe class RenderTestHelpers
         SpriteCacheMemoryPool = null!,
         WallFrames = walls ?? new WallFrameBuffer(),
         SpriteFrames = sprites ?? new SpriteFrameBuffer(),
-        Textures = null!
+        Textures = new TextureStore()
     };
 
     /// <summary>draws a frame of the map as it was loaded, at the start of the animations</summary>

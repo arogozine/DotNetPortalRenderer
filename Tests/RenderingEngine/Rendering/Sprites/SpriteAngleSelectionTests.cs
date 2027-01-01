@@ -42,7 +42,7 @@ public class SpriteAngleSelectionTests
 
     private void Rotate(TestSprite sprite, Eye player, float animationSeconds = 0f)
     {
-        var transform = new SpriteTransform(_spriteFrames);
+        var transform = new SpriteTransform(_spriteFrames, new SpriteViewSelector());
         _ = transform.Place(sprite, new SpriteCamera(player, animationSeconds));
     }
 
@@ -51,6 +51,38 @@ public class SpriteAngleSelectionTests
     {
         (float sin, float cos) = MathF.SinCos(degrees * MathF.PI / 180f);
         return PlayerAt(sprite.X + 10 * cos, sprite.Y + 10 * sin);
+    }
+
+    // the strips of a frame place the same sprites at the same time
+    [Fact]
+    public void Place_SelectorSharedByThreads_GivesThemTheSameViewTexture()
+    {
+        const int threads = 4;
+        var selector = new SpriteViewSelector();
+        Eye player = PlayerAround(Vector2.Zero, 90f);
+        TestSprite[] sprites = [.. Enumerable.Range(0, 500).Select(_ => AnimatedSprite(Vector2.Zero, 0f, FiveViewSprite(Tiles(5))))];
+        var textures = new GameTextureInfo[threads][];
+        using var start = new Barrier(threads);
+
+        Parallel.For(0, threads, new ParallelOptions { MaxDegreeOfParallelism = threads }, t =>
+        {
+            var frames = new SpriteFrameBuffer();
+            var transform = new SpriteTransform(frames, selector);
+            textures[t] = new GameTextureInfo[sprites.Length];
+            _ = start.SignalAndWait(TimeSpan.FromSeconds(10));
+
+            for (int i = 0; i < sprites.Length; i++)
+            {
+                _ = transform.WidestView(sprites[i].State.Sprite);
+                textures[t][i] = frames.For(transform.Place(sprites[i], new SpriteCamera(player, 0f))).Texture;
+            }
+        });
+
+        for (int i = 0; i < sprites.Length; i++)
+        {
+            Assert.NotSame(sprites[i].State.Sprite.Texture, textures[0][i]);
+            Assert.All(textures, perThread => Assert.Same(textures[0][i], perThread[i]));
+        }
     }
 
     [Fact]

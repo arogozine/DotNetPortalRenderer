@@ -1,5 +1,6 @@
 ﻿using SoftwareRendererModels.Assets;
 using SoftwareRendererModels.Map;
+using System.Collections.Concurrent;
 using System.Numerics;
 using RenderingEngine.Geometry;
 using Tooling;
@@ -7,12 +8,12 @@ using Tooling;
 namespace RenderingEngine.Rendering.Sprites;
 
 // AI Assisted
-/// <summary>the animation frame and view angle a sprite shows to an eye</summary>
+/// <summary>the animation frame and view angle a sprite shows to an eye. Shared by the strips, which use it at the same time.</summary>
 internal sealed class SpriteViewSelector
 {
     // the sprite's texture with the tile of another view, kept so that changing views does not allocate
-    private readonly Dictionary<(GameTextureInfo, GameTexture), GameTextureInfo> _viewTextures = [];
-    private readonly Dictionary<MapSprite, float> _widestViews = new(ReferenceEqualityComparer.Instance);
+    private readonly ConcurrentDictionary<(GameTextureInfo, GameTexture), GameTextureInfo> _viewTextures = [];
+    private readonly ConcurrentDictionary<MapSprite, float> _widestViews = new(ReferenceEqualityComparer.Instance);
 
     /// <param name="frame">the frame the sprite was placed in</param>
     /// <param name="eye">where the sprite is seen from, in map coordinates</param>
@@ -69,22 +70,14 @@ internal sealed class SpriteViewSelector
                 widest = MathF.Max(widest, width);
             }
 
-            _widestViews.Add(sprite, widest);
+            _ = _widestViews.TryAdd(sprite, widest);
         }
 
         return widest;
     }
 
-    private GameTextureInfo ViewTexture(GameTextureInfo original, GameTexture tile)
-    {
-        if (!_viewTextures.TryGetValue((original, tile), out GameTextureInfo? texture))
-        {
-            texture = original.Copy(tile);
-            _viewTextures.Add((original, tile), texture);
-        }
-
-        return texture;
-    }
+    private GameTextureInfo ViewTexture(GameTextureInfo original, GameTexture tile) =>
+        _viewTextures.GetOrAdd((original, tile), static key => key.Item1.Copy(key.Item2));
 
     /// <summary>whether the sprite shows different tiles by angle or time</summary>
     public static bool HasViews(MapSprite sprite, [NotNullWhen(true)] out GameSpriteAnimation? animation)

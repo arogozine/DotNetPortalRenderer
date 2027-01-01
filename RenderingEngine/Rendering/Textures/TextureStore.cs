@@ -1,3 +1,4 @@
+using RenderingEngine.Rendering.Sprites;
 using SoftwareRendererModels.Assets;
 using System.Collections.Concurrent;
 
@@ -13,6 +14,9 @@ internal sealed class TextureStore
     private readonly record struct Key(GameTexture Texture, int Palette, int Shade, TextureTransform Transform);
 
     private readonly ConcurrentDictionary<Key, BGRA[]> _images = [];
+
+    /// <summary>the tiles the sprites of the session show by angle and time</summary>
+    public SpriteViewSelector SpriteViews { get; } = new();
 
     public ref T GetBinaryRef<T>(GameTexture texture, int palette, int shade, TextureTransform transform)
         where T : unmanaged

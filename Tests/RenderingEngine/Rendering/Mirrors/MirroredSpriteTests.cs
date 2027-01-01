@@ -33,7 +33,7 @@ public class MirroredSpriteTests
         return collector;
     }
 
-    private SpriteTransform Transform() => new(_spriteFrames);
+    private SpriteTransform Transform() => new(_spriteFrames, new SpriteViewSelector());
 
     private ref SpriteFrame F(SpriteInstance sprite) => ref _spriteFrames.For(sprite);
 

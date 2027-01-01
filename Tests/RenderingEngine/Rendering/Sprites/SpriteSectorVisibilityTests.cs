@@ -131,10 +131,10 @@ public class SpriteSectorVisibilityTests
         TestSprite placed = Create(kind, offset);
         SpriteFrameBuffer other = new();
 
-        _ = new SpriteTransform(_spriteFrames).Place(moved, new SpriteCamera(player, 0f));
+        _ = new SpriteTransform(_spriteFrames, new SpriteViewSelector()).Place(moved, new SpriteCamera(player, 0f));
         moved = moved with { State = moved.State with { Location = moved.State.Location + offset } };
-        _ = new SpriteTransform(_spriteFrames).Place(moved, new SpriteCamera(player, 0f));
-        _ = new SpriteTransform(other).Place(placed, new SpriteCamera(player, 0f));
+        _ = new SpriteTransform(_spriteFrames, new SpriteViewSelector()).Place(moved, new SpriteCamera(player, 0f));
+        _ = new SpriteTransform(other, new SpriteViewSelector()).Place(placed, new SpriteCamera(player, 0f));
 
         SpriteFrame actual = _spriteFrames.For(moved);
         SpriteFrame expected = other.For(placed);

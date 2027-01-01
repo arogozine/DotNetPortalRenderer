@@ -1,5 +1,6 @@
 using RenderingEngine.Rendering;
 using RenderingEngine.Rendering.Memory;
+using RenderingEngine.Rendering.Textures;
 
 namespace Benchmark;
 
@@ -20,6 +21,6 @@ internal static unsafe class CalculationResources
         SpriteCacheMemoryPool = null!,
         WallFrames = new WallFrameBuffer(),
         SpriteFrames = new SpriteFrameBuffer(),
-        Textures = null!
+        Textures = new TextureStore()
     };
 }

@@ -53,8 +53,6 @@ internal sealed unsafe class SpritePass
 
     public void CacheWindowsForSpriteRendering(int depth)
     {
-        int offset = depth * _pixelWidth;
-
         ResizeCacheIfNeeded();
 
         LayerWindow window = _spriteCache.LayerWindow(depth + 1, _pixelWidth);
@@ -68,9 +66,10 @@ internal sealed unsafe class SpritePass
 
         void ResizeCacheIfNeeded()
         {
-            int minSize = offset + _pixelWidth << 1;
+            // the slots up to the one of this depth
+            int minSize = (depth + 2) * _pixelWidth;
 
-            if (_spriteCache.GetBucketSize<int>() <= minSize)
+            if (_spriteCache.GetBucketSize<int>() < minSize)
             {
                 _spriteCache.ReAlloc(minSize);
             }

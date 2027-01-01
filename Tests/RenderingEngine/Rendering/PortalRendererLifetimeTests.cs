@@ -1,3 +1,4 @@
+using RenderingEngine;
 using RenderingEngine.Snapshot;
 using static Tests.RenderingEngine.Rendering.RenderTestHelpers;
 using SoftwareRendererModels.Map;
@@ -6,6 +7,7 @@ using System.Reflection;
 using Tooling;
 using RenderingEngine.Rendering;
 using RenderingEngine.Rendering.Memory;
+using RenderingEngine.Rendering.Mirrors;
 using RenderingEngine.Rendering.Textures;
 
 namespace Tests.RenderingEngine.Rendering;
@@ -63,6 +65,30 @@ public unsafe class PortalRendererLifetimeTests
 
         Assert.All(pools, static pool => Assert.Equal(IntPtr.Zero, pool._ptr));
         Assert.All(spriteCachePool.Buckets, static ptr => Assert.Equal(IntPtr.Zero, ptr));
+    }
+
+    [Fact]
+    public void Map_OnlyOneWithMirrorsGetsRoomForMirroredSectors()
+    {
+        MapData plain = TestMaps.TwoRooms();
+        MapData mirrored = TestMaps.MirrorRoom();
+        using DoomRenderer plainRenderer = CreateRenderer(new TextureStore(), plain);
+        using DoomRenderer mirroredRenderer = CreateRenderer(new TextureStore(), mirrored);
+
+        Assert.Equal(plain.Sectors.Length, Field<MirroredSectorTable>(plainRenderer, "_mirrors").Table.Length);
+        Assert.Equal(mirrored.Sectors.Length + EngineConstants.MaxMirroredSectors,
+            Field<MirroredSectorTable>(mirroredRenderer, "_mirrors").Table.Length);
+    }
+
+    [Fact]
+    public void DrawFrame_WindowCacheHoldsTheOpenScreenAndOneSlotPerLayer()
+    {
+        using DoomRenderer renderer = CreateRenderer(new TextureStore(), TestMaps.TwoRooms());
+
+        _ = renderer.DrawFrame(Player);
+
+        Assert.Equal(2, renderer.LayerWalls.LayerCount);
+        Assert.Equal(3 * Width, Field<DynamicAlignedMemoryPool>(renderer, "_spriteCachePool").GetBucketSize<int>());
     }
 
     [Fact]

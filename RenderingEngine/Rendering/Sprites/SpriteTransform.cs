@@ -10,11 +10,13 @@ namespace RenderingEngine.Rendering.Sprites;
 internal sealed class SpriteTransform
 {
     private readonly SpriteFrameBuffer _frames;
-    private readonly SpriteViewSelector _viewSelector = new();
+    private readonly SpriteViewSelector _viewSelector;
 
-    public SpriteTransform(SpriteFrameBuffer frames)
+    /// <param name="viewSelector">can be shared with other threads</param>
+    public SpriteTransform(SpriteFrameBuffer frames, SpriteViewSelector viewSelector)
     {
         _frames = frames;
+        _viewSelector = viewSelector;
     }
 
     public void ResetFrame() => _frames.ResetCopies();
