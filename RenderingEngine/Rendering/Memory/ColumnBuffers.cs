@@ -3,7 +3,7 @@ using Tooling;
 namespace RenderingEngine.Rendering.Memory;
 
 /// <summary>
-/// the buffers with an entry per screen column. Both render threads share them, each writing its own columns.
+/// the buffers with an entry per screen column.
 /// AI Assisted
 /// </summary>
 internal sealed unsafe class ColumnBuffers : IDisposable

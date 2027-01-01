@@ -60,8 +60,8 @@ public unsafe class LayerWallsTests
         static LayerWall Open(int left) => LayerWall.FromLine(left, left + 9, new(-1, 5), new(1, 5), false, 0);
 
         LayerWalls layers = new();
-        layers.AddLayer([Open(0)], [Open(10)]);
-        layers.AddLayer([Open(0)], [Open(10)]);
+        layers.AddLayer([Open(0), Open(10)]);
+        layers.AddLayer([Open(0), Open(10)]);
 
         layers.CloseInLastLayer(10);
 

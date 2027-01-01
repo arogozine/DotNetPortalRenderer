@@ -15,8 +15,7 @@ namespace RenderingEngine.Rendering.Mirrors;
 /// Looking into a mirror from inside a mirrored view creates the next view, so mirrors can be nested.
 ///
 /// Copies are created when first needed and kept between frames (the map never changes), in a table that is
-/// cleared as a whole when it fills up. Sectors are only added from the thread that builds the render queue, never
-/// while the render threads read.
+/// cleared as a whole when it fills up. A table belongs to one renderer, so only one thread uses it.
 /// </summary>
 internal sealed class MirroredSectorTable
 {

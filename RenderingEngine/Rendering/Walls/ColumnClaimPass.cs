@@ -7,7 +7,7 @@ namespace RenderingEngine.Rendering.Walls;
 
 // AI Assisted
 /// <summary>
-/// decides which columns of a sector's window each wall claims. Safe to call from both render threads.
+/// decides which columns of a sector's window each wall claims.
 /// </summary>
 internal sealed class ColumnClaimPass
 {

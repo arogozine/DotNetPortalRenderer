@@ -18,7 +18,7 @@ The solution contains 10 projects:
    - Implements the `PortalRenderer` class (main rendering loop)
    - Portal-based sector traversal and depth-based rendering
    - Per-stage passes in `Rendering/`: `Walls/`, `Flats/`, `Skybox/`, `Sprites/` and `Mirrors/`
-   - Multithreaded wall rendering (`Threading/`) and per-pixel core renderers (`Pixels/`)
+   - Multithreaded rendering in vertical screen strips (`StripRenderer`, `Threading/`) and per-pixel core renderers (`Pixels/`)
    - Handles raycasting, texture mapping, and shading
 
 2. **SoftwareRenderer** - Cross platform application
@@ -62,8 +62,12 @@ The core rendering happens in `GameSession`, `RenderHost` and `GameRenderingThre
    - Synchronizes frame rendering with main UI thread via semaphores
    - Returns BGRA framebuffer pointer for OpenGL texture upload
 
-3. **PortalRenderer** (`RenderingEngine/Rendering/PortalRenderer.cs`)
-   - Main rendering implementation
+3. **StripRenderer** (`RenderingEngine/Rendering/StripRenderer.cs`)
+   - Splits the screen into vertical strips (2 for now), each with its own `PortalRenderer` and thread
+   - The strips share the map, the textures and the frame buffer, and wait for each other once per frame
+
+4. **PortalRenderer** (`RenderingEngine/Rendering/PortalRenderer.cs`)
+   - Draws one strip, or the whole screen, on a single thread
    - **Key methods: `DrawFrame()` and `DrawSectors()`** - Portal-based breadth-first rendering by depth:
      1. Start with player's sector
      2. For each depth level: render all walls in queued sectors

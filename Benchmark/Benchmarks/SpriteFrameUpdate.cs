@@ -34,7 +34,7 @@ public class SpriteFrameUpdate
         var random = new Random(42);
         FrameResources resources = CalculationResources.Create(640, 400);
         _collector = new SpriteCollector(resources, new SpriteClipper(resources));
-        _layers.AddLayer([LayerWall.FromLine(320, 639, new Vector2(-1000, 150), new Vector2(1000, 150), solid: true, viewId: 0)], []);
+        _layers.AddLayer([LayerWall.FromLine(320, 639, new Vector2(-1000, 150), new Vector2(1000, 150), solid: true, viewId: 0)]);
 
         var texture = new DoomTexture("SPRITE", 32, 32, new BGRA[32 * 32]);
         SpriteState[] sprites = CreateSprites(random, texture, Animated);

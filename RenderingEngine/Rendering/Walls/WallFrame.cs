@@ -5,7 +5,7 @@ namespace RenderingEngine.Rendering.Walls;
 
 // AI Assisted
 /// <summary>
-/// the per-view state of one wall. Stored by the renderer, not on <see cref="MapWall"/>, so walls can be shared between render threads.
+/// the per-view state of one wall. Stored by the renderer, not on <see cref="MapWall"/>, so walls can be shared between renderers.
 /// </summary>
 internal struct WallFrame
 {

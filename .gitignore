@@ -426,4 +426,3 @@ FodyWeavers.xsd
 # Local test settings
 testsettings.local.json
 RegressionTools/Baselines/
-Tests/RenderingEngine/Rendering/Pixels/Goldens/

@@ -35,8 +35,7 @@ internal sealed class WallFrameBuffer
     }
 
     /// <summary>
-    /// allocates and clears the frames of every map wall. Both render threads read the frames, and the first read of
-    /// a missing chunk grows the chunk array, so this has to run before the first frame.
+    /// allocates and clears the frames of every map wall, so that none of their chunks has to be added while drawing
     /// </summary>
     public void PrepareMapWalls(MapSector[] sectors)
     {

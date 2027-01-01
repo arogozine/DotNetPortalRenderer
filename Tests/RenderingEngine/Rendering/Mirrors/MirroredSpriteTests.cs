@@ -27,7 +27,7 @@ public class MirroredSpriteTests
 
         // one layer without walls, so nothing hides the sprites
         LayerWalls layers = new();
-        layers.AddLayer([], []);
+        layers.AddLayer([]);
         collector.BeginFrame(layers, 0f);
 
         return collector;

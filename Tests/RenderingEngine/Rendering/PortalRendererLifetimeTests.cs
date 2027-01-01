@@ -81,7 +81,7 @@ public unsafe class PortalRendererLifetimeTests
     }
 
     // wall indices keep growing across maps, so each new map first touches a chunk of wall frames that does not exist yet.
-    // Both render threads read the frames, so growing them lazily on the first frame was a race (NullReferenceException, lost state).
+    // Growing them lazily on the first frame once failed (NullReferenceException, lost state).
     [Fact]
     public void DrawFrame_ColdRendererOnNewSectors_DoesNotThrowAndRepeatsItsFirstFrame()
     {

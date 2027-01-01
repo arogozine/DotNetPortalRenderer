@@ -50,11 +50,10 @@ internal sealed class LayerWalls
         }
     }
 
-    /// <summary>adds the next layer, from the walls found by each render thread</summary>
-    public void AddLayer(List<LayerWall> first, List<LayerWall> second)
+    /// <summary>adds the next layer</summary>
+    public void AddLayer(List<LayerWall> walls)
     {
-        _walls.AddRange(first);
-        _walls.AddRange(second);
+        _walls.AddRange(walls);
         _layerEnds.Add(_walls.Count);
     }
 

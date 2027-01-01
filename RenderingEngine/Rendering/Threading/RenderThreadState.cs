@@ -7,8 +7,8 @@ namespace RenderingEngine.Rendering.Threading;
 
 // AI Assisted
 /// <summary>
-/// Per-thread scratch state for one half of a parallelized <c>DrawScreenStep</c> call.
-/// PortalRenderer owns two instances (one per thread) so the two halves never share mutable state.
+/// The scratch state for drawing sectors. Each <see cref="PortalRenderer"/> owns one, so that the strips of a
+/// frame, which are drawn on different threads, share none of it.
 /// </summary>
 internal sealed unsafe class RenderThreadState : IDisposable
 {
@@ -27,10 +27,9 @@ internal sealed unsafe class RenderThreadState : IDisposable
 
     public WallSelector WallSelector { get; }
 
-    // what this thread creates while drawing a frame. The other thread reads it until the frame ends.
+    // what drawing a frame creates. Kept until the frame ends.
     public readonly DynamicObjectPool<RenderablePortalWall> PortalWalls = new(static w => w.Reset());
 
-    public readonly List<NeighborsToRender> SectorQueue = [];
     public readonly List<RenderablePortalWall> RenderableWalls = [];
     public readonly List<LeadingPortal> PortalsForDepth = [];
     public readonly List<LayerWall> Walls = [];
