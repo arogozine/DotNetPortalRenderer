@@ -12,6 +12,7 @@ namespace RenderingEngine.Rendering.Walls;
 internal sealed class ColumnClaimPass
 {
     private readonly int _pixelWidth;
+    private readonly ColumnRange _strip;
     private readonly WallFrameBuffer _wallFrames;
     private readonly ColumnWindow _window;
     private readonly WallRows _rows;
@@ -19,6 +20,7 @@ internal sealed class ColumnClaimPass
     public ColumnClaimPass(FrameResources resources)
     {
         _pixelWidth = resources.PixelWidth;
+        _strip = resources.Strip;
         _wallFrames = resources.WallFrames;
         _window = resources.Columns.Window;
         _rows = resources.Columns.Rows;
@@ -58,7 +60,12 @@ internal sealed class ColumnClaimPass
         else
         {
             // first sector
-            (sectorFromX, sectorToX) = (0, _pixelWidth - 1);
+            (sectorFromX, sectorToX) = (_strip.From, _strip.To - 1);
+
+            if (sectorFromX > sectorToX)
+            {
+                return default;
+            }
         }
 
         for (int s = 0; s < walls.Length; s++)

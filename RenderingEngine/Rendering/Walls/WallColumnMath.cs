@@ -12,6 +12,7 @@ namespace RenderingEngine.Rendering.Walls;
 internal unsafe sealed class WallColumnMath
 {
     private readonly int _pixelWidth;
+    private readonly ColumnRange _strip;
     private readonly ColumnWindow _window;
     private readonly WallRows _rows;
     private readonly TexelColumns _texels;
@@ -21,6 +22,7 @@ internal unsafe sealed class WallColumnMath
     public WallColumnMath(FrameResources resources)
     {
         _pixelWidth = resources.PixelWidth;
+        _strip = resources.Strip;
         _window = resources.Columns.Window;
         _rows = resources.Columns.Rows;
         _texels = resources.Columns.Texels;
@@ -1039,7 +1041,8 @@ internal unsafe sealed class WallColumnMath
 
         RenderColumnStatus renderColumnStatus = default;
 
-        for (int i = 0; i < status.Length; i++)
+        // the columns outside the strip stay finished
+        for (int i = _strip.From; i < _strip.To; i++)
         {
             RenderColumnStatus columnStatus = status[i];
 

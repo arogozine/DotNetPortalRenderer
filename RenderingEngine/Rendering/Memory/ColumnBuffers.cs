@@ -36,19 +36,26 @@ internal sealed unsafe class ColumnBuffers : IDisposable
     /// <summary>the depth of the wall in each column, for its second texture</summary>
     public float* DistancePtr { get; }
 
-    /// <summary>opens every column of a screen <paramref name="height"/> rows high</summary>
-    public void Reset(int height)
+    /// <summary>
+    /// opens the columns of <paramref name="strip"/>, all of them by default, of a screen <paramref name="height"/> rows high.
+    /// The others are finished, with an empty window.
+    /// </summary>
+    public void Reset(int height, ColumnRange? strip = null)
     {
-        Window.Status.Fill(RenderColumnStatus.NewRender);
+        int width = Window.Status.Length;
+        (int from, int to) = strip ?? new ColumnRange(0, width);
+
+        Window.Status.Fill(RenderColumnStatus.FinishedRendering);
+        Window.Status[from..to].Fill(RenderColumnStatus.NewRender);
         Window.CeilingStart.Clear();
-        Window.FloorEnd.Fill(height);
+        Window.FloorEnd.Clear();
+        Window.FloorEnd[from..to].Fill(height);
 
         Rows.Bottom.Fill(height);
         Rows.PortalTop.Clear();
         Rows.PortalBottom.Clear();
         Rows.OpeningBottom.Clear();
 
-        int width = Window.Status.Length;
         new Span<int>(Texels.TexelYPtr, width).Clear();
         new Span<int>(Texels.TexelYStepPtr, width).Clear();
     }

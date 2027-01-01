@@ -21,6 +21,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
 
     private readonly int _pixelWidth;
     private readonly int _pixelHeight;
+    private readonly ColumnRange _strip;
 
     // backing fields of Map. The mirror table holds the real sectors followed by the mirrored copies.
     private readonly MapData _map = null!;
@@ -99,11 +100,17 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
             new BuildRenderer(width, height, textures) { Map = map };
     }
 
-    protected PortalRenderer(int width, int height, TextureStore textures, Func<FrameResources, GameRules> createRules)
+    /// <param name="strip">the columns to draw, all of them by default. The rest of <see cref="Buffer"/> is left alone.</param>
+    protected PortalRenderer(int width, int height, TextureStore textures, Func<FrameResources, GameRules> createRules,
+        ColumnRange? strip = null)
     {
         _textures = textures;
         _pixelWidth = width;
         _pixelHeight = height;
+        _strip = strip ?? new ColumnRange(0, width);
+        ArgumentOutOfRangeException.ThrowIfNegative(_strip.From, nameof(strip));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(_strip.From, _strip.To, nameof(strip));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(_strip.To, width, nameof(strip));
         _columns = new ColumnBuffers(width);
         // a row more than is shown, so that there is room past the end of the last one
         _screenPool = AlignedMemoryPool.GeneratePool(width * (height + 1), 1);
@@ -117,6 +124,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         {
             PixelWidth = width,
             PixelHeight = height,
+            Strip = _strip,
             Buffer = Buffer,
             Columns = _columns,
             ColumnAngles = _columnAnglePool.GetBucketPtr<float>(0),
@@ -254,7 +262,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         _spriteCollector.ResetFrame();
         _spritePass.BeginFrame();
 
-        _columns.Reset(_pixelHeight);
+        _columns.Reset(_pixelHeight, _strip);
 
         SectorTable sectors = new(_mirrors.Table, snapshot.Sectors, _mirrors.Mirrors);
         _frame = new FrameContext(in eye, _frame.Frame + 1, snapshot.AnimationSeconds, in sectors, snapshot.Sprites, snapshot.SpriteCount);

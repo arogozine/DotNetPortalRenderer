@@ -9,12 +9,14 @@ namespace RenderingEngine.Rendering.Walls;
 internal sealed class WallCuller
 {
     private readonly int _width;
+    private readonly ColumnRange _strip;
     private readonly bool[] _visibility;
     private readonly WallFrameBuffer _frames;
 
-    public WallCuller(int width, WallFrameBuffer frames)
+    public WallCuller(int width, ColumnRange strip, WallFrameBuffer frames)
     {
         _width = width;
+        _strip = strip;
         _visibility = new bool[width];
         _frames = frames;
     }
@@ -53,13 +55,9 @@ internal sealed class WallCuller
 
         RenderablePortalWall? renderableWall = sectorInfo.RenderableWall;
 
-        if (renderableWall is null)
-        {
-            return rotatedWalls;
-        }
-
-        int xLeft = renderableWall.XLeft;
-        int xRight = renderableWall.XRight;
+        // the first sector is seen through the strip
+        int xLeft = renderableWall?.XLeft ?? _strip.From;
+        int xRight = renderableWall?.XRight ?? _strip.To - 1;
 
         int j = 0;
         for (int i = 0; i < rotatedWalls.Length; i++)

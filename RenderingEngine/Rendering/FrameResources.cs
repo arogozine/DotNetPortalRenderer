@@ -12,6 +12,13 @@ internal sealed unsafe class FrameResources
 {
     public required int PixelWidth { get; init; }
     public required int PixelHeight { get; init; }
+    /// <summary>the columns this renderer draws. All of them unless set.</summary>
+    public ColumnRange Strip
+    {
+        get => _strip ?? new ColumnRange(0, PixelWidth);
+        init => _strip = value;
+    }
+    private readonly ColumnRange? _strip;
     public required void* Buffer { get; init; }
     public required ColumnBuffers Columns { get; init; }
     /// <summary>the angle of each screen column from the view direction</summary>

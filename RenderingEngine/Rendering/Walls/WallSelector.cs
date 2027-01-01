@@ -23,7 +23,7 @@ internal sealed class WallSelector
     {
         _frames = resources.WallFrames;
         _projection = new WallPlaneProjection(resources.PixelWidth, resources.PixelHeight, _frames);
-        _culler = new WallCuller(resources.PixelWidth, _frames);
+        _culler = new WallCuller(resources.PixelWidth, resources.Strip, _frames);
         _ordering = new WallOrdering(_frames);
     }
 
