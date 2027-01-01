@@ -24,7 +24,6 @@ internal sealed class SpriteClipper
 
     private readonly int _width;
     private readonly int _height;
-    private readonly ColumnRange _strip;
     private readonly SpriteFrameBuffer _frames;
 
     private float _yaw;
@@ -48,7 +47,6 @@ internal sealed class SpriteClipper
     {
         _width = resources.PixelWidth;
         _height = resources.PixelHeight;
-        _strip = resources.Strip;
         _frames = resources.SpriteFrames;
         _reached = new float[_width];
     }
@@ -161,10 +159,7 @@ internal sealed class SpriteClipper
             float denominator = along.X - (along.Y * cameraRay);
             float depth = denominator != 0f ? startCross / denominator : start.Y;
 
-            int x = frame.XLeft + i;
-            int layer = _strip.Contains(x)
-                ? FindLayer(walls, layerCount, x, new Vector2(depth * cameraRay, depth), viewId, slack)
-                : Hidden;
+            int layer = FindLayer(walls, layerCount, frame.XLeft + i, new Vector2(depth * cameraRay, depth), viewId, slack);
             columnLayers[i] = layer;
 
             if (layer != Hidden)
@@ -182,19 +177,11 @@ internal sealed class SpriteClipper
 
         frame.LayerStart = _used;
 
-        // nothing is left to hand out for the columns outside the strip
         Span<float> reached = _reached.AsSpan(0, count);
-        reached.Fill(float.PositiveInfinity);
-
-        int inStripFrom = Math.Max(frame.XLeft, _strip.From) - frame.XLeft;
-        int open = Math.Max(Math.Min(frame.XRight + 1, _strip.To) - frame.XLeft - inStripFrom, 0);
-
-        if (open > 0)
-        {
-            reached.Slice(inStripFrom, open).Clear();
-        }
+        reached.Clear();
 
         float cameraWidthIncr = 2.0f / _width * EngineConstants.CameraPlaneX;
+        int open = count;
 
         for (int depth = 0; depth < layerCount && open > 0; depth++)
         {

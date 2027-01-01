@@ -33,6 +33,11 @@ internal partial class Program
             Description = "Duke GRP folder path"
         };
 
+        var noPinningOption = new Option<bool>("--no-pinning")
+        {
+            Description = "Let the system choose the cores of the render threads"
+        };
+
         mapOption.Validators.Add((result) =>
         {
             string? map = result.GetValue(mapOption);
@@ -86,7 +91,8 @@ internal partial class Program
             iwadOption,
             pwadOption,
             mapOption,
-            dukeGrpOption
+            dukeGrpOption,
+            noPinningOption
         };
 
         rootCommand.SetAction(parseResult =>
@@ -96,7 +102,7 @@ internal partial class Program
             var map = parseResult.GetValue(mapOption);
             var grp = parseResult.GetValue(dukeGrpOption);
 
-            HandleCommand(iwad, pwad, map!, grp);
+            HandleCommand(iwad, pwad, map!, grp, pinThreads: !parseResult.GetValue(noPinningOption));
         });
 
         return rootCommand.Parse(args).Invoke();
@@ -160,7 +166,7 @@ internal partial class Program
         }
     }
 
-    private static void HandleCommand(string? iwad, string? pwad, string map, string? dukePath)
+    private static void HandleCommand(string? iwad, string? pwad, string map, string? dukePath, bool pinThreads)
     {
         var parsedArgs = new Arguments
         {
@@ -174,7 +180,7 @@ internal partial class Program
 
         try
         {
-            using var skiaWindow = SoftwareRendererWindow.CreateNew(parsedArgs);
+            using var skiaWindow = SoftwareRendererWindow.CreateNew(parsedArgs, pinThreads);
             // Collect after parsing map, we don't need those objects anymore
             GC.Collect();
 

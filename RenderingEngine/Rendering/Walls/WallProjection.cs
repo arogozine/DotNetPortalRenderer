@@ -27,8 +27,8 @@ internal static class WallProjection
     internal static float CameraRayAt(int column, float cameraRayIncr) => -1f + cameraRayIncr * column;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static Vector<float> CameraRayAt(Vector<float> columns, Vector<float> cameraRayIncr) =>
-        Vector.Create(-1f) + cameraRayIncr * columns;
+    internal static Vector<float> CameraRayAt(Vector<float> columnsV, Vector<float> cameraRayIncrV) =>
+        Vector.Create(-1f) + cameraRayIncrV * columnsV;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static float CalculateDistance(

@@ -20,6 +20,12 @@ public sealed class RenderHost : IDisposable
         _session = session;
     }
 
+    /// <summary>
+    /// whether the render threads are kept on cores of their own. Without it the system places them,
+    /// which can put both on one core.
+    /// </summary>
+    public bool PinThreads { get; init; } = true;
+
     public void Start(int width, int height)
     {
         Stop();
@@ -30,7 +36,7 @@ public sealed class RenderHost : IDisposable
             throw new InvalidOperationException("The previous render thread is still running.");
         }
 
-        _thread = new GameRenderingThread(_session, _textures);
+        _thread = new GameRenderingThread(_session, _textures, PinThreads);
         _thread.StartTheGameLoop(width, height);
     }
 

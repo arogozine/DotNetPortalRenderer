@@ -15,7 +15,6 @@ internal sealed unsafe class SpritePass
 {
     private readonly int _pixelWidth;
     private readonly int _pixelHeight;
-    private readonly ColumnRange _strip;
     private readonly void* _buffer;
     private readonly float* _rowDistances;
     private readonly DynamicAlignedMemoryPool _spriteCache;
@@ -31,7 +30,6 @@ internal sealed unsafe class SpritePass
     {
         _pixelWidth = resources.PixelWidth;
         _pixelHeight = resources.PixelHeight;
-        _strip = resources.Strip;
         _buffer = resources.Buffer;
         _rowDistances = resources.RowDistances;
         _spriteCache = resources.SpriteCacheMemoryPool;
@@ -44,14 +42,13 @@ internal sealed unsafe class SpritePass
         _texels = resources.Columns.Texels;
     }
 
-    // the first layer is only clipped to the strip
+    // the first layer is not clipped
     public void BeginFrame()
     {
         LayerWindow window = _spriteCache.LayerWindow(0, _pixelWidth);
 
         window.Top.Clear();
-        window.Bottom.Clear();
-        window.Bottom[_strip.From.._strip.To].Fill(_pixelHeight);
+        window.Bottom.Fill(_pixelHeight);
     }
 
     public void CacheWindowsForSpriteRendering(int depth)

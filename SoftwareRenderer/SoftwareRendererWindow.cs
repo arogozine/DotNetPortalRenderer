@@ -21,14 +21,15 @@ public partial class SoftwareRendererWindow : GameWindow
     private int _lastHeight = -1;
     private WindowRenderState _renderState;
 
-    public SoftwareRendererWindow(Arguments arguments, GameWindowSettings gameWindowSettings, NativeWindowSettings nativeWindowSettings)
+    public SoftwareRendererWindow(Arguments arguments, GameWindowSettings gameWindowSettings, NativeWindowSettings nativeWindowSettings,
+        bool pinThreads = true)
         : base(gameWindowSettings, nativeWindowSettings)
     {
         _session = new GameSession(GameLoader.Load(arguments));
-        _renderHost = new RenderHost(_session);
+        _renderHost = new RenderHost(_session) { PinThreads = pinThreads };
     }
 
-    public static SoftwareRendererWindow CreateNew(Arguments arguments)
+    public static SoftwareRendererWindow CreateNew(Arguments arguments, bool pinThreads = true)
     {
         return new SoftwareRendererWindow(
             arguments,
@@ -45,7 +46,8 @@ public partial class SoftwareRendererWindow : GameWindow
                 Flags = ContextFlags.ForwardCompatible,
                 API = ContextAPI.OpenGL,
                 APIVersion = new(4, 1)
-            }
+            },
+            pinThreads
         );
     }
 

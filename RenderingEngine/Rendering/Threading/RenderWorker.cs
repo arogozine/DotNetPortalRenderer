@@ -8,6 +8,7 @@ namespace RenderingEngine.Rendering.Threading;
 internal sealed class RenderWorker : IDisposable
 {
     private readonly Action _work;
+    private readonly ulong _processors;
     private readonly SemaphoreSlim _workAvailable = new(0, 1);
     private readonly SemaphoreSlim _workDone = new(0, 1);
     private Thread? _thread;
@@ -15,9 +16,11 @@ internal sealed class RenderWorker : IDisposable
     private volatile bool _stopped;
     private bool _disposed;
 
-    public RenderWorker(Action work)
+    /// <param name="processors">a mask of the logical processors the thread stays on, 0 to leave that to the system</param>
+    public RenderWorker(Action work, ulong processors = 0)
     {
         _work = work;
+        _processors = processors;
     }
 
     [MemberNotNull(nameof(_thread))]
@@ -71,6 +74,11 @@ internal sealed class RenderWorker : IDisposable
 
     private void Loop()
     {
+        if (_processors != 0)
+        {
+            _ = ProcessorCores.TryPinCurrentThread(_processors);
+        }
+
         while (true)
         {
             _workAvailable.Wait();

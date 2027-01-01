@@ -65,6 +65,7 @@ The core rendering happens in `GameSession`, `RenderHost` and `GameRenderingThre
 3. **StripRenderer** (`RenderingEngine/Rendering/StripRenderer.cs`)
    - Splits the screen into vertical strips (2 for now), each with its own `PortalRenderer` and thread
    - The strips share the map, the textures and the frame buffer, and wait for each other once per frame
+   - In the app each thread is kept on a core of its own, on Linux and Windows, where the cores run two threads
 
 4. **PortalRenderer** (`RenderingEngine/Rendering/PortalRenderer.cs`)
    - Draws one strip, or the whole screen, on a single thread
@@ -89,6 +90,8 @@ dotnet run --project SoftwareRenderer -- --map E1M1 --iwad /path/to/doom.wad --p
 # Load a Duke Nukem 3D map
 dotnet run --project SoftwareRenderer -- --map E1L2 --grp /path/to/duke3d/folder
 ```
+
+On processors whose cores run two threads, each render thread is kept on a core of its own. Add `--no-pinning` to leave that to the system, for example if other programs keep the processor busy.
 
 ### FAQ
 

@@ -25,6 +25,10 @@ internal sealed unsafe class StripRenderer : IFrameRenderer
     private readonly PortalRenderer[] _strips;
     private readonly RenderWorker[] _workers;
 
+    // a core for each thread, the calling thread's first. Empty when the threads are left to the system.
+    private readonly ulong[] _cores;
+    private int _pinnedThreadId;  // the calling thread that was last put on its core
+
     // of the frame being drawn. Set before the workers are woken.
     private FrameSnapshot _snapshot = null!;
     private int _nextStrip;
@@ -32,8 +36,12 @@ internal sealed unsafe class StripRenderer : IFrameRenderer
 
     private bool _disposed;
 
+    /// <param name="pinThreads">
+    /// keeps each thread on a core of its own, if there are enough that run two threads. That includes the thread that calls
+    /// <see cref="DrawFrame"/>, and it stays there, so only set it when that thread does nothing but render.
+    /// </param>
     public StripRenderer(GameResourceType gameResourceType, MapData map, TextureStore textures, int width, int height,
-        int stripCount = DefaultStripCount)
+        int stripCount = DefaultStripCount, bool pinThreads = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stripCount);
 
@@ -46,11 +54,14 @@ internal sealed unsafe class StripRenderer : IFrameRenderer
                 StripOf(width, stripCount, i), _screen);
         }
 
+        ulong[] cores = pinThreads && stripCount > 1 ? ProcessorCores.WithSiblings() : [];
+        _cores = cores.Length >= stripCount ? cores[..stripCount] : [];
+
         _workers = new RenderWorker[stripCount - 1];
 
         for (int i = 0; i < _workers.Length; i++)
         {
-            _workers[i] = new RenderWorker(DrawRemainingStrips);
+            _workers[i] = new RenderWorker(DrawRemainingStrips, _cores.Length > 0 ? _cores[i + 1] : 0);
         }
     }
 
@@ -86,6 +97,12 @@ internal sealed unsafe class StripRenderer : IFrameRenderer
     public void* DrawFrame(FrameSnapshot snapshot)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (_cores.Length > 0 && _pinnedThreadId != Environment.CurrentManagedThreadId)
+        {
+            _pinnedThreadId = Environment.CurrentManagedThreadId;
+            _ = ProcessorCores.TryPinCurrentThread(_cores[0]);
+        }
 
         _snapshot = snapshot;
         _nextStrip = 0;

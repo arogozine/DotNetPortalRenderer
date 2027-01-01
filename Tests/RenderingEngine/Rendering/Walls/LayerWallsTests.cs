@@ -2,6 +2,7 @@
 using static Tests.RenderingEngine.Rendering.TestMaps;
 using SoftwareRendererModels.Map;
 using RenderingEngine.Rendering;
+using RenderingEngine.Rendering.Textures;
 using RenderingEngine.Rendering.Walls;
 
 namespace Tests.RenderingEngine.Rendering.Walls;
@@ -52,6 +53,29 @@ public unsafe class LayerWallsTests
         Assert.NotEmpty(doorway);
         Assert.Equal(doorway, Columns(layers[1]));
         Assert.Equal(doorway, Columns(layers[1], solid: true));
+    }
+
+    [Theory]
+    [InlineData(0, Width)]
+    [InlineData(0, 160)]
+    [InlineData(96, 224)]
+    [InlineData(160, Width)]
+    public void DrawFrame_Strip_ClosesTheColumnsOutsideItInTheFirstLayer(int from, int to)
+    {
+        var strip = new ColumnRange(from, to);
+        using var renderer = new DoomRenderer(Width, Height, new TextureStore(), strip) { Map = TwoRooms() };
+
+        _ = renderer.DrawFrame(PlayerAt(64, 128));
+
+        LayerWalls layers = renderer.LayerWalls;
+
+        Assert.Equal(Enumerable.Range(0, Width), Columns(layers[0]));
+        Assert.Equal(Enumerable.Range(0, Width).Where(x => !strip.Contains(x)), Columns(layers[0].ToArray().Where(static w => w.ViewId < 0).ToArray(), solid: true));
+
+        for (int depth = 1; depth < layers.LayerCount; depth++)
+        {
+            Assert.All(Columns(layers[depth]), x => Assert.True(strip.Contains(x)));
+        }
     }
 
     [Fact]

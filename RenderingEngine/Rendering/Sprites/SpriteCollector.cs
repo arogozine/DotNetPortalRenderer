@@ -28,7 +28,7 @@ internal sealed class SpriteCollector
     {
         _frames = resources.SpriteFrames;
         _transform = new SpriteTransform(_frames);
-        _culler = new SpriteCuller(resources.PixelWidth, resources.PixelHeight);
+        _culler = new SpriteCuller(resources.PixelHeight, resources.Strip);
         _visibility = new SpriteSectorVisibility();
         _projection = new SpriteProjection(resources.PixelWidth, resources.PixelHeight);
         _clipper = clipper;
@@ -84,16 +84,16 @@ internal sealed class SpriteCollector
             SpriteInstance placed = _transform.Place(i, in state, in camera);
             ref SpriteFrame spriteFrame = ref _frames.For(placed);
 
-            // following the portals costs more than the view cone, so it comes second
-            if (!SpriteCuller.IsInView(in spriteFrame, in camera) ||
-                !_visibility.IsVisible(in state, in spriteFrame, sectors, viewSectorIds, camera.BillboardAxis))
+            if (!SpriteCuller.IsInView(in spriteFrame, in camera))
             {
                 continue;
             }
 
             Project(placed, ref spriteFrame, in frame.Sectors.StateOf(sectors[state.SectorId]), state.Height, in frame.Eye);
 
-            if (!_culler.IsOnScreen(in spriteFrame))
+            // following the portals costs more than the projection, so it comes last
+            if (!_culler.IsOnScreen(in spriteFrame) ||
+                !_visibility.IsVisible(in state, in spriteFrame, sectors, viewSectorIds, camera.BillboardAxis))
             {
                 continue;
             }

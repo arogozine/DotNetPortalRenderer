@@ -1,5 +1,7 @@
 using RenderingEngine.Snapshot;
+using SoftwareRendererModels.Map;
 using System.Numerics;
+using RenderingEngine.Rendering;
 using RenderingEngine.Rendering.Mirrors;
 using RenderingEngine.Rendering.Sprites;
 using Tests.RenderingEngine.Rendering.Walls;
@@ -62,6 +64,35 @@ public class SpriteCullerTests
         SpriteFrame frame = new() { Sprite = Wall(4, 4).State.Sprite, R1 = new Vector2(side, 4), R2 = new Vector2(-side, 4) };
 
         Assert.Equal(expected, SpriteCuller.IsInView(in frame, new SpriteCamera(Player, 0f, view)));
+    }
+
+    [Theory]
+    [InlineData(60, 159, false)]   // ends just before the strip
+    [InlineData(60, 160, true)]    // reaches its first column
+    [InlineData(180, 200, true)]
+    [InlineData(239, 300, true)]   // starts in its last column
+    [InlineData(240, 300, false)]
+    [InlineData(0, 319, true)]     // covers it
+    public void IsOnScreen_Sprite_NeedsAColumnInTheStrip(int xLeft, int xRight, bool expected)
+    {
+        SpriteCuller culler = new(200, new ColumnRange(160, 240));
+        SpriteFrame upright = new()
+        {
+            Sprite = Wall(4, 4).State.Sprite, IntersectsView = true, XLeft = xLeft, XRight = xRight,
+            YLeftCeil = 50, YLeftFloor = 150, YRightCeil = 50, YRightFloor = 150
+        };
+        SpriteFrame floor = new() { Sprite = Floor(0, 1).State.Sprite, IntersectsView = true, XLeft = xLeft, XRight = xRight };
+
+        Assert.Equal(expected, culler.IsOnScreen(in upright));
+        Assert.Equal(expected, culler.IsOnScreen(in floor));
+    }
+
+    [Fact]
+    public void IsOnScreen_EmptyStrip_IsFalse()
+    {
+        SpriteFrame frame = new() { Sprite = Floor(0, 1).State.Sprite, IntersectsView = true, XLeft = 0, XRight = 319 };
+
+        Assert.False(new SpriteCuller(200, new ColumnRange(0, 0)).IsOnScreen(in frame));
     }
 
     [Theory]

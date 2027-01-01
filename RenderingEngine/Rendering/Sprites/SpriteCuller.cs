@@ -10,13 +10,14 @@ namespace RenderingEngine.Rendering.Sprites;
 /// </summary>
 internal sealed class SpriteCuller
 {
-    private readonly int _width;
     private readonly int _height;
+    private readonly ColumnRange _strip;
 
-    public SpriteCuller(int width, int height)
+    /// <param name="strip">the columns that are drawn</param>
+    public SpriteCuller(int height, ColumnRange strip)
     {
-        _width = width;
         _height = height;
+        _strip = strip;
     }
 
     /// <summary>
@@ -65,7 +66,7 @@ internal sealed class SpriteCuller
             (camera.Mirrored ? (x2 * y1 < y2 * x1) : (x2 * y1 > y2 * x1)));
     }
 
-    /// <summary>false for a projected sprite that covers no pixel of the screen</summary>
+    /// <summary>false for a projected sprite that covers no pixel of the strip</summary>
     public bool IsOnScreen(in SpriteFrame frame)
     {
         if (!frame.IntersectsView)
@@ -73,7 +74,7 @@ internal sealed class SpriteCuller
             return false;
         }
 
-        if (!((0 <= frame.XLeft && frame.XLeft <= _width) || (0 <= frame.XRight && frame.XRight <= _width)))
+        if (frame.XRight < _strip.From || frame.XLeft >= _strip.To)
         {
             return false;
         }

@@ -318,6 +318,11 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
             ProcessSectorEntry(in frame, queue[s]);
         }
 
+        if (LayerWalls.LayerCount == 0)
+        {
+            LayerWalls.CloseOutside(_strip, _pixelWidth, _threadState.Walls);
+        }
+
         LayerWalls.AddLayer(_threadState.Walls);
         _sectorRenderQueue.Clear();
 

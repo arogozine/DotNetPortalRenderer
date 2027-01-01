@@ -33,6 +33,9 @@ internal readonly record struct LayerWall(int XLeft, int XRight, Vector2 Normal,
 /// </summary>
 internal sealed class LayerWalls
 {
+    // the view of a wall that hides the sprites of every view
+    private const int NoView = -1;
+
     private readonly List<LayerWall> _walls = [];
     private readonly List<int> _layerEnds = [];
 
@@ -55,6 +58,22 @@ internal sealed class LayerWalls
     {
         _walls.AddRange(walls);
         _layerEnds.Add(_walls.Count);
+    }
+
+    /// <summary>
+    /// adds solid walls over the columns outside <paramref name="strip"/> to those of the first layer, so that sprites are hidden there
+    /// </summary>
+    public static void CloseOutside(ColumnRange strip, int width, List<LayerWall> walls)
+    {
+        if (strip.From > 0)
+        {
+            walls.Add(new LayerWall(0, strip.From - 1, default, 0f, true, NoView));
+        }
+
+        if (strip.To < width)
+        {
+            walls.Add(new LayerWall(strip.To, width - 1, default, 0f, true, NoView));
+        }
     }
 
     /// <summary>makes the wall of the last layer that starts at <paramref name="xLeft"/> solid, as nothing is drawn beyond it</summary>

@@ -41,8 +41,10 @@ internal sealed unsafe class GameRenderingThread : IDisposable
     private bool _frameInFlight;
     private bool _disposed;
 
-    public GameRenderingThread(GameSession session, TextureStore textures)
-        : this((width, height) => new StripRenderer(session.ResourceType, session.Map, textures, width, height), session, DefaultFrameTimeout, DefaultStopTimeout)
+    /// <param name="pinThreads">keeps the render thread and the strip threads on cores of their own</param>
+    public GameRenderingThread(GameSession session, TextureStore textures, bool pinThreads = true)
+        : this((width, height) => new StripRenderer(session.ResourceType, session.Map, textures, width, height, pinThreads: pinThreads),
+            session, DefaultFrameTimeout, DefaultStopTimeout)
     {
     }
 
