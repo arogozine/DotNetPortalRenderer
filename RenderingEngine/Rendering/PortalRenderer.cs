@@ -32,9 +32,8 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
 
     // native memory, freed by Dispose
     private readonly ColumnBuffers _columns;
-    private readonly AlignedMemoryPool _screenPool;
-    private readonly AlignedMemoryPool _rowDistancePool;
-    private readonly AlignedMemoryPool _columnAnglePool;
+    private readonly ScreenMemory _screen;
+    private readonly bool _ownsScreen;  // false for a strip, which borrows the one all strips draw into
     private readonly DynamicAlignedMemoryPool _spriteCachePool;
 
     // per-view state shared by the passes
@@ -84,7 +83,7 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         }
     }
 
-    public void* Buffer { get; }
+    public void* Buffer => _screen.Buffer;
 
     /// <summary>how long the sprites and transparent walls of the last frame took, in <see cref="Stopwatch"/> ticks</summary>
     internal long SpriteStageTicks { get; private set; }
@@ -93,16 +92,18 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
     internal LayerWalls LayerWalls { get; } = new();
 
     /// <summary>the renderer for a map of the given game</summary>
-    public static PortalRenderer Create(GameResourceType gameResourceType, MapData map, TextureStore textures, int width, int height)
+    public static PortalRenderer Create(GameResourceType gameResourceType, MapData map, TextureStore textures, int width, int height,
+        ColumnRange? strip = null, ScreenMemory? screen = null)
     {
         return gameResourceType == GameResourceType.Doom ?
-            new DoomRenderer(width, height, textures) { Map = map } :
-            new BuildRenderer(width, height, textures) { Map = map };
+            new DoomRenderer(width, height, textures, strip, screen) { Map = map } :
+            new BuildRenderer(width, height, textures, strip, screen) { Map = map };
     }
 
     /// <param name="strip">the columns to draw, all of them by default. The rest of <see cref="Buffer"/> is left alone.</param>
+    /// <param name="screen">where to draw, when that is shared with other renderers. It stays the caller's to dispose.</param>
     protected PortalRenderer(int width, int height, TextureStore textures, Func<FrameResources, GameRules> createRules,
-        ColumnRange? strip = null)
+        ColumnRange? strip = null, ScreenMemory? screen = null)
     {
         _textures = textures;
         _pixelWidth = width;
@@ -111,13 +112,14 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         ArgumentOutOfRangeException.ThrowIfNegative(_strip.From, nameof(strip));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(_strip.From, _strip.To, nameof(strip));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(_strip.To, width, nameof(strip));
+        if (screen is not null && (screen.Width != width || screen.Height != height))
+        {
+            throw new ArgumentException("The screen memory is for another size.", nameof(screen));
+        }
+
+        _ownsScreen = screen is null;
+        _screen = screen ?? new ScreenMemory(width, height);
         _columns = new ColumnBuffers(width);
-        // a row more than is shown, so that there is room past the end of the last one
-        _screenPool = AlignedMemoryPool.GeneratePool(width * (height + 1), 1);
-        Buffer = _screenPool.GetBucketPtr(0);
-        _columnAnglePool = AlignedMemoryPool.GeneratePool(width, 1);
-        // the floor renderers load a vector of rows at a time, so there is room to read past the last one
-        _rowDistancePool = AlignedMemoryPool.GeneratePool(height + Vector<float>.Count, 1);
         _spriteCachePool = DynamicAlignedMemoryPool.GeneratePool(width, (int)SpriteCachePoolBucket.WindowBottom + 1);
 
         FrameResources resources = new()
@@ -127,8 +129,8 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
             Strip = _strip,
             Buffer = Buffer,
             Columns = _columns,
-            ColumnAngles = _columnAnglePool.GetBucketPtr<float>(0),
-            RowDistances = _rowDistancePool.GetBucketPtr<float>(0),
+            ColumnAngles = _screen.ColumnAngles,
+            RowDistances = _screen.RowDistances,
             SpriteCacheMemoryPool = _spriteCachePool,
             WallFrames = _wallFrames,
             SpriteFrames = _spriteFrames,
@@ -148,50 +150,6 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         _threadStateA = new RenderThreadState(width, new WallSelector(resources));
         _threadStateB = new RenderThreadState(width, new WallSelector(resources));
         _worker = new RenderWorker(RenderQueuedSectorsOnWorker);
-
-        GenerateAngleCache();
-        GenerateCache();
-    }
-
-    /// <summary>
-    /// Precache Angle for Skybox Rendering
-    /// </summary>
-    private void GenerateAngleCache()
-    {
-        float* columnAngles = _columnAnglePool.GetBucketPtr<float>(0);
-
-        int width = this._pixelWidth;
-
-        float cameraWidthIncr = 2.0f / width;
-        float cameraRay = -EngineConstants.CameraPlaneX;
-
-        for (int x = 0; x < width; x++, cameraRay += cameraWidthIncr)
-        {
-            columnAngles[x] = MathF.Atan(cameraRay);
-        }
-    }
-
-    /// <summary>
-    /// Precache Row Distances for Floor and Ceiling Rendering
-    /// </summary>
-    private void GenerateCache()
-    {
-        float* rowDistances = _rowDistancePool.GetBucketPtr<float>(0);
-
-        int height = this._pixelHeight;
-        int halfHeightInt = this._pixelHeight / 2;
-
-        // rows are ranges with an exclusive end, so the bottom of the screen is looked up too
-        for (int y = 0; y <= height; y++)
-        {
-            int lower = halfHeightInt - y;
-            if (lower == 0)
-            {
-                lower = 1;
-            }
-
-            rowDistances[y] = height / (float)lower;
-        }
     }
 
     /// <summary>
@@ -211,10 +169,12 @@ internal unsafe abstract class PortalRenderer : IFrameRenderer
         _threadStateA.Dispose();
         _threadStateB.Dispose();
         _columns.Dispose();
-        _screenPool.Dispose();
-        _rowDistancePool.Dispose();
-        _columnAnglePool.Dispose();
         _spriteCachePool.Dispose();
+
+        if (_ownsScreen)
+        {
+            _screen.Dispose();
+        }
     }
 
     #endregion

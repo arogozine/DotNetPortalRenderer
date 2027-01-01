@@ -23,7 +23,7 @@ internal static unsafe class FrameHash
         }
 
         var session = new GameSession(GameLoader.Load(arguments));
-        using PortalRenderer renderer = PortalRenderer.Create(session.ResourceType, session.Map, new TextureStore(), Width, Height);
+        using var renderer = new StripRenderer(session.ResourceType, session.Map, new TextureStore(), Width, Height);
         var snapshot = new FrameSnapshot();
         session.CaptureInto(snapshot);
 

@@ -11,7 +11,7 @@ namespace RegressionTools;
 /// <summary>the timings of one map, in microseconds per frame</summary>
 /// <param name="Frame">median over the rounds of the mean frame</param>
 /// <param name="FrameNoise">interquartile range of the rounds, as a fraction of the median</param>
-/// <param name="Sprites">as <paramref name="Frame"/>, for the sprites and transparent walls only</param>
+/// <param name="Sprites">as <paramref name="Frame"/>, for the sprites and transparent walls of the slowest strip</param>
 /// <param name="SpritesHeavy">the 95th percentile view of the sprite stage, to show the crowded places</param>
 internal readonly record struct MapTimings(
     string Map, int Views, double Frame, double FrameNoise, double Sprites, double SpritesNoise, double SpritesHeavy);
@@ -28,7 +28,7 @@ internal static unsafe class PerfRun
     private sealed class MapRun
     {
         public required string Map { get; init; }
-        public required PortalRenderer Renderer { get; init; }
+        public required StripRenderer Renderer { get; init; }
         public required FrameSnapshot Snapshot { get; init; }
         public required Eye[] Views { get; init; }
         public required double[] FrameRounds { get; init; }
@@ -70,7 +70,7 @@ internal static unsafe class PerfRun
     private static MapRun Load(Arguments arguments, int rounds)
     {
         var session = new GameSession(GameLoader.Load(arguments));
-        PortalRenderer renderer = PortalRenderer.Create(session.ResourceType, session.Map, new TextureStore(), Width, Height);
+        var renderer = new StripRenderer(session.ResourceType, session.Map, new TextureStore(), Width, Height);
         var snapshot = new FrameSnapshot();
         session.CaptureInto(snapshot);
         snapshot.AnimationSeconds = AnimationSeconds;
@@ -103,7 +103,7 @@ internal static unsafe class PerfRun
     }
 
     // the frame hashes report the views that fail, here they are left out
-    private static bool CanDraw(PortalRenderer renderer, FrameSnapshot snapshot, Eye view)
+    private static bool CanDraw(StripRenderer renderer, FrameSnapshot snapshot, Eye view)
     {
         snapshot.Eye = view;
 

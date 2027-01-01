@@ -25,7 +25,7 @@ internal sealed class RenderWorker : IDisposable
     {
         if (_thread is null)
         {
-            _thread = new Thread(Loop) { IsBackground = true, Name = "Render Worker" };
+            _thread = new Thread(Loop) { IsBackground = true, Name = "Render Strip" };
             _thread.Start();
         }
 

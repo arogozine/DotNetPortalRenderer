@@ -33,7 +33,7 @@ public unsafe class FrameRender
         string path = Environment.GetEnvironmentVariable(variable) ?? throw new InvalidOperationException($"Set {variable}");
 
         var session = new GameSession(GameLoader.Load(new Arguments { IWad = isDoom ? path : null, PWad = null, DukePath = isDoom ? null : path, Map = Map }));
-        _renderer = PortalRenderer.Create(session.ResourceType, session.Map, new TextureStore(), Width, Height);
+        _renderer = new StripRenderer(session.ResourceType, session.Map, new TextureStore(), Width, Height);
         session.CaptureInto(_snapshot);
         _snapshot.AnimationSeconds = 0f;
         _views = CreateViews(session);

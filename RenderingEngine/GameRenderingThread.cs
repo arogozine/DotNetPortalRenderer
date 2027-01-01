@@ -42,7 +42,7 @@ internal sealed unsafe class GameRenderingThread : IDisposable
     private bool _disposed;
 
     public GameRenderingThread(GameSession session, TextureStore textures)
-        : this((width, height) => PortalRenderer.Create(session.ResourceType, session.Map, textures, width, height), session, DefaultFrameTimeout, DefaultStopTimeout)
+        : this((width, height) => new StripRenderer(session.ResourceType, session.Map, textures, width, height), session, DefaultFrameTimeout, DefaultStopTimeout)
     {
     }
 

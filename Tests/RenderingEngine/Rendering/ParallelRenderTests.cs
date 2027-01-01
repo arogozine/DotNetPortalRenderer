@@ -4,11 +4,17 @@ using SoftwareRendererModels.Assets;
 using SoftwareRendererModels.Map;
 using System.Numerics;
 using Loading.Common;
+using RenderingEngine;
+using RenderingEngine.Rendering;
+using RenderingEngine.Rendering.Textures;
+using RenderingEngine.Simulation;
+using RenderingEngine.Snapshot;
 
 namespace Tests.RenderingEngine.Rendering;
 
 // AI Assisted
-// a hall whose east wall is two portals leads into two rooms, so depth 1 queues two sectors, one for each render thread
+// a hall whose east wall is two portals leads into two rooms. Seen from the middle of the hall, each is in its own half
+// of the screen, so each is drawn by another strip.
 public unsafe class ParallelRenderTests
 {
     private const int Width = 320;
@@ -60,48 +66,59 @@ public unsafe class ParallelRenderTests
         return Map(hall, lowerRoom, upperRoom);
     }
 
-    private static List<uint[]> Render(int frames)
+    private static StripRenderer CreateRenderer(MapData map) =>
+        new(GameResourceType.Doom, map, new TextureStore(), Width, Height);
+
+    private static uint[] Draw(StripRenderer renderer, MapData map)
     {
-        using var renderer = CreateDoomRenderer(Width, Height, CreateHallWithTwoRooms());
+        var world = new WorldState(map);
+        var snapshot = new FrameSnapshot { Eye = PlayerAt(64f, 128f) };
+        snapshot.CopyStates(world.Sectors, world.Sprites);
 
-        var player = PlayerAt(64f, 128f);
-        var rendered = new List<uint[]>(frames);
+        new Span<uint>(renderer.Buffer, Width * Height).Clear();
 
-        for (int i = 0; i < frames; i++)
-        {
-            var frame = new uint[Width * Height];
-            new ReadOnlySpan<uint>(renderer.DrawFrame(player), frame.Length).CopyTo(frame);
-            rendered.Add(frame);
-        }
-
-        return rendered;
+        return new ReadOnlySpan<uint>(renderer.DrawFrame(snapshot), Width * Height).ToArray();
     }
 
-    // the rooms are drawn on different threads, so this covers a failure on either one
+    private static List<uint[]> Render(int frames)
+    {
+        MapData map = CreateHallWithTwoRooms();
+        using StripRenderer renderer = CreateRenderer(map);
+
+        return [.. Enumerable.Range(0, frames).Select(_ => Draw(renderer, map))];
+    }
+
+    private static uint[] Columns(uint[] frame, ColumnRange range) =>
+        [.. frame.Chunk(Width).SelectMany(row => row[range.From..range.To])];
+
+    // the rooms are drawn by different strips, so this covers a failure in either one
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
-    public void DrawFrame_SectorFails_ThrowsAndRendersCorrectlyOnceRepaired(int room)
+    public void DrawFrame_SectorFails_FinishesTheOtherStripAndRendersCorrectlyOnceRepaired(int room)
     {
         MapData map = CreateHallWithTwoRooms();
-        using var renderer = CreateDoomRenderer(Width, Height, map);
-        var player = PlayerAt(64f, 128f);
+        using StripRenderer renderer = CreateRenderer(map);
+        uint[] expected = Draw(renderer, map);
 
-        uint[] expected = new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray();
+        BGRA colour = room == 1 ? Cyan : Orange;
+        ColumnRange[] strips = [StripRenderer.StripOf(Width, 2, 0), StripRenderer.StripOf(Width, 2, 1)];
+        ColumnRange working = Assert.Single(strips, strip => !Columns(expected, strip).Any(pixel => Is(pixel, colour)));
 
         MapWall[] walls = map.Sectors[room].Walls;
         MapWall backWall = walls[0];
         walls[0] = null!;
 
-        _ = Assert.ThrowsAny<Exception>(() => _ = (nint)renderer.DrawFrame(player));
+        _ = Assert.ThrowsAny<Exception>(() => _ = Draw(renderer, map));
+        Assert.Equal(Columns(expected, working), Columns(new ReadOnlySpan<uint>(renderer.Buffer, Width * Height).ToArray(), working));
 
         walls[0] = backWall;
 
-        Assert.Equal(expected, new ReadOnlySpan<uint>(renderer.DrawFrame(player), Width * Height).ToArray());
+        Assert.Equal(expected, Draw(renderer, map));
     }
 
     [Fact]
-    public void Render_TwoRoomsOnSeparateThreads_DrawsBothBackWalls()
+    public void Render_TwoRoomsInSeparateStrips_DrawsBothBackWalls()
     {
         uint[] frame = Render(frames: 1)[0];
 
@@ -112,7 +129,7 @@ public unsafe class ParallelRenderTests
     }
 
     [Fact]
-    public void Render_TwoRoomsOnSeparateThreads_EveryFrameMatchesTheFirst()
+    public void Render_TwoRoomsInSeparateStrips_EveryFrameMatchesTheFirst()
     {
         List<uint[]> frames = Render(frames: 60);
 

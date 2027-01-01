@@ -23,9 +23,9 @@ public unsafe class StripRenderTests
 
     public static TheoryData<int> StripCounts() => [2, 3, 4, 8];
 
-    // step 3 of PROPOSAL_STRIP_RENDERING.md: these differences are a decision to make
+    // differences that step 3 of PROPOSAL_STRIP_RENDERING.md leaves to a decision
     private const string CycleDiffers = "Strips see fewer sprites, so the sorter can give up another edge of a cycle. Accept or fix.";
-    private const string PokeDiffers = "A strip that did not enter a sprite's sector drops a sprite that reaches through a wall. Accept or fix.";
+    private const string PokeDiffers = "Accepted: a strip that did not enter a sprite's sector drops a sprite that reaches through a wall.";
 
     [Theory]
     [MemberData(nameof(StripCounts))]

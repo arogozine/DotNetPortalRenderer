@@ -48,12 +48,13 @@ public unsafe class PortalRendererLifetimeTests
     public void Dispose_ReleasesEveryMemoryPool()
     {
         DoomRenderer renderer = CreateRenderer(new TextureStore());
+        var screen = Field<ScreenMemory>(renderer, "_screen");
         AlignedMemoryPool[] pools =
         [
             Field<AlignedMemoryPool>(Field<ColumnBuffers>(renderer, "_columns"), "_pool"),
-            Field<AlignedMemoryPool>(renderer, "_screenPool"),
-            Field<AlignedMemoryPool>(renderer, "_rowDistancePool"),
-            Field<AlignedMemoryPool>(renderer, "_columnAnglePool")
+            Field<AlignedMemoryPool>(screen, "_bufferPool"),
+            Field<AlignedMemoryPool>(screen, "_rowDistancePool"),
+            Field<AlignedMemoryPool>(screen, "_columnAnglePool")
         ];
         var spriteCachePool = Field<DynamicAlignedMemoryPool>(renderer, "_spriteCachePool");
         _ = renderer.DrawFrame(Player);
@@ -62,6 +63,21 @@ public unsafe class PortalRendererLifetimeTests
 
         Assert.All(pools, static pool => Assert.Equal(IntPtr.Zero, pool._ptr));
         Assert.All(spriteCachePool.Buckets, static ptr => Assert.Equal(IntPtr.Zero, ptr));
+    }
+
+    [Fact]
+    public void Dispose_WithBorrowedScreenMemory_LeavesItToItsOwner()
+    {
+        using var screen = new ScreenMemory(Width, Height);
+        var renderer = new DoomRenderer(Width, Height, new TextureStore(), screen: screen)
+        {
+            Map = ParallelRenderTests.CreateHallWithTwoRooms()
+        };
+        _ = renderer.DrawFrame(Player);
+
+        renderer.Dispose();
+
+        Assert.NotEqual(IntPtr.Zero, Field<AlignedMemoryPool>(screen, "_bufferPool")._ptr);
     }
 
     // wall indices keep growing across maps, so each new map first touches a chunk of wall frames that does not exist yet.
